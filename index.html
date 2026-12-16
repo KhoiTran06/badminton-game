@@ -123,8 +123,12 @@ input{background:#1a191e;border:1px solid var(--line);border-radius:10px;padding
         <button class="btn" id="bJoin">Join</button>
       </div>
       <div class="st" id="menuSt"></div>
-      <div class="help" id="helpKeys"><b>A D</b> run · <b>W</b> jump · <b>J</b> clear · <b>K</b> smash · <b>L</b> drop</div>
-      <div class="help" id="helpTouch" style="display:none">Turn your phone sideways. <b>◀ ▶</b> run · <b>Jump</b> · <b>Clear</b> high and deep · <b>Smash</b> when the shuttle is above the net · <b>Drop</b> short shot</div>
+      <div class="help" id="helpKeys"><b>A D</b> run · <b>W</b> jump · <b>J</b> clear · <b>K</b> smash · <b>L</b> drop · hold <b>A</b>/<b>D</b> while hitting: toward the net = short, away = deep (riskier)</div>
+      <div class="help" id="helpTouch" style="display:none">Turn your phone sideways. <b>◀ ▶</b> run · <b>Jump</b> · <b>Clear</b> high and deep · <b>Smash</b> when the shuttle is above the net · <b>Drop</b> short shot · hold <b>◀</b> or <b>▶</b> while hitting: toward the net = short, away = deep (riskier)</div>
+      <div class="row" style="margin-top:12px"><span class="lbl">View</span>
+        <button class="btn sel" data-rt="1">Always play on the left</button>
+        <button class="btn" data-rt="0">Off</button>
+      </div>
     </div>
   </div>
 </div>
@@ -185,9 +189,28 @@ const STA = { run: 9, jump: 7, jsmash: 10, smash: 3, swing: 1.5, regen: 15, rest
 const SHUTTLE_SIZE = 0.75;                     // drawing scale of the shuttle (1 = original size)
 const SWING = 0.26, COOLDOWN = 0.36, REACH = 70;
 const SMASH_T = 0.36, CLEAR_T = 1.3, DROP_T = 0.8;
+const VERSION = '1.1';                       // shown small in the top-left corner of the game screen
 const WIN = 11, CAP = 15;
+// Court lines, measured from the net. Half court = 462px = 6.7m, so 1m is about 69px.
+const HALF = NETX - COURT_L;                   // back boundary line (singles and doubles)
+const SHORT_LINE = 137;                        // short service line (1.98m): a serve must pass it
+const DBL_LONG = 409;                          // doubles long service line (0.76m inside the back line)
+// Where each shot lands, as distance from the net [min, max], for aim depth short (-1), normal (0), deep (+1).
+const AIM = {
+  c:   [[300, 360], [355, 420], [405, 448]],   // clear
+  s:   [[150, 230], [225, 320], [315, 405]],   // smash (shuttle above the net)
+  dv:  [[190, 260], [250, 340], [330, 405]],   // flat drive (smash button below the net)
+  d:   [[35, 85],   [65, 125],  [115, 185]],   // drop
+  ss:  [[142, 160], [150, 175], [165, 195]],   // short serve
+  sh1: [[370, 420], [395, 435], [425, 455]],   // long serve, singles
+  sh2: [[330, 370], [355, 390], [378, 404]],   // long serve, doubles
+};
+// Shot error: the landing spot moves randomly by up to +/- spread px.
+// spread = (base + timing * miss^2) * shot factor * (deep ? deep : 1) * (tired ? up to 1 + tired : 1)
+// miss = 0 when the shuttle is in the racket's sweet spot, 1 at the edge of reach.
+const ACC = { base: 10, timing: 75, sweet: 18, deep: 1.3, tired: 0.8, c: 1, s: 1.3, js: 1.5, d: 0.8, serve: 0.9 };
 const SEND_HZ = 30;                            // network sends per second
-const BOT = { spd:[0.72,0.88,1.0], react:[0.32,0.2,0.1], err:[70,35,12], smash:[0.2,0.5,0.75], jump:[0.1,0.4,0.75] };
+const BOT = { spd:[0.72,0.88,1.0], react:[0.32,0.2,0.1], err:[70,35,12], miss:[0.8,0.55,0.3], deep:[0.15,0.3,0.45], smash:[0.2,0.5,0.75], jump:[0.1,0.4,0.75] };
 const COLORS = ['#ff5a5f', '#2bb5a8', '#ff9f43', '#6c8cff'];   // jersey colors P1..P4
 const TEAM_COL = ['#f5a04a', '#f6f2e2'];   // logo colors: orange left, cream right
 
@@ -207,6 +230,13 @@ let diff = 1, practiceMd = 1, roomMd = 1;
 let paused = true;
 let fx = [];           // particle effects
 let lastTouch = matchMedia('(pointer:coarse)').matches;
+// "Always play on the left": each device draws its own player on the left side.
+// Only the drawing and the left/right input are mirrored; physics and network data stay the same.
+let viewLeft = true;
+try { viewLeft = localStorage.getItem('laczViewLeft') !== '0'; } catch (_) {}
+const myTeamNow = () => (mode !== 'none' && S && mySlot >= 0 && S.players[mySlot]) ? team(mySlot) : -1;
+const mirrored = () => viewLeft && myTeamNow() === 1;
+const sx = x => mirrored() ? W - x : x;   // world x -> screen x
 
 function startPos(slot, md) {
   if (md === 1) return slot === 0 ? 180 : 780;
@@ -239,7 +269,7 @@ function placeHeld() {
   const p = S.players[S.sv]; if (!p) return;
   S.b.x = p.x + p.f * 22; S.b.y = p.y - 70;
 }
-function pointTo(t) {
+function pointTo(t, why) {
   S.sc[t]++;
   if (team(S.sv) !== t) {
     if (S.md === 2) { S.tsv[t] = S.tsv[t] === t ? t + 2 : t; }
@@ -249,7 +279,7 @@ function pointTo(t) {
   if ((Math.max(a, b) >= WIN && Math.abs(a - b) >= 2) || Math.max(a, b) >= CAP) {
     S.ph = 'over'; S.w = a > b ? 0 : 1; S.timer = 0;
   } else { S.ph = 'point'; S.timer = 1.3; }
-  S.msg = (t === 0 ? 'Left side' : 'Right side') + ' scores';
+  S.msg = (why ? why + ' · ' : '') + (t === 0 ? 'Left side' : 'Right side') + ' scores';
   sfx('pt');
 }
 
@@ -265,14 +295,21 @@ function stepB(b, dt) {
   }
 }
 // Find the velocity so the shuttle lands at tx after T seconds and still clears the net.
-function aim(kind, t, bx, by, r1, r2, air, err) {
+// ad = aim depth (-1 short, 0 normal, +1 deep), q = error spread in px (see ACC).
+// The landing spot is NOT forced inside the court: a big error can land out or hit the net.
+function aim(kind, t, bx, by, r1, r2, air, ad, q) {
   const d = dirOf(t);
-  let tx, T;
-  if (kind === 'c' || kind === 'sh') { tx = NETX + d * (335 + r1 * 100); T = CLEAR_T + r2 * 0.12; }
-  else if (kind === 'd' || kind === 'ss') { tx = NETX + d * (55 + r1 * 80); T = DROP_T; }
-  else if (by < NET_TOP - 25) { tx = NETX + d * (175 + r1 * 195); T = SMASH_T * (air ? 0.85 : 1); }
-  else { tx = NETX + d * (220 + r1 * 160); T = 0.68; }
-  tx += (r2 - 0.5) * 2 * (err || 0);
+  let key = kind, T;
+  if (kind === 's') key = by < NET_TOP - 25 ? 's' : 'dv';
+  if (kind === 'sh') key = S.md === 2 ? 'sh2' : 'sh1';
+  if (key === 'c' || key === 'sh1' || key === 'sh2') T = CLEAR_T + r2 * 0.12;
+  else if (key === 'd' || key === 'ss') T = DROP_T;
+  else if (key === 's') T = SMASH_T * (air ? 0.85 : 1);
+  else T = 0.68;
+  const [lo, hi] = AIM[key][Math.max(-1, Math.min(1, ad | 0)) + 1];
+  const dist = lo + r1 * (hi - lo) + (r2 - 0.5) * 2 * (q || 0);
+  const tx = NETX + d * dist;
+  let last = null;
   for (let i = 0; i < 14; i++, T += 0.08) {
     const q = 1 - Math.exp(-DRAG * T), vt = G / DRAG;
     const vx = (tx - bx) * DRAG / q;
@@ -284,17 +321,20 @@ function aim(kind, t, bx, by, r1, r2, air, err) {
       if (s.y > FLOOR) break;
     }
     if (ok) return { vx, vy };
+    last = { vx, vy };
   }
-  return { vx: d * 500, vy: -700 };
+  return last;   // no arc clears the net (aimed too short): the shuttle goes into the net
 }
 function stepB2(b, dt) { // no net check, only for prediction
   const e = Math.exp(-DRAG * dt), vt = G / DRAG;
   b.x += b.vx * (1 - e) / DRAG; b.vx *= e;
   b.y += (b.vy - vt) * (1 - e) / DRAG + vt * dt; b.vy = (b.vy - vt) * e + vt;
 }
-function doHit(slot, kind, bx, by, r1, r2, air, err) {
-  const t = team(slot), v = aim(kind, t, bx, by, r1, r2, air, err);
+function doHit(slot, kind, bx, by, r1, r2, air, ad, q) {
+  const t = team(slot), v = aim(kind, t, bx, by, r1, r2, air, ad, q);
+  S.srv = kind === 'sh' || kind === 'ss';   // true until someone returns the serve
   Object.assign(S.b, { x: bx, y: by, vx: v.vx, vy: v.vy, held: 0 });
+  delete S.b.tx; delete S.b.ty;   // forget the guest's old smoothing target (it was making guest serves fly off)
   S.lh = t; S.hs++; S.ph = 'rally'; S.msg = '';
   for (const p of S.players) p.ai.jumped = false;
   const pl = S.players[slot]; if (pl) pl.hitDone = true;
@@ -333,10 +373,27 @@ function press(p, k) {        // k: 'w' jump, 'j' clear, 'k' smash, 'd' drop
   useSta(p, kind === 's' ? (p.air ? STA.jsmash : STA.smash) : STA.swing);
   return null;
 }
+// Aim depth from the run keys held while hitting: toward the net = short (-1), away from the net = deep (+1).
+function aimDepth(p) { return -(p.in.r - p.in.l) * dirOf(p.team); }
+function spread(p, kind, ad, miss, air) {
+  const k = kind === 's' ? (air ? ACC.js : ACC.s) : kind === 'd' ? ACC.d : (kind === 'sh' || kind === 'ss') ? ACC.serve : ACC.c;
+  const tired = p.st >= STA.low ? 1 : 1 + ACC.tired * (STA.low - p.st) / STA.low;
+  return Math.round((ACC.base + ACC.timing * miss * miss) * k * (ad > 0 ? ACC.deep : 1) * tired);
+}
+function timingMiss(p, b) {   // 0 = perfect contact, 1 = edge of reach
+  const c = contact(p), dist = Math.hypot(b.x - c.x, b.y - c.y);
+  return Math.max(0, Math.min(1, (dist - ACC.sweet) / (REACH - ACC.sweet)));
+}
 function tryHit(p) {
   if (p.hitDone || p.sw <= 0 || S.ph !== 'rally' || S.lh === p.team || S.b.held) return null;
   if (!inReach(p, S.b)) return null;
-  return { kind: p.shot, x: S.b.x, y: S.b.y, r1: Math.random(), r2: Math.random(), a: p.air };
+  const ad = aimDepth(p);
+  return { kind: p.shot, x: S.b.x, y: S.b.y, r1: Math.random(), r2: Math.random(), a: p.air,
+    ad, q: spread(p, p.shot, ad, timingMiss(p, S.b), p.air) };
+}
+function serveHit(p, k) {     // serve: no timing error, only aim depth + stamina
+  const ad = aimDepth(p);
+  return { k, x: S.b.x, y: S.b.y, r1: Math.random(), r2: Math.random(), a: 0, d: ad, q: spread(p, k, ad, 0, 0) };
 }
 function predict(t) {   // where the shuttle comes down to racket height on team t side
   const s = { x: S.b.x, y: S.b.y, vx: S.b.vx, vy: S.b.vy };
@@ -352,7 +409,7 @@ function bot(p, dt) {
   const ai = p.ai, d = diff;
   p.in.l = p.in.r = 0;
   if (S.ph === 'serve') {
-    if (S.sv === p.slot) { ai.serveT += dt; if (ai.serveT > 0.9) doHit(p.slot, Math.random() < 0.35 ? 'ss' : 'sh', S.b.x, S.b.y, Math.random(), Math.random(), 0, BOT.err[d]); }
+    if (S.sv === p.slot) { ai.serveT += dt; if (ai.serveT > 0.9) { const k = Math.random() < 0.35 ? 'ss' : 'sh'; doHit(p.slot, k, S.b.x, S.b.y, Math.random(), Math.random(), 0, 0, spread(p, k, 0, 0, 0)); } }
     ai.tx = startPos(p.slot, S.md);
   } else if (S.ph === 'rally') {
     ai.t -= dt;
@@ -387,7 +444,10 @@ function bot(p, dt) {
   if (dx > 8) p.in.r = 1; else if (dx < -8) p.in.l = 1;
   movePlayer(p, dt, BOT.spd[d]);
   const h = tryHit(p);
-  if (h) doHit(p.slot, h.kind, h.x, h.y, h.r1, h.r2, h.a, BOT.err[d]);
+  if (h) {   // bots pick their own aim depth; weaker bots miss the sweet spot more
+    const r = Math.random(), ad = r < BOT.deep[d] ? 1 : r < BOT.deep[d] + 0.2 ? -1 : 0;
+    doHit(p.slot, h.kind, h.x, h.y, h.r1, h.r2, h.a, ad, spread(p, h.kind, ad, rnd(0, BOT.miss[d]), h.a));
+  }
 }
 
 // =====================================================================
@@ -545,11 +605,15 @@ function hostSetup() {
     if (m.hc > gi.hc) {
       gi.hc = m.hc; const h = m.h; if (!h) return;
       if (h.k === 'sh' || h.k === 'ss') {
-        if (S.ph === 'serve' && S.sv === slot) doHit(slot, h.k, h.x, h.y, h.r1, h.r2, 0, 0);
+        if (S.ph === 'serve' && S.sv === slot) {
+          doHit(slot, h.k, h.x, h.y, h.r1, h.r2, 0, h.d | 0, Math.min(200, +h.q || 0));
+          const ahead = Math.min(0.25, gi.ping / 2000);   // same lag catch-up as rally hits
+          for (let t = 0; t < ahead; t += 1 / 120) stepB(S.b, 1 / 120);
+        }
       } else if (S.ph === 'rally' && S.lh !== p.team && nearHistory(h.x, h.y)) {
         // Lag compensation: the guest saw the shuttle at (h.x,h.y) when hitting. The host rewinds the shuttle there and hits it,
         // then moves it forward by half the ping to catch up with real time.
-        doHit(slot, h.k, h.x, h.y, h.r1, h.r2, h.a, 0);
+        doHit(slot, h.k, h.x, h.y, h.r1, h.r2, h.a, h.d | 0, Math.min(200, +h.q || 0));
         const ahead = Math.min(0.25, gi.ping / 2000);
         for (let t = 0; t < ahead; t += 1 / 120) stepB(S.b, 1 / 120);
       }
@@ -600,7 +664,7 @@ function onSnapshot(m) {
     if (!m.b[4]) for (let t = 0; t < ahead; t += 1 / 120) stepB(tb, 1 / 120);
     S.b.held = m.b[4];
     const dist = Math.hypot(tb.x - S.b.x, tb.y - S.b.y);
-    if (dist > 90 || m.b[4]) Object.assign(S.b, tb);
+    if (dist > 90 || m.b[4]) { Object.assign(S.b, tb); delete S.b.tx; delete S.b.ty; }
     else { S.b.tx = tb.x; S.b.ty = tb.y; S.b.vx = tb.vx; S.b.vy = tb.vy; }
   }
   if (m.ph === 'lobby' || wasLobby !== (m.ph === 'lobby')) renderRoom();
@@ -618,15 +682,15 @@ function guestMsg() {
 function update(dt) {
   if (!S || paused) { queue = []; return; }
   const me = S.players[mySlot];
-  if (me) me.in.l = keys.l, me.in.r = keys.r;
+  if (me) { const m = mirrored(); me.in.l = m ? keys.r : keys.l; me.in.r = m ? keys.l : keys.r; }   // screen direction, not world direction
   // button presses
   const pressed = queue; queue = [];
   if (me && S.ph !== 'lobby' && S.ph !== 'over') for (const k of pressed) {
     const r = press(me, k);
     if (r && r.serve) {
-      const h = { k: r.serve, x: S.b.x, y: S.b.y, r1: Math.random(), r2: Math.random(), a: 0 };
+      const h = serveHit(me, r.serve);
       if (mode === 'guest') { G2.hc++; G2.h = h; G2.expectHs = S.hs + 1; G2.expectAt = performance.now(); }
-      doHit(mySlot, h.k, h.x, h.y, h.r1, h.r2, 0, 0);
+      doHit(mySlot, h.k, h.x, h.y, h.r1, h.r2, 0, h.d, h.q);
     }
   }
   if (mode === 'guest') return guestUpdate(dt, me);
@@ -634,7 +698,7 @@ function update(dt) {
   // --- authority (practice or host) simulates everything ---
   if (S.ph === 'lobby') { if (mode === 'host') Net.send(hostSnapshot()); return; }
   for (const p of S.players) {
-    if (p.ctrl === 'me') { movePlayer(p, dt); const h = tryHit(p); if (h) doHit(p.slot, h.kind, h.x, h.y, h.r1, h.r2, h.a, 0); }
+    if (p.ctrl === 'me') { movePlayer(p, dt); const h = tryHit(p); if (h) doHit(p.slot, h.kind, h.x, h.y, h.r1, h.r2, h.a, h.ad, h.q); }
     else if (p.ctrl === 'bot') bot(p, dt);
   }
   if (S.ph === 'serve') placeHeld();
@@ -643,9 +707,12 @@ function update(dt) {
     S.hist.push({ t: performance.now(), x: S.b.x, y: S.b.y }); if (S.hist.length > 40) S.hist.shift();
     if (S.b.y >= FLOOR - 3 || S.b.x < -60 || S.b.x > W + 60) {
       const x = S.b.x; S.b.y = Math.min(S.b.y, FLOOR - 3); S.b.vx = S.b.vy = 0;
-      const side = x < NETX ? 0 : 1;
-      if (side === S.lh) pointTo(1 - S.lh);
-      else pointTo(x >= COURT_L && x <= COURT_R ? S.lh : 1 - S.lh);
+      const side = x < NETX ? 0 : 1, dist = Math.abs(x - NETX);
+      const back = S.srv && S.md === 2 ? DBL_LONG : HALF;      // doubles serves must land before the long service line
+      if (side === S.lh) pointTo(1 - S.lh, S.srv ? 'Service fault' : 'Net');
+      else if (S.srv && dist < SHORT_LINE) pointTo(1 - S.lh, 'Serve too short');
+      else if (dist > back) pointTo(1 - S.lh, S.srv && dist <= HALF ? 'Serve too long' : 'Out');
+      else pointTo(S.lh);
       if (x >= COURT_L - 30 && x <= COURT_R + 30) burst(x, FLOOR - 3, '#ffffff', 8);
     }
   } else if (S.ph === 'point') {
@@ -665,9 +732,9 @@ function guestUpdate(dt, me) {
     movePlayer(me, dt);
     const h = tryHit(me);
     if (h) {  // hit locally right away, then tell the host
-      G2.hc++; G2.h = { k: h.kind, x: Math.round(h.x), y: Math.round(h.y), r1: h.r1, r2: h.r2, a: h.a };
+      G2.hc++; G2.h = { k: h.kind, x: Math.round(h.x), y: Math.round(h.y), r1: h.r1, r2: h.r2, a: h.a, d: h.ad, q: h.q };
       G2.expectHs = S.hs + 1; G2.expectAt = performance.now();
-      doHit(mySlot, h.kind, G2.h.x, G2.h.y, h.r1, h.r2, h.a, 0);
+      doHit(mySlot, h.kind, G2.h.x, G2.h.y, h.r1, h.r2, h.a, h.ad, h.q);
     }
   }
   for (const p of S.players) if (p.slot !== mySlot && p.tx !== undefined) {
@@ -1107,27 +1174,30 @@ function drawHud() {
   // name tags above heads
   ctx.textAlign = 'center'; ctx.font = '700 15px ' + HUD;
   for (const p of S.players) {
-    const t = tag(p), me = t === 'YOU', y = p.y - 212;
-    ctx.fillStyle = '#1d1c22c0'; const tw = ctx.measureText(t).width + 12; roundRect(p.x - tw / 2, y - 14, tw, 19, 4); ctx.fill();
-    ctx.fillStyle = me ? '#f5a04a' : '#f6f2e2'; ctx.fillText(t, p.x, y);
-    if (me) { ctx.beginPath(); ctx.moveTo(p.x - 5, y + 6); ctx.lineTo(p.x + 5, y + 6); ctx.lineTo(p.x, y + 11); ctx.fill(); }
+    const t = tag(p), me = t === 'YOU', y = p.y - 212, x = sx(p.x);
+    ctx.fillStyle = '#1d1c22c0'; const tw = ctx.measureText(t).width + 12; roundRect(x - tw / 2, y - 14, tw, 19, 4); ctx.fill();
+    ctx.fillStyle = me ? '#f5a04a' : '#f6f2e2'; ctx.fillText(t, x, y);
+    if (me) { ctx.beginPath(); ctx.moveTo(x - 5, y + 6); ctx.lineTo(x + 5, y + 6); ctx.lineTo(x, y + 11); ctx.fill(); }
   }
   // stamina
-  staBars(0, 0); staBars(1, 1);
-  // scoreboard: dark blocks, center shows the points
-  const myTeam = mySlot >= 0 ? team(mySlot) : -1, cx = W / 2;
+  const lt = mirrored() ? 1 : 0;   // team shown on the left of the screen
+  staBars(lt, 0); staBars(1 - lt, 1);
+  // scoreboard: dark blocks, center shows the points (left number = left team on screen)
+  const myTeam = myTeamNow(), cx = W / 2;
+  const lab = t => myTeam < 0 ? (t === 0 ? 'LEFT' : 'RIGHT') : t === myTeam ? 'YOUR TEAM' : 'OPPONENT';
   ctx.fillStyle = '#1d1c22e8'; ctx.fillRect(cx - 150, 10, 300, 44);
   ctx.fillStyle = '#3a3941'; ctx.fillRect(cx - 62, 10, 124, 44);
   ctx.fillStyle = '#f5a04a'; ctx.fillRect(cx - 62, 51, 124, 3);
-  ctx.fillStyle = TEAM_COL[0]; ctx.fillRect(cx - 150, 10, 4, 44);
-  ctx.fillStyle = TEAM_COL[1]; ctx.fillRect(cx + 146, 10, 4, 44);
+  ctx.fillStyle = TEAM_COL[lt]; ctx.fillRect(cx - 150, 10, 4, 44);
+  ctx.fillStyle = TEAM_COL[1 - lt]; ctx.fillRect(cx + 146, 10, 4, 44);
   ctx.textAlign = 'center'; ctx.font = '800 40px ' + HUD; ctx.fillStyle = '#f6f2e2';
-  ctx.fillText(S.sc[0] + ':' + S.sc[1], cx, 47);
+  ctx.fillText(S.sc[lt] + ':' + S.sc[1 - lt], cx, 47);
   ctx.font = '700 15px ' + HUD; ctx.fillStyle = '#d8cfbd';
-  ctx.fillText(myTeam === 0 ? 'YOUR TEAM' : 'LEFT', cx - 106, 38); ctx.fillText(myTeam === 1 ? 'YOUR TEAM' : 'RIGHT', cx + 106, 38);
+  ctx.fillText(lab(lt), cx - 106, 38); ctx.fillText(lab(1 - lt), cx + 106, 38);
   ctx.font = '600 12px ' + HUD; ctx.fillStyle = '#9a917f'; ctx.fillText('FIRST TO ' + WIN, cx, 68);
+  ctx.textAlign = 'left'; ctx.font = '700 13px ' + HUD; ctx.fillStyle = '#b5ab98'; ctx.fillText('v' + VERSION, 12, 68);   // version label under the menu button
   // server marker
-  const sp = S.players[S.sv]; if (sp && S.ph === 'serve') { ctx.fillStyle = '#f5a04a'; ctx.beginPath(); ctx.arc(sp.x, sp.y - 236, 4, 0, 7); ctx.fill(); }
+  const sp = S.players[S.sv]; if (sp && S.ph === 'serve') { ctx.fillStyle = '#f5a04a'; ctx.beginPath(); ctx.arc(sx(sp.x), sp.y - 236, 4, 0, 7); ctx.fill(); }
   // hint
   const h = hint();
   if (h) { ctx.font = 'italic 800 26px ' + HUD; ctx.textAlign = 'center'; ctx.fillStyle = '#000000b0'; ctx.fillText(h.toUpperCase(), W / 2 + 2, 152); ctx.fillStyle = '#f6f2e2'; ctx.fillText(h.toUpperCase(), W / 2, 150); }
@@ -1148,10 +1218,13 @@ function tag(p) {
 function hint() {
   if (!S) return '';
   if (S.ph === 'serve') {
-    if (S.sv === mySlot) return lastTouch ? 'Press Clear (long serve) or Drop (short serve)' : 'Press J (long serve) or L (short serve)';
+    if (S.sv === mySlot) return (lastTouch ? 'Clear long · Drop short serve' : 'J long · L short serve') + ' · hold back = deeper, forward = shorter';
     return tag(S.players[S.sv]) + ' is serving';
   }
-  if (S.ph === 'point') return S.msg;
+  if (S.ph === 'point') {
+    const mt = myTeamNow();
+    return mt < 0 ? S.msg : S.msg.replace(/(Left|Right) side/, (_, s) => (s === 'Left') === (mt === 0) ? 'Your team' : 'Opponent');
+  }
   return '';
 }
 function draw(dt) {
@@ -1159,6 +1232,7 @@ function draw(dt) {
   ctx.drawImage(bg, 0, 0);
   ctx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
   if (!S) return;
+  if (mirrored()) { ctx.translate(W, 0); ctx.scale(-1, 1); }   // background is symmetric and has text, so it is not mirrored
   drawNet();
   for (const p of S.players) drawPlayer(p, S.md === 1 ? TEAM_COL[p.team] : COLORS[p.slot], dt);
   // shuttle shadow on the floor
@@ -1169,6 +1243,7 @@ function draw(dt) {
   fx = fx.filter(q => (q.l -= dt) > 0);
   for (const q of fx) { q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 700 * dt; ctx.globalAlpha = Math.min(1, q.l * 3); ctx.fillStyle = q.c; ctx.fillRect(q.x, q.y, 3, 3); }
   ctx.globalAlpha = 1;
+  ctx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
   drawHud();
 }
 let last = performance.now();
@@ -1202,6 +1277,11 @@ function toast(t) { const el = $('toast'); el.textContent = t; el.style.display 
 function selGroup(attr, val) { for (const b of document.querySelectorAll('[' + attr + ']')) b.classList.toggle('sel', b.getAttribute(attr) === String(val)); }
 for (const b of document.querySelectorAll('[data-md]')) b.onclick = () => { practiceMd = +b.dataset.md; selGroup('data-md', practiceMd); };
 for (const b of document.querySelectorAll('[data-df]')) b.onclick = () => { diff = +b.dataset.df; selGroup('data-df', diff); };
+for (const b of document.querySelectorAll('[data-rt]')) b.onclick = () => {
+  viewLeft = b.dataset.rt === '1'; selGroup('data-rt', viewLeft ? 1 : 0);
+  try { localStorage.setItem('laczViewLeft', viewLeft ? '1' : '0'); } catch (_) {}
+};
+selGroup('data-rt', viewLeft ? 1 : 0);
 for (const b of document.querySelectorAll('[data-rm]')) b.onclick = () => {
   if (mode !== 'host' || S.ph !== 'lobby') return;
   roomMd = +b.dataset.rm; selGroup('data-rm', roomMd); rebuildRoster(); renderRoom();
@@ -1295,7 +1375,8 @@ function renderRoom() {
     return 'P' + (i + 1) + ' · ' + who + (me ? ' (you)' : '');
   };
   $('slots').innerHTML = ro.map((r, i) => '<div class="slot t' + (i % 2) + '"></div>').join('');
-  [...$('slots').children].forEach((el, i) => el.textContent = (i % 2 ? 'Right: ' : 'Left: ') + nm(ro[i], i));
+  const mine = host ? 0 : ro.indexOf(Net.myId);
+  [...$('slots').children].forEach((el, i) => el.textContent = (mine < 0 ? (i % 2 ? 'Right: ' : 'Left: ') : team(i) === team(mine) ? 'Your team: ' : 'Opponent: ') + nm(ro[i], i));
   const nG = host ? joinOrder.length : 0;
   const spect = !host && G2.last && ro.indexOf(Net.myId) < 0;
   $('roomSt').textContent = host
