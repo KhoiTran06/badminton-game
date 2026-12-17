@@ -24,14 +24,21 @@ canvas{display:block;border-radius:6px;touch-action:none;box-shadow:0 0 0 1px #f
 #padL{grid-template-columns:1fr 1fr}
 #padR{grid-template-columns:1fr 1fr}
 #bJ{background:#ff5a5f55}#bK{background:#ffc94d55}#bL{background:#2bb5a855}
+/* v2.7 touch layout: like W over A + D. Left pad = Jump on top, run left/right below. Right pad = big Smash on top, Clear + Drop below. */
+#bW,#bK{grid-column:1/3}
+#bW{background:#f5a04a40}
 .touch .pad{display:grid}
 .touch.land #stage{grid-template-columns:min(24vw,190px) minmax(0,1fr) min(24vw,190px);grid-template-areas:"l c r"}
 .touch.land .pad{align-content:end;padding-bottom:max(16px,env(safe-area-inset-bottom))}
 .touch.land #padL button{min-height:min(26vh,96px);font-size:26px}
 .touch.land #padR button{min-height:min(21vh,78px)}
+.touch.land #padL #bW{min-height:min(19vh,70px);font-size:20px}
+.touch.land #padR #bK{min-height:min(25vh,92px);font-size:24px}
 .touch.port #stage{grid-template-rows:minmax(0,1fr) auto;grid-template-columns:1fr 1fr;grid-template-areas:"c c" "l r"}
-.touch.port #padL button{min-height:110px;font-size:30px}
+.touch.port #padL button{min-height:96px;font-size:30px}
 .touch.port #padR button{min-height:62px}
+.touch.port #padL #bW{min-height:62px;font-size:20px}
+.touch.port #padR #bK{min-height:96px;font-size:24px}
 #menuBtn{position:absolute;top:10px;left:10px;z-index:5;border:1px solid #f5a04a55;border-radius:10px;background:#1d1c22dd;color:#f5a04a;padding:0;width:42px;height:42px;font:800 16px/1 var(--disp);letter-spacing:1px;cursor:pointer}
 #menuBtn:hover{background:#2c2b32}
 #muteBtn{position:absolute;bottom:10px;left:10px;z-index:5;border:1px solid #f5a04a55;border-radius:10px;background:#1d1c22cc;color:#f5a04a;padding:0;width:38px;height:38px;font:18px/1 sans-serif;cursor:pointer}
@@ -114,14 +121,14 @@ input{background:#1a191e;border:1px solid var(--line);border-radius:10px;padding
 <body>
 <div id="stage">
   <div class="pad" id="padL">
+    <button data-k="w" id="bW">Jump</button>
     <button data-k="l" aria-label="Run left">◀</button>
     <button data-k="r" aria-label="Run right">▶</button>
   </div>
   <div id="wrap"><canvas id="cv" width="960" height="540"></canvas><button id="menuBtn" aria-label="Menu">II</button><button id="muteBtn" aria-label="Sound on/off">&#128266;</button><button id="emoBtn" aria-label="Quick messages">&#128172;</button><div id="emoBar"></div></div>
   <div class="pad" id="padR">
-    <button data-k="w" id="bW">Jump</button>
-    <button data-k="j" id="bJ">Clear</button>
     <button data-k="k" id="bK">Smash</button>
+    <button data-k="j" id="bJ">Clear</button>
     <button data-k="d" id="bL">Drop</button>
   </div>
 </div>
@@ -243,8 +250,13 @@ const G = 1150, DRAG = 1.1;                    // shuttle (gravity, air drag)
 const STA = { run: 9, jump: 7, jsmash: 10, smash: 3, swing: 1.5, regen: 15, rest: 30, low: 50, minSpd: 0.6 };
 const SHUTTLE_SIZE = 0.75;                     // drawing scale of the shuttle (1 = original size)
 const SWING = 0.26, COOLDOWN = 0.36, REACH = 70;
-const SMASH_T = 0.39, CLEAR_T = 1.3, DROP_T = 0.8;   // smash flight time (v2.2: 0.36 -> 0.39, about 8% slower)
-const VERSION = '2.6';                       // shown small in the top-left corner of the game screen
+const SMASH_T = 0.39, CLEAR_T = 1.3, DROP_T = 0.65;  // flight times (v2.2 smash 0.36 -> 0.39; v2.7 drop 0.8 -> 0.65)
+// Flight physics per shot (v2.7). k = air drag: more drag = the shuttle leaves the racket faster and slows down more, like a real shuttle.
+// g = gravity for this shot: more gravity = the shuttle drops faster once it is over the net.
+// Smash: about 5% faster off the racket, then slows down more (about 6% slower at the end), same flight time.
+// Drop: about 20% faster to the floor and a bit steeper.
+const SHOT_PHYS = { s: { k: 1.33 }, d: { k: 1.4, g: 1800 } };
+const VERSION = '2.7';                       // shown small in the top-left corner of the game screen
 const WIN = 11, CAP = 15;
 // Court lines, measured from the net. Half court = 462px = 6.7m, so 1m is about 69px.
 const HALF = NETX - COURT_L;                   // back boundary line (singles and doubles)
@@ -255,7 +267,7 @@ const AIM = {
   c:   [[300, 360], [355, 420], [405, 448]],   // clear
   s:   [[150, 230], [225, 320], [315, 405]],   // smash (shuttle above the net)
   dv:  [[190, 260], [250, 340], [330, 405]],   // flat drive (smash button below the net)
-  d:   [[35, 85],   [65, 125],  [115, 185]],   // drop
+  d:   [[30, 75],   [55, 110],  [100, 165]],   // drop (v2.7: lands a bit closer to the net)
   ss:  [[142, 160], [150, 175], [165, 195]],   // short serve
   sh1: [[370, 420], [395, 435], [425, 455]],   // long serve, singles
   sh2: [[330, 370], [355, 390], [378, 404]],   // long serve, doubles
@@ -263,8 +275,9 @@ const AIM = {
 // Shot error: the landing spot moves randomly by up to +/- spread px.
 // spread = (base + timing * miss^2) * shot factor * (deep ? deep : 1) * (tired ? up to 1 + tired : 1)
 // miss = 0 when the shuttle is in the racket's sweet spot, 1 at the edge of reach.
+// v2.7: sweet spot 5% bigger (sweet 18 -> 18.9 px with no timing error, sweetFx 0.25 -> 0.2625).
 // sweetFx: a rally hit with miss below this counts as a SWEET SPOT hit (ring burst + crisper sound). Bots use 60% of it.
-const ACC = { sweetFx: 0.25, base: 12, timing: 80, sweet: 18, deep: 1.6, tired: 1.5, c: 1, s: 1.3, js: 1.5, d: 0.8, serve: 0.9 };
+const ACC = { sweetFx: 0.2625, base: 12, timing: 80, sweet: 18.9, deep: 1.6, tired: 1.5, c: 1, s: 1.3, js: 1.5, d: 0.8, serve: 0.9 };
 // Net: the shuttle is a small ball (radius R). Touching the top band of the net (the white cord) is a "net cord":
 // the shuttle slows down and either rolls over (rally goes on) or falls back on the hitter's side.
 // over = chance to roll over: base + top * (how close to the very top) + slow * (how slow the shuttle is).
@@ -282,6 +295,10 @@ const FUN_NAMES = ['Smash Cat', 'Net Ninja', 'Drop Queen', 'Alley King', 'Feathe
 // whiff = chance to miss the shuttle completely, xerr = extra shot error in px (more Out / Net shots).
 const BOT = { spd:[0.68,0.8,0.95], react:[0.36,0.27,0.14], err:[78,50,18], miss:[0.85,0.65,0.4], whiff:[0.12,0.1,0.06], xerr:[68,60,30],
   deep:[0.15,0.3,0.45], smash:[0.2,0.5,0.75], jump:[0.1,0.4,0.75] };
+// v2.7: bots in singles (1v1) are harder at every level: faster, quicker to react, fewer errors, more attacking. Doubles uses BOT.
+const BOT1 = { spd:[0.74,0.87,1.0], react:[0.3,0.22,0.11], err:[60,38,12], miss:[0.75,0.55,0.32], whiff:[0.08,0.06,0.03], xerr:[52,44,20],
+  deep:[0.25,0.4,0.55], smash:[0.3,0.6,0.8], jump:[0.2,0.5,0.8] };
+const bv = (key, d) => (S.md === 1 ? BOT1 : BOT)[key][d];   // bot value for the current mode
 const COLORS = ['#ff5a5f', '#2bb5a8', '#ff9f43', '#6c8cff'];   // jersey colors P1..P4
 const TEAM_COL = ['#f5a04a', '#f6f2e2'];   // logo colors: orange left, cream right
 
@@ -397,9 +414,9 @@ const frac = v => v - Math.floor(v);
 // Distance from the shuttle center to the net (a vertical line from the cord down to the floor).
 const netDist = (x, y) => y >= NET_TOP ? Math.abs(x - NETX) : Math.hypot(x - NETX, y - NET_TOP);
 function stepB(b, dt) {
-  const e = Math.exp(-DRAG * dt), vt = G / DRAG, px = b.x, py = b.y;
-  b.x += b.vx * (1 - e) / DRAG; b.vx *= e;
-  b.y += (b.vy - vt) * (1 - e) / DRAG + vt * dt; b.vy = (b.vy - vt) * e + vt;
+  const k = b.k || DRAG, e = Math.exp(-k * dt), vt = (b.g || G) / k, px = b.x, py = b.y;   // b.k, b.g = drag and gravity of this flight (SHOT_PHYS)
+  b.x += b.vx * (1 - e) / k; b.vx *= e;
+  b.y += (b.vy - vt) * (1 - e) / k + vt * dt; b.vy = (b.vy - vt) * e + vt;
   const R = NETP.R;
   // where the shuttle meets the net: crossing the net line this step, or moving into the net from the side/above
   let yc = null;
@@ -441,31 +458,33 @@ function aim(kind, t, bx, by, r1, r2, air, ad, q) {
   // Height error (drops, short serves, flat drives): a bad hit flies lower and can touch the net. 12 = normal safety gap.
   const hu = frac(Math.sin(r1 * 12.9898 + r2 * 78.233) * 43758.5453);
   const gap = 12 - (key === 'd' || key === 'ss' || key === 'dv' ? q0 * NETP.hErr * hu * hu : 0);
+  const ph = SHOT_PHYS[key] || {}, k = ph.k || DRAG, g = ph.g || G;
   let last = null;
-  for (let i = 0; i < 14; i++, T += 0.08) {
-    const q = 1 - Math.exp(-DRAG * T), vt = G / DRAG;
-    const vx = (tx - bx) * DRAG / q;
-    const vy = ((FLOOR - by) - vt * T) * DRAG / q + vt;
-    const s = { x: bx, y: by, vx, vy }; let ok = true;
+  const dT = key === 'd' ? 0.03 : 0.08;   // drops search in small steps for the fastest arc that still clears the net
+  for (let i = 0; i < (key === 'd' ? 36 : 14); i++, T += dT) {
+    const q = 1 - Math.exp(-k * T), vt = g / k;
+    const vx = (tx - bx) * k / q;
+    const vy = ((FLOOR - by) - vt * T) * k / q + vt;
+    const s = { x: bx, y: by, vx, vy, k, g }; let ok = true;
     for (let k = 0; k < 400; k++) {
       const px = s.x; stepB2(s, 1 / 120);
       if ((px - NETX) * (s.x - NETX) <= 0 && px !== s.x) { ok = s.y < NET_TOP - gap; break; }
       if (s.y > FLOOR) break;
     }
-    if (ok) return { vx, vy };
-    last = { vx, vy };
+    if (ok) return { vx, vy, k, g };
+    last = { vx, vy, k, g };
   }
   return last;   // no arc clears the net (aimed too short): the shuttle goes into the net
 }
 function stepB2(b, dt) { // no net check, only for prediction
-  const e = Math.exp(-DRAG * dt), vt = G / DRAG;
-  b.x += b.vx * (1 - e) / DRAG; b.vx *= e;
-  b.y += (b.vy - vt) * (1 - e) / DRAG + vt * dt; b.vy = (b.vy - vt) * e + vt;
+  const k = b.k || DRAG, e = Math.exp(-k * dt), vt = (b.g || G) / k;
+  b.x += b.vx * (1 - e) / k; b.vx *= e;
+  b.y += (b.vy - vt) * (1 - e) / k + vt * dt; b.vy = (b.vy - vt) * e + vt;
 }
 function doHit(slot, kind, bx, by, r1, r2, air, ad, q, sw) {   // sw: sweet spot (bots pass it; otherwise worked out from q)
   const t = team(slot), v = aim(kind, t, bx, by, r1, r2, air, ad, q);
   S.srv = kind === 'sh' || kind === 'ss';   // true until someone returns the serve
-  Object.assign(S.b, { x: bx, y: by, vx: v.vx, vy: v.vy, held: 0, ns: frac(r1 * 9301.7 + r2 * 49297.3), ev: null });
+  Object.assign(S.b, { x: bx, y: by, vx: v.vx, vy: v.vy, k: v.k, g: v.g, held: 0, ns: frac(r1 * 9301.7 + r2 * 49297.3), ev: null });
   delete S.b.tx; delete S.b.ty;   // forget the guest's old smoothing target (it was making guest serves fly off)
   S.lh = t; S.lhs = slot; S.hs++; S.ph = 'rally'; S.msg = ''; S.rc++;
   longPop(S.rc);
@@ -488,7 +507,12 @@ function longPop(rc) {   // "LONG RALLY!" at 12 hits, 22, 32, ...
 }
 function hitFx(bx, by, power, sweet) {   // ring burst only on a sweet-spot hit; a small flash otherwise
   if (typeof rings !== 'undefined') {
-    if (sweet) { rings.push({ x: bx, y: by, l: 0.4, L: 0.4, big: true, c: '#ffe680' }); burst(bx, by, '#fff3b0', power > 0.7 ? 18 : 10); }
+    if (sweet) {   // v2.7: brighter sweet spot: glowing double ring (cream core + logo orange), star sparks, short hit-stop
+      rings.push({ x: bx, y: by, l: 0.6, L: 0.6, big: true, c: '#ffd27a' });
+      burst(bx, by, '#fff3b0', power > 0.7 ? 18 : 10);
+      stars(bx, by, power > 0.7 ? 9 : 6);
+      if (mode !== 'none') hitStop = Math.max(hitStop, power > 0.7 ? HITSTOP.smash : HITSTOP.base);
+    }
     else rings.push({ x: bx, y: by, l: 0.18, L: 0.18, big: false, c: '#ffffff' });
   }
   hitSound(power, sweet);
@@ -500,7 +524,11 @@ function smoothJump(ox, oy) { bOff.x += ox - S.b.x; bOff.y += oy - S.b.y; }
 function contact(p) { return { x: p.x + p.f * 16, y: p.y - 98 }; }
 // The racket may only touch the shuttle on the player's own side of the net (it can follow through over the net after the hit).
 const ownSide = (p, x) => (x - NETX) * p.f < 0;
-function inReach(p, b) { const c = contact(p); return Math.hypot(b.x - c.x, b.y - c.y) < REACH; }
+// v2.7: once the shuttle has flown behind the player's head, it can no longer be hit (too late: you must move back in time).
+// "Behind the head" = more than BEHIND.x px behind the body (away from the net) and higher than the shoulders.
+const BEHIND = { x: 12, y: 110 };
+const behindHead = (p, b) => (b.x - p.x) * p.f < -BEHIND.x && b.y < p.y - BEHIND.y;
+function inReach(p, b) { const c = contact(p); return Math.hypot(b.x - c.x, b.y - c.y) < REACH && !behindHead(p, b); }
 
 // =====================================================================
 // 4. PLAYERS + BOTS
@@ -565,7 +593,7 @@ function serveHit(p, k) {     // serve: no timing error, only aim depth + stamin
   return { k, x: S.b.x, y: S.b.y, r1: Math.random(), r2: Math.random(), a: 0, d: ad, q: spread(p, k, ad, 0, 0) };
 }
 function predict(t) {   // where the shuttle comes down to racket height on team t side
-  const s = { x: S.b.x, y: S.b.y, vx: S.b.vx, vy: S.b.vy };
+  const s = { x: S.b.x, y: S.b.y, vx: S.b.vx, vy: S.b.vy, k: S.b.k, g: S.b.g };
   for (let i = 0; i < 360; i++) {
     stepB(s, 1 / 120);
     const own = t === 0 ? s.x < NETX : s.x > NETX;
@@ -578,15 +606,15 @@ function bot(p, dt) {
   const ai = p.ai, d = diff;
   p.in.l = p.in.r = 0;
   if (S.ph === 'serve') {
-    if (S.sv === p.slot) { ai.serveT += dt; if (ai.serveT > 0.9) { const k = Math.random() < 0.35 ? 'ss' : 'sh'; doHit(p.slot, k, S.b.x, S.b.y, Math.random(), Math.random(), 0, 0, spread(p, k, 0, 0, 0) + BOT.xerr[d] * 0.4); } }
+    if (S.sv === p.slot) { ai.serveT += dt; if (ai.serveT > 0.9) { const k = Math.random() < 0.35 ? 'ss' : 'sh'; doHit(p.slot, k, S.b.x, S.b.y, Math.random(), Math.random(), 0, 0, spread(p, k, 0, 0, 0) + bv('xerr', d) * 0.4); } }
     ai.tx = servePos(p.slot);
   } else if (S.ph === 'rally') {
     ai.t -= dt;
     if (ai.t <= 0) {
-      ai.t = BOT.react[d];
+      ai.t = bv('react', d);
       ai.tx = startPos(p.slot, S.md);
       if (S.lh !== p.team) {
-        if (ai.hs !== S.hs) { ai.hs = S.hs; ai.whiff = Math.random() < BOT.whiff[d]; }   // decide once per incoming shot
+        if (ai.hs !== S.hs) { ai.hs = S.hs; ai.whiff = Math.random() < bv('whiff', d); }   // decide once per incoming shot
         const px = predict(p.team);
         let mine = true;
         if (S.md === 2) {
@@ -595,29 +623,29 @@ function bot(p, dt) {
           const near = Math.abs(px - NETX) < 190;
           mine = front === near;
         }
-        if (mine) ai.tx = px - p.f * 16 + rnd(-1, 1) * BOT.err[d] * 0.3;
+        if (mine) ai.tx = px - p.f * 16 + rnd(-1, 1) * bv('err', d) * 0.3;
       }
     }
     // jump smash
     const c = contact(p);
     if (!ai.jumped && !p.air && S.lh !== p.team && S.b.vy > 0 && S.b.y < FLOOR - 160 && S.b.y > FLOOR - 270 &&
         Math.abs(S.b.x - c.x) < 55 && (p.team === 0 ? S.b.x < NETX : S.b.x > NETX)) {
-      ai.jumped = true; if (Math.random() < BOT.jump[d]) press(p, 'w');
+      ai.jumped = true; if (Math.random() < bv('jump', d)) press(p, 'w');
     }
     // swing
     if (p.cd <= 0 && S.lh !== p.team && inReach(p, S.b) && ownSide(p, S.b.x) && Math.hypot(S.b.x - c.x, S.b.y - c.y) < REACH - 8) {
       const r = Math.random();
-      press(p, S.b.y < NET_TOP - 25 && r < BOT.smash[d] ? 'k' : r < 0.65 ? 'j' : 'd');
+      press(p, S.b.y < NET_TOP - 25 && r < bv('smash', d) ? 'k' : r < 0.65 ? 'j' : 'd');
     }
   }
   const dx = ai.tx - p.x;
   if (dx > 8) p.in.r = 1; else if (dx < -8) p.in.l = 1;
-  movePlayer(p, dt, BOT.spd[d]);
+  movePlayer(p, dt, bv('spd', d));
   const h = ai.whiff && ai.hs === S.hs ? null : tryHit(p);   // a whiff: the bot swings but the racket misses the shuttle
   if (h) {   // bots pick their own aim depth; weaker bots miss the sweet spot more
-    const r = Math.random(), ad = r < BOT.deep[d] ? 1 : r < BOT.deep[d] + 0.2 ? -1 : 0;
-    const bm = rnd(0, BOT.miss[d]);
-    doHit(p.slot, h.kind, h.x, h.y, h.r1, h.r2, h.a, ad, spread(p, h.kind, ad, bm, h.a) + Math.round(rnd(0, BOT.xerr[d])), bm <= ACC.sweetFx * 0.6);
+    const r = Math.random(), ad = r < bv('deep', d) ? 1 : r < bv('deep', d) + 0.2 ? -1 : 0;
+    const bm = rnd(0, bv('miss', d));
+    doHit(p.slot, h.kind, h.x, h.y, h.r1, h.r2, h.a, ad, spread(p, h.kind, ad, bm, h.a) + Math.round(rnd(0, bv('xerr', d))), bm <= ACC.sweetFx * 0.6);
   }
 }
 
@@ -637,7 +665,34 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => { const k = kd[e.code]; if (k === 'l' || k === 'r') keys[k] = 0; });
 addEventListener('blur', () => { keys.l = keys.r = 0; });
-for (const b of document.querySelectorAll('.pad button')) {
+// Left pad (v2.7): one finger can slide between left and right without lifting (left half = run left, right half = run right).
+// Jump fires when a finger first touches the Jump button. Each finger is tracked on its own (multi-touch).
+{
+  const pad = $('padL'), fing = new Map();   // pointerId -> 'l' | 'r' | 'w'
+  const bt = {}; for (const b of pad.querySelectorAll('button')) bt[b.dataset.k] = b;
+  const sync = () => {
+    const v = [...fing.values()];
+    keys.l = v.includes('l') ? 1 : 0; keys.r = v.includes('r') ? 1 : 0;
+    for (const k in bt) bt[k].classList.toggle('on', v.includes(k));
+  };
+  const side = e => { const r = pad.getBoundingClientRect(); return e.clientX < r.left + r.width / 2 ? 'l' : 'r'; };
+  pad.addEventListener('pointerdown', e => {
+    e.preventDefault(); lastTouch = true; unlockAudio();
+    try { pad.setPointerCapture(e.pointerId); } catch (_) {}
+    const r = bt.w.getBoundingClientRect();
+    if (e.clientY < r.bottom + 5) { fing.set(e.pointerId, 'w'); queue.push('w'); }   // top row (and the gap under it) = Jump
+    else fing.set(e.pointerId, side(e));
+    sync();
+  });
+  pad.addEventListener('pointermove', e => {
+    const k = fing.get(e.pointerId); if (!k || k === 'w') return;
+    const n = side(e); if (n !== k) { fing.set(e.pointerId, n); sync(); }
+  });
+  const up = e => { if (fing.delete(e.pointerId)) sync(); };
+  pad.addEventListener('pointerup', up); pad.addEventListener('pointercancel', up); pad.addEventListener('lostpointercapture', up);
+  pad.addEventListener('contextmenu', e => e.preventDefault());
+}
+for (const b of document.querySelectorAll('#padR button')) {
   const k = b.dataset.k;
   const down = e => { e.preventDefault(); lastTouch = true; unlockAudio(); b.classList.add('on');
     try { b.setPointerCapture(e.pointerId); } catch (_) {}
@@ -931,7 +986,7 @@ function hostSnapshot() {
     t: now, ph: S.ph, sv: S.sv, sc: S.sc, lh: S.lh, hs: S.hs, hx: S.hx, pt: S.pt, mid: S.mid, md: S.md, w: S.w, msg: S.msg, pw: S.pw,
     rc: S.rc, se: S.se, eo: S.players.map((_, i) => hostEmo[i] || 0),
     pg: roster.map(id => (gInfo.get(id) || {}).ping || 0),
-    b: [r(S.b.x), r(S.b.y), r(S.b.vx), r(S.b.vy), S.b.held, S.b.ns === undefined ? 0.5 : +S.b.ns.toFixed(5)], nf: S.nf || 0, nk: S.nk || '',
+    b: [r(S.b.x), r(S.b.y), r(S.b.vx), r(S.b.vy), S.b.held, S.b.ns === undefined ? 0.5 : +S.b.ns.toFixed(5), +(S.b.k || DRAG).toFixed(3), S.b.g || G], nf: S.nf || 0, nk: S.nk || '',
     p: S.players.map(p => [r(p.x), r(p.y), +p.sw.toFixed(2), +p.run.toFixed(2), p.air, p.shot, Math.round(p.st)])
   };
   // Room info (slots, names, ready) changes rarely: send it for a short time after a change, and once a second.
@@ -988,7 +1043,7 @@ function onSnapshot(m) {
   });
   if (!predicting) {
     // Smooth the shuttle: push the snapshot forward by half the ping, then pull the local shuttle toward it.
-    const tb = { x: m.b[0], y: m.b[1], vx: m.b[2], vy: m.b[3], ns: m.b[5] };
+    const tb = { x: m.b[0], y: m.b[1], vx: m.b[2], vy: m.b[3], ns: m.b[5], k: m.b[6] || DRAG, g: m.b[7] || G };
     const ahead = Math.min(0.25, (m.pg[mySlot] || 0) / 2000);
     if (!m.b[4] && m.ph === 'rally') for (let t = 0; t < ahead; t += 1 / 120) { stepB(tb, 1 / 120); if (tb.y >= FLOOR - 3) { tb.y = FLOOR - 3; break; } }   // never push it into the floor
     S.b.held = m.b[4];
@@ -1000,7 +1055,7 @@ function onSnapshot(m) {
       const ox = S.b.x, oy = S.b.y; Object.assign(S.b, tb); delete S.b.tx; delete S.b.ty;
       if (!m.b[4] && !across) smoothJump(ox, oy);   // big correction: glide to the new spot instead of jumping
     }
-    else { S.b.tx = tb.x; S.b.ty = tb.y; S.b.vx = tb.vx; S.b.vy = tb.vy; S.b.ns = tb.ns; }
+    else { S.b.tx = tb.x; S.b.ty = tb.y; S.b.vx = tb.vx; S.b.vy = tb.vy; S.b.ns = tb.ns; S.b.k = tb.k; S.b.g = tb.g; }
   }
   if (m.hx && m.hx[0] !== G2.hx) { if (G2.hx !== undefined && m.hx[1] !== mySlot) hitFx(m.hx[2], m.hx[3], m.hx[4], m.hx[5]); G2.hx = m.hx[0]; }   // hit ring + sound for other players' hits
   if (m.nf !== G2.nf) { if (G2.nf !== undefined && m.nf > G2.nf) netFx(m.nk); G2.nf = m.nf; }   // net touch effects from the host
@@ -1576,6 +1631,19 @@ function drawRings(dt) {   // light ring when the shuttle is hit
   rings = rings.filter(r => (r.l -= dt) > 0);
   for (const r of rings) {
     const k = 1 - r.l / r.L;
+    if (r.big) {   // sweet spot: glowing orange outer ring + bright cream inner ring + white flash core
+      const e = 1 - (1 - k) * (1 - k);   // fast start, slows down
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = (1 - k) * 0.35; ctx.fillStyle = '#f5a04a';
+      ctx.beginPath(); ctx.arc(r.x, r.y, 10 + e * 34, 0, 7); ctx.fill();                                   // soft glow
+      ctx.globalAlpha = (1 - k); ctx.strokeStyle = '#f5a04a'; ctx.lineWidth = 7 * (1 - k) + 2;
+      ctx.beginPath(); ctx.arc(r.x, r.y, 8 + e * 62, 0, 7); ctx.stroke();                                  // outer ring
+      ctx.strokeStyle = '#fff6d8'; ctx.lineWidth = 4 * (1 - k) + 1.5;
+      ctx.beginPath(); ctx.arc(r.x, r.y, 6 + e * 38, 0, 7); ctx.stroke();                                  // inner ring
+      ctx.globalAlpha = Math.max(0, 1 - k * 2.5); ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(r.x, r.y, 18 * (1 - k) + 5, 0, 7); ctx.fill();                              // white flash
+      ctx.restore(); continue;
+    }
     ctx.globalAlpha = (1 - k) * 0.9; ctx.strokeStyle = r.c; ctx.lineWidth = r.big ? 4 : 2.5;
     ctx.beginPath(); ctx.arc(r.x, r.y, 6 + k * (r.big ? 46 : 26), 0, 7); ctx.stroke();
     if (r.big) { ctx.globalAlpha = (1 - k) * 0.5; ctx.fillStyle = '#fffbe0'; ctx.beginPath(); ctx.arc(r.x, r.y, 14 * (1 - k) + 4, 0, 7); ctx.fill(); }
@@ -1658,6 +1726,19 @@ function drawHud(dt) {
   if (mode === 'host' && roster.some(r => r && r !== 'H')) ping = roster.filter(r => r && r !== 'H').map(id => (gInfo.get(id) || {}).ping || 0).join(' / ') + ' MS';
   if (ping) { ctx.textAlign = 'right'; ctx.font = '700 16px ' + HUD; const pv = parseInt(ping) || 0; ctx.fillStyle = pv < 90 ? '#f6f2e2' : pv < 160 ? '#f5a04a' : '#d9473f'; ctx.fillText(ping, W - 16, S.md === 2 ? 80 : 56); }
 }
+// Star sparks for sweet-spot hits: 4-point stars that fly out, spin and fade.
+function stars(x, y, n) {
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 + rnd(-0.3, 0.3), v = rnd(160, 300);
+    fx.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, l: rnd(0.35, 0.55), c: i % 2 ? '#f5a04a' : '#fff3b0', star: rnd(5, 8), rot: rnd(0, 3) });
+  }
+}
+function drawStar(q) {
+  const r = q.star * Math.min(1, q.l * 3), t = r * 0.32;
+  ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.rot += 0.15); ctx.fillStyle = q.c; ctx.beginPath();
+  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, d = i % 2 ? t : r; ctx.lineTo(Math.cos(a) * d, Math.sin(a) * d); }
+  ctx.closePath(); ctx.fill(); ctx.restore();
+}
 function burst(x, y, c, n) { for (let i = 0; i < n; i++) fx.push({ x, y, vx: rnd(-220, 220), vy: rnd(-260, 40), l: rnd(0.3, 0.6), c }); }
 const isMe = p => p.slot === mySlot && mode !== 'none';
 function nameOf(slot) {   // player name for a slot ('BOT' for bots)
@@ -1710,7 +1791,10 @@ function draw(dt) {
   if (!(SPR.ready && S.b.held && S.ph === 'serve')) drawShuttle(db);
   drawRings(dt);
   fx = fx.filter(q => (q.l -= dt) > 0);
-  for (const q of fx) { q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 700 * dt; ctx.globalAlpha = Math.min(1, q.l * 3); ctx.fillStyle = q.c; ctx.fillRect(q.x, q.y, 3, 3); }
+  for (const q of fx) {
+    q.x += q.vx * dt; q.y += q.vy * dt; q.vy += (q.star ? 300 : 700) * dt; ctx.globalAlpha = Math.min(1, q.l * 3);
+    if (q.star) { q.vx *= 0.96; q.vy *= 0.96; drawStar(q); } else { ctx.fillStyle = q.c; ctx.fillRect(q.x, q.y, 3, 3); }
+  }
   ctx.globalAlpha = 1;
   ctx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
   if (popT > 0) {   // "NET CORD!" pops up above the net (screen space, so it is never mirrored)
@@ -1724,6 +1808,10 @@ function draw(dt) {
 // Fixed steps: the game logic always moves in STEP-sized steps (several per frame on slow screens, sometimes none on very fast ones).
 // Drawing still happens once per screen frame.
 let last = performance.now(), acc = 0;
+// Hit-stop (v2.7): the picture freezes for a moment on a sweet-spot hit, so it feels powerful.
+// Practice: the whole game pauses for that moment. Online: only the picture freezes, the game keeps running (no desync).
+const HITSTOP = { base: 0.04, smash: 0.06 };
+let hitStop = 0;
 let fpsT = 0, fpsN = 0, lowFx = false;
 function step() {
   if (mode === 'none') {   // attract mode behind the menu: two bots rally
@@ -1733,6 +1821,12 @@ function step() {
 }
 function loop(now) {
   const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now;
+  if (hitStop > 0) {
+    hitStop -= dt;
+    if (mode === 'practice') { requestAnimationFrame(loop); return; }   // freeze game + picture
+    acc += dt; let n = 0; while (acc >= STEP - 1e-6 && n < 8) { step(); acc -= STEP; n++; }   // online: game runs, picture holds
+    requestAnimationFrame(loop); return;
+  }
   acc += dt; let n = 0;
   while (acc >= STEP - 1e-6 && n < 8) { step(); acc -= STEP; n++; }
   if (n === 8) acc = 0;   // far behind (tab was hidden): do not try to catch up
@@ -1821,9 +1915,18 @@ function tone(t, type, f0, f1, peak, a, d, out) {
 }
 // Racket hits shuttle: a very short, bright "crack" (string bed snapping on the cork) + a quick string "ping".
 // power: 0.25 drop .. 1 jump smash. sweet = clean center hit: brighter and sharper; off-center: duller, more wood.
+const JS_GAIN = 1.8;   // jump smash hit volume (1 = like every other shot)
+let jsLim = null;
 function hitSound(power, sweet) {
   if (!sndOk()) return;
-  if (snd.hit) {   // Khoi's recorded racket hit, played exactly as in the file (same pitch, volume and tone for every shot)
+  if (snd.hit) {   // Khoi's recorded racket hit, played exactly as in the file (same pitch and tone for every shot)
+    if (power >= 1) {   // v2.7: jump smash = same file, louder (JS_GAIN), through a limiter so it never crackles
+      if (!jsLim) { jsLim = ac.createDynamicsCompressor(); jsLim.threshold.value = -2; jsLim.knee.value = 0; jsLim.ratio.value = 20;
+        jsLim.attack.value = 0.001; jsLim.release.value = 0.08; jsLim.connect(mg); }
+      const n = ac.createBufferSource(), g = ac.createGain();
+      n.buffer = snd.hit.buf; g.gain.value = JS_GAIN; n.connect(g).connect(jsLim); n.start(ac.currentTime + 0.002, snd.hit.off);
+      return;
+    }
     playBuf(snd.hit, ac.currentTime + 0.002, 1, 1);
     return;
   }
