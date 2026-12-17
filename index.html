@@ -248,7 +248,7 @@ const RUN = 300, JUMP = 620, PGRAV = 1600;     // players
 const G = 1150, DRAG = 1.1;                    // shuttle (gravity, air drag)
 // Stamina (0..100): running and jump smashes cost stamina, standing still slowly restores it. Below 50, players run slower.
 const STA = { run: 9, jump: 7, jsmash: 10, smash: 3, swing: 1.5, regen: 15, rest: 30, low: 50, minSpd: 0.6 };
-const SHUTTLE_SIZE = 0.75;                     // drawing scale of the shuttle (1 = original size)
+const SHUTTLE_SIZE = 0.675;                     // drawing scale of the shuttle (1 = original size)
 const SWING = 0.26, COOLDOWN = 0.36, REACH = 70;
 const SMASH_T = 0.39, CLEAR_T = 1.3, DROP_T = 0.8;   // flight times (v2.2 smash 0.36 -> 0.39; v3.0 drop back to 0.8 like v2.6)
 // Flight physics per shot (v2.7). k = air drag: more drag = the shuttle leaves the racket faster and slows down more, like a real shuttle.
@@ -260,7 +260,7 @@ const SHOT_PHYS = { s: { k: 1.33 } };   // v3.0: ground drop back to normal phys
 const JDROP_FAST = 1.1;   // v3.0: a jump drop flies 10% faster than a ground drop
 // v3.0: online, a jump smash flies longer by half the ping (max LAG_MAX s), because lag compensation pushes the shuttle ahead by about that much.
 const LAG_MAX = 0.15;
-const VERSION = '3.1';                       // shown small in the top-left corner of the game screen
+const VERSION = '3.2';                       // shown small in the top-left corner of the game screen
 const WIN = 11, CAP = 15;
 // Court lines, measured from the net. Half court = 462px = 6.7m, so 1m is about 69px.
 const HALF = NETX - COURT_L;                   // back boundary line (singles and doubles)
@@ -1682,17 +1682,17 @@ function drawTrail(b, dt) {
   for (let i = 0; i < n; i++) {
     const a = trail[Math.max(0, i - 1)], c = trail[Math.min(n - 1, i + 1)];
     let nx = -(c.y - a.y), ny = c.x - a.x; const d = Math.hypot(nx, ny) || 1; nx /= d; ny /= d;
-    const w = (js ? 9 : fast ? 7.5 : 5) * (i / (n - 1));
+    const w = (js ? 6.5 : fast ? 6 : 5) * (i / (n - 1));   // v3.2: thinner smash trails (Khoi)
     L.push([trail[i].x + nx * w, trail[i].y + ny * w]); Rr.push([trail[i].x - nx * w, trail[i].y - ny * w]);
   }
   const t0 = trail[0], g = ctx.createLinearGradient(t0.x, t0.y, b.x, b.y);
-  g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, js ? 'rgba(235,250,255,0.9)' : fast ? 'rgba(255,250,215,0.75)' : 'rgba(255,255,255,0.45)');
+  g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, js ? 'rgba(235,250,255,0.5)' : fast ? 'rgba(255,250,215,0.5)' : 'rgba(255,255,255,0.45)');
   ctx.fillStyle = g; ctx.beginPath();
   L.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
   for (let i = n - 1; i >= 0; i--) ctx.lineTo(Rr[i][0], Rr[i][1]);
   ctx.closePath(); ctx.fill();
   if (fast) {   // soft outer glow on smashes
-    ctx.globalAlpha = js ? 0.35 : 0.25; ctx.lineCap = 'round'; ctx.strokeStyle = js ? '#e6f7ff' : '#fff6c8'; ctx.lineWidth = js ? 26 : 20;
+    ctx.globalAlpha = js ? 0.16 : 0.13; ctx.lineCap = 'round'; ctx.strokeStyle = js ? '#e6f7ff' : '#fff6c8'; ctx.lineWidth = js ? 16 : 13;   // v3.2: smaller, more see-through glow
     ctx.beginPath(); ctx.moveTo(trail[Math.floor(n / 2)].x, trail[Math.floor(n / 2)].y); ctx.lineTo(b.x, b.y); ctx.stroke();
     ctx.globalAlpha = 1; ctx.lineCap = 'butt';
   }
