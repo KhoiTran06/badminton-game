@@ -248,7 +248,7 @@ const RUN = 300, JUMP = 620, PGRAV = 1600;     // players
 const G = 1150, DRAG = 1.1;                    // shuttle (gravity, air drag)
 // Stamina (0..100): running and jump smashes cost stamina, standing still slowly restores it. Below 50, players run slower.
 const STA = { run: 9, jump: 7, jsmash: 10, smash: 3, swing: 1.5, regen: 15, rest: 30, low: 50, minSpd: 0.6 };
-const SHUTTLE_SIZE = 0.675;                     // drawing scale of the shuttle (1 = original size)
+const SHUTTLE_SIZE = 0.536;                     // drawing scale of the shuttle (1 = original size)
 const SWING = 0.26, COOLDOWN = 0.36, REACH = 70;
 const SMASH_T = 0.39, CLEAR_T = 1.3, DROP_T = 0.8;   // flight times (v2.2 smash 0.36 -> 0.39; v3.0 drop back to 0.8 like v2.6)
 // Flight physics per shot (v2.7). k = air drag: more drag = the shuttle leaves the racket faster and slows down more, like a real shuttle.
@@ -260,7 +260,7 @@ const SHOT_PHYS = { s: { k: 1.33 } };   // v3.0: ground drop back to normal phys
 const JDROP_FAST = 1.1;   // v3.0: a jump drop flies 10% faster than a ground drop
 // v3.0: online, a jump smash flies longer by half the ping (max LAG_MAX s), because lag compensation pushes the shuttle ahead by about that much.
 const LAG_MAX = 0.15;
-const VERSION = '3.4';                       // shown small in the top-left corner of the game screen
+const VERSION = '4.6';                       // shown small in the top-left corner of the game screen
 const WIN = 11, CAP = 15;
 // Court lines, measured from the net. Half court = 462px = 6.7m, so 1m is about 69px.
 const HALF = NETX - COURT_L;                   // back boundary line (singles and doubles)
@@ -972,7 +972,6 @@ function fitRoster(fill = true) {
   mySlot = roster.indexOf('H');
   metaChanged();
 }
-const rebuildRoster = () => fitRoster();
 function guestName(id) { const g = gInfo.get(id); return (g && g.name) || 'Player'; }
 function slotName(i) { const r = roster[i]; return r === 'H' ? myName : r ? guestName(r) : 'BOT'; }
 function slotChar(i) { const r = roster[i]; return r === 'H' ? myChar : r ? cleanCh((gInfo.get(r) || {}).ch) : botCh[i]; }
@@ -1384,8 +1383,6 @@ function drawNetLive(ctx) {   // net: angled panel, back post far, front post ne
   ctx.strokeStyle = '#f6f2e2'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(bx, bt); ctx.lineTo(fx, ft); ctx.stroke();
   post(fx, ft, 522);
 }
-const HAIR = ['#2b1b17', '#c9772e', '#1d1d2b', '#6a3f22'];
-const SKIN = ['#f0c8a0', '#d9a273', '#f5d3b3', '#c68a5c'];
 function limb(x0, y0, x1, y1, w, c) {
   ctx.lineCap = 'round';
   ctx.strokeStyle = '#1e1826'; ctx.lineWidth = w + 3; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
@@ -1400,30 +1397,44 @@ function ik(ax, ay, bx, by, L1, L2, bend) {   // find the middle joint (knee/elb
 // =====================================================================
 // KHOI'S CHARACTER SPRITES (sprites/*.png). If they fail to load, the code-drawn character is used.
 // =====================================================================
-const SPR = { ready: false, img: {}, tint: [],
+const SPR = { ready: false,
   // frame name: [body center x (0..1), standing height in the source image]
   fr: { idle: [0.427, 265], run2: [0.365, 265], lunge: [0.395, 265],
         low: [0.361, 314], cheer: [0.596, 314],
-        r1: [0.441, 147], r2: [0.425, 147], r3: [0.464, 147], r4: [0.387, 147],
-        cl0: [0.525, 147], cl1: [0.537, 147], cl2: [0.549, 147], cl3: [0.514, 147],
-        sj0: [0.408, 147], sj1: [0.487, 147], sj2: [0.421, 147], sj3: [0.459, 147], sj4: [0.508, 147], sj5: [0.286, 147] } };
-// Sprite set of each character. Qin Fengchi: Khoi's own frames (jump smash, landing, ready stance) + the
-// classic frames recolored to his kit for the moves that are not drawn yet.
+        r1: [0.441, 294], r2: [0.425, 294], r3: [0.464, 294], r4: [0.387, 294],
+        cl0: [0.525, 294], cl1: [0.537, 294], cl2: [0.549, 294], cl3: [0.514, 294],
+        sj0: [0.408, 294], sj1: [0.487, 294], sj2: [0.421, 294], sj3: [0.459, 294], sj4: [0.508, 294], sj5: [0.286, 294] } };
+// Sprite set of each character. fr: frame name -> [body center x (0..1), standing height in the source image,
+// optional push-down in px while in the air]. map: game pose -> this character's own frame name.
 const CHSPR = [
   { dir: 'sprites/', fr: SPR.fr, src: 'b', hues: [null, 0, 172, 28], base: 215, map: {} },
-  { dir: 'sprites/qin/recolor/', src: 'r', hues: [null, 215, 172, 28], base: 0,
-    fr: Object.assign({}, SPR.fr, { run1: [0.496, 523, 'sprites/qin/'], run2: [0.397, 523, 'sprites/qin/'], run3: [0.496, 523, 'sprites/qin/'], run4: [0.498, 523, 'sprites/qin/'],
-      jump1: [0.407, 321, 'sprites/qin/'], jump2: [0.47, 321, 'sprites/qin/'], jump3: [0.513, 321, 'sprites/qin/'], swing: [0.32, 321, 'sprites/qin/'],
-      land: [0.424, 321, 'sprites/qin/'], ready: [0.424, 543, 'sprites/qin/'], step: [0.502, 543, 'sprites/qin/'], airswing: [0.313, 543, 'sprites/qin/'],
-      serve: [0.427, 468, 'sprites/qin/'], lunge: [0.419, 468, 'sprites/qin/'], lift: [0.427, 468, 'sprites/qin/'], cheer: [0.527, 468, 'sprites/qin/'],
-      clear1: [0.436, 413, 'sprites/qin/'], clear2: [0.578, 413, 'sprites/qin/'], clear3: [0.539, 413, 'sprites/qin/'], clear4: [0.394, 413, 'sprites/qin/'] }),
-    map: { idle: 'ready', sj1: 'jump1', sj2: 'jump2', sj3: 'jump2', sj4: 'jump3', r1: 'run1', r2: 'run2', r3: 'run3', r4: 'run4', cl0: 'clear1', cl1: 'clear2', cl2: 'clear3', cl3: 'clear4', low: 'serve', run2: 'lift', sj0: 'step', sj5: 'airswing' } },
+  { dir: 'sprites/qin/', src: 'r', hues: [null, 215, 172, 28], base: 0,
+    fr: { run1: [0.487, 503], run2: [0.54, 503], run3: [0.517, 503], run4: [0.515, 503],
+      jump1: [0.458, 347], jump2: [0.411, 347], jump3: [0.462, 347], jump4: [0.51, 347],
+      swing: [0.333, 347, -10], land: [0.36, 347], ready: [0.424, 543], step: [0.502, 543],
+      serve: [0.427, 443], lunge: [0.419, 443], lift: [0.427, 443], cheer: [0.527, 443],
+      clear1: [0.436, 437], clear2: [0.578, 437], clear3: [0.539, 437], clear4: [0.394, 437] },
+    map: { idle: 'ready', sj1: 'jump1', sj2: 'jump2', sj3: 'jump3', sj4: 'jump4', r1: 'run1', r2: 'run2', r3: 'run3', r4: 'run4', cl0: 'clear1', cl1: 'clear2', cl2: 'clear3', cl3: 'clear4', low: 'serve', run2: 'lift', sj0: 'step', sj5: 'swing' },
+    hand: [42, -91, 2.15, 0.818] },   // held shuttle in the serve frame: cork x, y (screen px from feet) + tilt (cork points down-back, feathers in the fingers)
 ];
-// Recolor the jersey to another hue. src 'b' = blue jersey (classic), 'r' = red jersey (Qin).
-function tintSprite(img, hue, src) {
-  const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
-  const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+// Shrink a frame to the size it is really drawn on screen (halving steps keep it sharp and smooth).
+function shrinkSprite(img, k) {
+  const tw = Math.max(1, Math.round(img.width * k)), th = Math.max(1, Math.round(img.height * k));
+  let src = img, w = img.width, h = img.height;
+  while (w / 2 >= tw * 1.05 && h / 2 >= th * 1.05) {
+    w = Math.round(w / 2); h = Math.round(h / 2);
+    const t = document.createElement('canvas'); t.width = w; t.height = h;
+    const tg = t.getContext('2d'); tg.imageSmoothingQuality = 'high'; tg.drawImage(src, 0, 0, w, h); src = t;
+  }
+  const c = document.createElement('canvas'); c.width = tw; c.height = th;
+  const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(src, 0, 0, tw, th);
+  c.ow = img.width; c.oh = img.height;   // drawn with the size of the source image, so positions stay the same
+  return c;
+}
+// Recolor the jersey (in place) to another hue. src 'b' = blue jersey (classic), 'r' = red jersey (Qin).
+function tintSprite(c, hue, src) {
   if (hue === null) return c;
+  const g = c.getContext('2d');
   try {
     const d = g.getImageData(0, 0, c.width, c.height), a = d.data;
     for (let i = 0; i < a.length; i += 4) {
@@ -1442,17 +1453,28 @@ function tintSprite(img, hue, src) {
   } catch (_) {}
   return c;
 }
+// Frames of one character in one jersey color, made only when a player really uses that color
+// (saves a lot of memory on phones). Rebuilt at the new size when the screen size changes.
+let sprPx = 0;
+function spriteSet(cs, k) {
+  const px = scale * dpr;
+  if (px !== sprPx) { sprPx = px; for (const c of CHSPR) c.sets = {}; }
+  if (!cs.sets[k]) {
+    const o = {};
+    for (const nm in cs.fr) o[nm] = tintSprite(shrinkSprite(cs.img[nm], Math.min(1, 150 / cs.fr[nm][1] * px)), cs.hues[k], cs.src);
+    cs.sets[k] = o;
+  }
+  return cs.sets[k];
+}
 {
   // load every frame of every character; the game uses sprites once ALL are loaded
-  const jobs = []; CHSPR.forEach((cs, ci) => { cs.img = {}; for (const nm in cs.fr) jobs.push([cs, nm]); });
+  const jobs = []; CHSPR.forEach(cs => { cs.img = {}; cs.sets = {}; for (const nm in cs.fr) jobs.push([cs, nm]); });
   let n = 0;
   for (const [cs, nm] of jobs) {
     const im = new Image();
-    im.onload = () => { cs.img[nm] = im; if (++n === jobs.length) {
-      for (const c of CHSPR) c.tint = c.hues.map(h => { const o = {}; for (const k in c.fr) o[k] = tintSprite(c.img[k], h, c.src); return o; });
-      SPR.tint = CHSPR[0].tint; SPR.img = CHSPR[0].img; SPR.ready = true; } };
+    im.onload = () => { cs.img[nm] = im; if (++n === jobs.length) SPR.ready = true; };
     im.onerror = () => console.warn('missing sprite', nm);
-    im.src = (cs.fr[nm][2] || cs.dir) + nm + '.png';
+    im.src = cs.dir + nm + '.png';
   }
 }
 // Jersey colors: every player gets a different color, so two players with the same character never look the same.
@@ -1495,7 +1517,7 @@ function drawSprite(p, st) {
   else if (run) pose = Math.sign(an.v) === f
     ? ['r1', 'r2', 'r3', 'r4'][Math.floor(an.ph / (Math.PI / 2)) % 4]                  // running toward the net
     : ['idle', 'sj0'][Math.floor(an.ph / Math.PI) % 2];                                 // moving back: shuffle step, racket still in hand
-  else if (S && S.ph === 'rally' && S.lh === p.team) { pose = 'sj0'; waiting = true; }  // waiting for the opponent: ready stance
+  else if (S && S.ph === 'rally' && S.lh === p.team) { pose = 'idle'; waiting = true; }  // waiting for the opponent: ready stance (idle is the sharp, big source frame)
   const cs = CHSPR[charOf(p.slot)] || CHSPR[0];
   if (cs.map.idle) {   // a character with its own frames for some moves
     if (landing) pose = an.ls > 0.1 ? 'swing' : 'land';            // after a jump smash: follow-through, then land
@@ -1503,16 +1525,18 @@ function drawSprite(p, st) {
     else pose = cs.map[pose] || pose;
   }
   an.pose = pose;
-  const set = cs.tint[jerseyIdx(p.slot)] || cs.tint[0];
-  const im = set[pose], [ax, hgt] = cs.fr[pose], K = 150 / hgt;
+  const im = spriteSet(cs, jerseyIdx(p.slot))[pose], [ax, hgt, oy0 = 0] = cs.fr[pose], K = 150 / hgt;
+  // optional 4th value: push the frame down (px) in the air so the body stays at the same height between frames
+  const oy = air ? Math.min(oy0, Math.max(0, FLOOR - p.y)) : 0;
   let sy = 1, sx = 1, rot = 0, dy = 0;
   if (run) dy = -Math.abs(Math.sin(an.ph)) * 3;
   else if (!air && !sw) sy = 1 + Math.sin(an.t * 3.2) * 0.012;
-  if (an.land > 0 && pose !== 'sj0') { sy -= an.land * 0.4; sx += an.land * 0.25; }
+  if (an.land > 0 && pose !== 'sj0' && !landing) {   // no squash on landing frames (Qin's own landing art)
+    sy -= an.land * 0.4; sx += an.land * 0.25; }
   if (cheer) dy = -Math.max(0, Math.sin(an.t * 9)) * 10;
   ctx.fillStyle = '#0004'; ctx.beginPath(); ctx.ellipse(p.x, FLOOR + 3, 32 - (FLOOR - p.y) * 0.06, 7, 0, 0, 7); ctx.fill();
-  ctx.save(); ctx.translate(p.x, p.y + dy); ctx.rotate(rot); ctx.scale(f * K * sx, K * sy);
-  ctx.drawImage(im, -ax * im.width, -im.height + 4);
+  ctx.save(); ctx.translate(p.x, p.y + dy + oy); ctx.rotate(rot); ctx.scale(f * K * sx, K * sy);
+  ctx.drawImage(im, -ax * im.ow, -im.oh + 4, im.ow, im.oh);   // im is shrunk to screen size; draw it at source size
   ctx.restore();
   if (sw && s > 0.35 && s < 0.8 && !low) { const sx2 = p.x + f * 10, sy2 = p.y - 110; ctx.strokeStyle = '#ffffff40'; ctx.lineWidth = 12; ctx.beginPath(); ctx.arc(sx2, sy2, 64, f > 0 ? -2.6 : -0.54, f > 0 ? -0.6 : -2.54, f < 0); ctx.stroke(); }
 }
@@ -1663,7 +1687,6 @@ function drawPlayer(p, col, dt) {
   ctx.lineCap = 'round';
   if (sw && s > 0.3 && s < 0.85) { ctx.strokeStyle = '#ffffff50'; ctx.lineWidth = 14; ctx.beginPath(); ctx.arc(sx, sy, 66, a - 1.0 * f, a, f < 0); ctx.stroke(); }
 }
-function shade(hex) { const n = parseInt(hex.slice(1), 16); const m = v => Math.round(v * 0.82); return 'rgb(' + m(n >> 16) + ',' + m((n >> 8) & 255) + ',' + m(n & 255) + ')'; }
 function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
 // Shuttle: round white cork + feather cone skirt, with a light trail while flying.
 const trail = []; let rings = [];
@@ -1682,7 +1705,7 @@ function drawTrail(b, dt) {
   for (let i = 0; i < n; i++) {
     const a = trail[Math.max(0, i - 1)], c = trail[Math.min(n - 1, i + 1)];
     let nx = -(c.y - a.y), ny = c.x - a.x; const d = Math.hypot(nx, ny) || 1; nx /= d; ny /= d;
-    const w = (js ? 6.5 : fast ? 6 : 5) * (i / (n - 1));   // v3.2: thinner smash trails (Khoi)
+    const w = (js ? 4.9 : fast ? 4.5 : 3.75) * (i / (n - 1));   // v4.3: 25% thinner to match the smaller shuttle (Khoi)
     L.push([trail[i].x + nx * w, trail[i].y + ny * w]); Rr.push([trail[i].x - nx * w, trail[i].y - ny * w]);
   }
   const t0 = trail[0], g = ctx.createLinearGradient(t0.x, t0.y, b.x, b.y);
@@ -1692,7 +1715,7 @@ function drawTrail(b, dt) {
   for (let i = n - 1; i >= 0; i--) ctx.lineTo(Rr[i][0], Rr[i][1]);
   ctx.closePath(); ctx.fill();
   if (fast) {   // soft outer glow on smashes
-    ctx.globalAlpha = js ? 0.16 : 0.13; ctx.lineCap = 'round'; ctx.strokeStyle = js ? '#e6f7ff' : '#fff6c8'; ctx.lineWidth = js ? 16 : 13;   // v3.2: smaller, more see-through glow
+    ctx.globalAlpha = js ? 0.16 : 0.13; ctx.lineCap = 'round'; ctx.strokeStyle = js ? '#e6f7ff' : '#fff6c8'; ctx.lineWidth = js ? 12 : 9.75;   // v4.3 (-25%), v3.2: smaller, more see-through glow
     ctx.beginPath(); ctx.moveTo(trail[Math.floor(n / 2)].x, trail[Math.floor(n / 2)].y); ctx.lineTo(b.x, b.y); ctx.stroke();
     ctx.globalAlpha = 1; ctx.lineCap = 'butt';
   }
@@ -1701,7 +1724,7 @@ let shG = null;
 function drawShuttle(b) {
   const sp = Math.hypot(b.vx, b.vy);
   const ang = b.held || sp < 5 ? Math.PI / 2 : Math.atan2(b.vy, b.vx);
-  ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(ang); ctx.scale(SHUTTLE_SIZE, SHUTTLE_SIZE);
+  ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(ang); ctx.scale(SHUTTLE_SIZE * (b.sc || 1), SHUTTLE_SIZE * (b.sc || 1));
   // feather skirt (cone opening backward)
   if (!shG) {   // gradients are made once (they are in the shuttle's own coordinates, so they can be reused)
     shG = [ctx.createLinearGradient(0, -10, 0, 10), ctx.createRadialGradient(1.5, -1.8, 0.5, 0, 0, 6)];
@@ -1888,7 +1911,10 @@ function draw(dt) {
   }
   ctx.fillStyle = '#0004'; ctx.beginPath(); ctx.ellipse(db.x, FLOOR + 3, 6, 2, 0, 0, 7); ctx.fill();
   drawTrail(db, dt);
-  if (!(SPR.ready && S.b.held && S.ph === 'serve')) drawShuttle(db);
+  const svc = SPR.ready && S.b.held && S.ph === 'serve' ? CHSPR[charOf(S.sv)] || CHSPR[0] : null, sp = S.players[S.sv];
+  if (!svc) drawShuttle(db);
+  else if (svc.hand && sp) { const a = svc.hand[2] || Math.PI / 2;
+    drawShuttle(Object.assign({}, db, { x: sp.x + sp.f * svc.hand[0], y: sp.y + svc.hand[1], held: 0, vx: Math.cos(a) * sp.f * 100, vy: Math.sin(a) * 100, sc: svc.hand[3] || 1 })); }   // frame has no shuttle drawn in
   drawRings(dt);
   fx = fx.filter(q => (q.l -= dt) > 0);
   for (const q of fx) {
