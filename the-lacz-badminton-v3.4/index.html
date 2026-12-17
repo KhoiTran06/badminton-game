@@ -1,0 +1,2342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>THE LACZ BADMINTON</title>
+<meta name="claude:search" content="THE LACZ BADMINTON: a 2D side-view badminton game. Play singles (1v1) or doubles (2v2) online with friends using a room code, or practice against bots. Night alley setting in charcoal, orange, deep red and cream colors. Low-poly athletes, jump smashes, drop shots, stamina bars. Works on desktop with a keyboard and on phones with touch buttons.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,800&family=Barlow:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#141317;--ink:#f6f2e2;--mute:#b5ab98;--card:#232228;--card2:#2c2b32;--line:#3f3d45;--acc:#f5a04a;--acc2:#f6f2e2;--red:#b23f3c;--teal:#1f8fa8;--disp:"Barlow Condensed","Arial Narrow",sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:inherit}
+#stage{position:fixed;inset:0;display:grid;grid-template-areas:"c";padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#wrap{grid-area:c;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative}
+canvas{display:block;border-radius:6px;touch-action:none;box-shadow:0 0 0 1px #ffffff10,0 18px 50px #000c}
+.pad{display:none;gap:10px;padding:10px;touch-action:none}
+.pad button{border:0;border-radius:18px;background:#ffffff1f;box-shadow:inset 0 -4px 0 #00000040;font:800 19px/1 var(--disp);letter-spacing:1px;text-transform:uppercase;touch-action:none;min-height:56px}
+.pad button.on{background:var(--acc);color:#2a1a48}
+#padL{grid-area:l}#padR{grid-area:r}
+#padL{grid-template-columns:1fr 1fr}
+#padR{grid-template-columns:1fr 1fr}
+#bJ{background:#ff5a5f55}#bK{background:#ffc94d55}#bL{background:#2bb5a855}
+/* v2.7 touch layout: like W over A + D. Left pad = Jump on top, run left/right below. Right pad = big Smash on top, Clear + Drop below. */
+#bW,#bK{grid-column:1/3}
+#bW{background:#f5a04a40}
+.touch .pad{display:grid}
+.touch.land #stage{grid-template-columns:min(24vw,190px) minmax(0,1fr) min(24vw,190px);grid-template-areas:"l c r"}
+.touch.land .pad{align-content:end;padding-bottom:max(16px,env(safe-area-inset-bottom))}
+.touch.land #padL button{min-height:min(26vh,96px);font-size:26px}
+.touch.land #padR button{min-height:min(21vh,78px)}
+.touch.land #padL #bW{min-height:min(19vh,70px);font-size:20px}
+.touch.land #padR #bK{min-height:min(25vh,92px);font-size:24px}
+.touch.port #stage{grid-template-rows:minmax(0,1fr) auto;grid-template-columns:1fr 1fr;grid-template-areas:"c c" "l r"}
+.touch.port #padL button{min-height:96px;font-size:30px}
+.touch.port #padR button{min-height:62px}
+.touch.port #padL #bW{min-height:62px;font-size:20px}
+.touch.port #padR #bK{min-height:96px;font-size:24px}
+#menuBtn{position:absolute;top:10px;left:10px;z-index:5;border:1px solid #f5a04a55;border-radius:10px;background:#1d1c22dd;color:#f5a04a;padding:0;width:42px;height:42px;font:800 16px/1 var(--disp);letter-spacing:1px;cursor:pointer}
+#menuBtn:hover{background:#2c2b32}
+#muteBtn{position:absolute;bottom:10px;left:10px;z-index:5;border:1px solid #f5a04a55;border-radius:10px;background:#1d1c22cc;color:#f5a04a;padding:0;width:38px;height:38px;font:18px/1 sans-serif;cursor:pointer}
+#muteBtn:hover{background:#2c2b32}
+#muteBtn.off{color:#b5ab98;border-color:#3f3d45}
+#inVol{flex:1;max-width:220px;accent-color:#f5a04a}
+.ov{position:fixed;inset:0;z-index:10;display:none;align-items:center;justify-content:center;padding:14px;background:radial-gradient(ellipse at center,#141317b0,#060507ee);backdrop-filter:blur(3px);overflow:auto}
+.ov.show{display:flex}
+.card{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-top:3px solid var(--acc);border-radius:14px;padding:22px;width:min(580px,100%);box-shadow:0 24px 70px #000d;margin:auto}
+h1{font:italic 800 44px/1 var(--disp);margin:0;color:var(--ink);letter-spacing:.5px;text-transform:uppercase}
+h1 span{color:var(--acc)}
+h2{font:700 19px/1.2 var(--disp);margin:0 0 10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--mute)}
+.sub{margin:6px 0 14px;color:var(--mute)}
+.top{display:flex;justify-content:space-between;align-items:start;gap:10px}
+.brand{display:flex;align-items:center;gap:14px}
+.brand img{width:84px;height:auto;flex:none;filter:drop-shadow(0 6px 14px #0009)}
+.sec{border-top:1px solid var(--line);padding-top:14px;margin-top:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{border:1px solid var(--line);border-radius:10px;padding:9px 16px;min-height:46px;font:700 17px/1 var(--disp);letter-spacing:1px;text-transform:uppercase;background:#302f36;cursor:pointer;transition:background .15s,transform .1s}
+.btn:hover{background:#3a3941}.btn:active{transform:translateY(1px)}
+.btn.main{background:var(--acc);border-color:var(--acc);color:#1d1c22}
+.btn.main:hover{background:#ffb565}
+.btn.red{background:#3a1f20;border-color:#7a2e2d;color:#ff9a8e}
+.btn.sel{background:#3d2f27;border-color:var(--acc);color:#ffd2a0;box-shadow:inset 0 -3px 0 var(--acc)}
+.btn:disabled{opacity:.4}
+.btn:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+input{background:#1a191e;border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-height:46px;width:124px;font:800 22px/1 var(--disp);letter-spacing:5px;text-transform:uppercase}
+.lbl{font:700 14px/1 var(--disp);letter-spacing:1.5px;text-transform:uppercase;color:var(--mute);width:46px}
+.help{font-size:14px;color:var(--mute);margin-top:12px}
+.help b{color:var(--ink);background:#f5a04a1c;border:1px solid #f5a04a40;border-radius:5px;padding:0 5px;font-weight:700}
+.code{font:800 46px/1 var(--disp);letter-spacing:8px;color:var(--acc)}
+.slots{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.slot{border-radius:8px;padding:9px 11px;background:#1a191e;border:1px solid var(--line);font-weight:600;font-size:15px}
+.slot.t0{border-left:4px solid var(--acc)}.slot.t1{border-left:4px solid var(--acc2)}
+.slot{position:relative;min-height:62px}
+.slot.open{cursor:pointer;border-style:dashed;color:var(--mute)}
+.slot.open:hover{background:#26242b;border-color:var(--acc)}
+.slot.me{background:#2b2420;box-shadow:inset 0 0 0 1px #f5a04a66}
+.spos{font:700 12px/1 var(--disp);letter-spacing:1.5px;text-transform:uppercase;color:var(--mute)}
+.snm{font:700 20px/1.2 var(--disp);letter-spacing:.5px;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:26px}
+.ssub{font-size:13px;color:var(--mute)}
+.ssub .ok{color:#9fe07a;font-weight:700}.ssub .no{color:#ffb38a}
+.sbub{position:absolute;right:8px;bottom:8px;background:var(--ink);color:#1d1c22;border-radius:10px;padding:2px 8px;font:700 14px/1.2 var(--disp)}
+.kick{position:absolute;top:6px;right:6px;width:26px;height:26px;border-radius:7px;border:1px solid #7a2e2d;background:#3a1f20;color:#ff9a8e;cursor:pointer;font:700 14px/1 sans-serif;padding:0}
+.btn.wait{opacity:.55}
+#inName{width:190px;letter-spacing:1px;text-transform:none;font:700 21px/1 var(--disp)}
+.btn.chr{display:inline-flex;align-items:center;gap:8px;padding-top:4px;padding-bottom:4px}
+.btn.chr img{height:40px;width:auto;pointer-events:none}
+.emoRow{display:flex;gap:6px;flex-wrap:wrap}
+.emoRow button,#emoBar button{border:1px solid var(--line);border-radius:16px;background:#302f36;padding:5px 11px;font:700 15px/1.1 var(--disp);letter-spacing:.5px;cursor:pointer;min-height:34px}
+.emoRow button:hover,#emoBar button:hover{background:#3d2f27;border-color:var(--acc)}
+#emoBtn{position:absolute;bottom:10px;right:10px;z-index:5;border:1px solid #f5a04a55;border-radius:10px;background:#1d1c22cc;color:#f5a04a;padding:0;width:38px;height:38px;font:18px/1 sans-serif;cursor:pointer}
+#emoBar{position:absolute;bottom:54px;right:10px;z-index:5;display:none;flex-direction:column;gap:6px}
+#emoBar.show{display:flex}
+#emoBar button{background:#1d1c22e6}
+.stats{width:100%;border-collapse:collapse;margin:8px 0 4px;font-size:15px}
+.stats th{font:700 12px/1 var(--disp);letter-spacing:1.2px;text-transform:uppercase;color:var(--mute);padding:4px 6px;text-align:center}
+.stats td{padding:5px 6px;border-top:1px solid var(--line);text-align:center}
+.stats td:first-child,.stats th:first-child{text-align:left}
+.stats tr.t0 td:first-child{border-left:3px solid var(--acc)}.stats tr.t1 td:first-child{border-left:3px solid var(--acc2)}
+.mvp{color:var(--acc);font-weight:700}
+.st{min-height:24px;font-weight:600;color:#ffcf98}
+.err{color:#ff9a8e}
+#toast{position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:20;background:#1d1c22ee;border:1px solid var(--line);border-left:3px solid var(--acc);padding:8px 14px;border-radius:8px;font-weight:600;display:none;max-width:90vw;text-align:center}
+@media (max-height:520px){
+ .card{width:min(860px,100%);padding:14px 16px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:18px}
+ .card>.top{grid-column:1/-1}
+ h1{font-size:32px}.sub{margin:0 0 4px}
+ .brand img{width:58px}
+ .sec{margin-top:8px;padding-top:8px}
+ .btn,input{min-height:42px;padding:6px 12px}
+ .help{font-size:13px;margin-top:6px}
+ .code{font-size:34px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+#menu .card{position:relative}
+.ver{position:absolute;top:10px;right:16px;font:700 14px/1 'Barlow Condensed',sans-serif;letter-spacing:.06em;color:#b5ab98;opacity:.85}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="pad" id="padL">
+    <button data-k="w" id="bW">Jump</button>
+    <button data-k="l" aria-label="Run left">◀</button>
+    <button data-k="r" aria-label="Run right">▶</button>
+  </div>
+  <div id="wrap"><canvas id="cv" width="960" height="540"></canvas><button id="menuBtn" aria-label="Menu">II</button><button id="muteBtn" aria-label="Sound on/off">&#128266;</button><button id="emoBtn" aria-label="Quick messages">&#128172;</button><div id="emoBar"></div></div>
+  <div class="pad" id="padR">
+    <button data-k="k" id="bK">Smash</button>
+    <button data-k="j" id="bJ">Clear</button>
+    <button data-k="d" id="bL">Drop</button>
+  </div>
+</div>
+
+<div class="ov show" id="menu">
+  <div class="card"><span class="ver" id="menuVer"></span>
+    <div class="top">
+      <div class="brand"><img src="logo.png" alt="THE LACZ logo"><div><h1>THE LACZ <span>BADMINTON</span></h1><p class="sub">Side-view badminton in a night alley. Singles or doubles, online or vs bots.</p></div></div>
+      <claude-share></claude-share>
+    </div>
+    <div class="sec">
+      <div class="row"><span class="lbl">Name</span>
+        <input id="inName" maxlength="12" placeholder="Your name" aria-label="Your name" autocomplete="off" spellcheck="false">
+        <button class="btn" id="bDice" aria-label="Random name" title="Random name">&#127922;</button>
+      </div>
+      <div class="row" style="margin-top:8px"><span class="lbl">Player</span>
+        <button class="btn chr" data-ch="0"><img src="sprites/idle.png" alt="">Classic</button>
+        <button class="btn chr" data-ch="1"><img src="sprites/qin/ready.png" alt="">Qin Fengchi</button>
+      </div>
+    </div>
+    <div class="sec">
+      <h2>Practice vs bots</h2>
+      <div class="row"><span class="lbl">Mode</span>
+        <button class="btn sel" data-md="1">Singles 1v1</button>
+        <button class="btn" data-md="2">Doubles 2v2</button>
+      </div>
+      <div class="row" style="margin-top:8px"><span class="lbl">Bot</span>
+        <button class="btn" data-df="0">Easy</button>
+        <button class="btn sel" data-df="1">Medium</button>
+        <button class="btn" data-df="2">Hard</button>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button class="btn main" id="bPractice">Play now</button>
+        <button class="btn" id="bResume" style="display:none">Resume</button>
+      </div>
+    </div>
+    <div class="sec">
+      <h2>Play online with friends</h2>
+      <div class="row">
+        <button class="btn main" id="bCreate">Create room</button>
+        <input id="inCode" maxlength="4" placeholder="CODE" aria-label="Room code" autocomplete="off">
+        <button class="btn" id="bJoin">Join</button>
+      </div>
+      <div class="st" id="menuSt"></div>
+      <div class="help" id="helpKeys"><b>A D</b> run · <b>W</b> jump · <b>J</b> clear · <b>K</b> smash · <b>L</b> drop · hold <b>A</b>/<b>D</b> while hitting: toward the net = short, away = deep (riskier) · <b>1</b>–<b>4</b> quick messages</div>
+      <div class="help" id="helpTouch" style="display:none">Turn your phone sideways. <b>◀ ▶</b> run · <b>Jump</b> · <b>Clear</b> high and deep · <b>Smash</b> when the shuttle is above the net · <b>Drop</b> short shot · hold <b>◀</b> or <b>▶</b> while hitting: toward the net = short, away = deep (riskier)</div>
+      <div class="row" style="margin-top:12px"><span class="lbl">View</span>
+        <button class="btn sel" data-rt="1">Always play on the left</button>
+        <button class="btn" data-rt="0">Off</button>
+      </div>
+      <div class="row" style="margin-top:8px"><span class="lbl">Sound</span>
+        <input type="range" id="inVol" min="0" max="100" step="5" aria-label="Sound volume">
+        <button class="btn" id="bMute">Mute</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="ov" id="room">
+  <div class="card">
+    <div class="top">
+      <div><h2 id="roomTitle">Your room</h2><div class="code" id="roomCode">----</div></div>
+      <claude-share></claude-share>
+    </div>
+    <div class="sec">
+      <div class="row" id="copyRow">
+        <button class="btn" id="bCopyCode">Copy code</button>
+        <button class="btn" id="bCopyLink">Copy invite link</button>
+      </div>
+      <div class="help" id="roomHow"></div>
+      <div class="row" id="hostMode" style="margin-top:10px"><span class="lbl">Mode</span>
+        <button class="btn sel" data-rm="1">Singles 1v1</button>
+        <button class="btn" data-rm="2">Doubles 2v2</button>
+        <button class="btn" id="bShuffle">Shuffle teams</button>
+      </div>
+    </div>
+    <div class="sec">
+      <div class="help" id="slotHelp" style="margin-top:0">Click an empty slot (Bot) to sit there. Left and right are the two teams.</div>
+      <div class="slots" id="slots"></div>
+      <div class="help" id="specs" style="margin-top:0"></div>
+      <div class="st" id="roomSt"></div>
+      <div class="row">
+        <button class="btn main" id="bReady">Ready</button>
+        <button class="btn main" id="bStart">Start</button>
+        <button class="btn red" id="bLeave">Leave room</button>
+      </div>
+      <div class="emoRow" style="margin-top:10px"></div>
+    </div>
+  </div>
+</div>
+
+<div class="ov" id="over">
+  <div class="card" style="text-align:center;display:block">
+    <h1 id="overTitle">You win!</h1>
+    <p class="sub" id="overSub"></p>
+    <div id="overStats"></div>
+    <div class="st" id="overVotes"></div>
+    <div class="row" style="justify-content:center">
+      <button class="btn main" id="bAgain">Rematch</button>
+      <button class="btn" id="bToRoom">Back to lobby</button>
+      <button class="btn" id="bToMenu">Main menu</button>
+    </div>
+    <div class="emoRow" style="justify-content:center;margin-top:12px"></div>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script>
+{
+// =====================================================================
+// 1. SETTINGS (change these numbers to change how the game feels)
+// =====================================================================
+const W = 960, H = 540;
+const FLOOR = 470, NETX = 480, NET_TOP = 350;
+const COURT_L = 18, COURT_R = 942;           // court is 924px wide (was 840, +10%)
+const RUN = 300, JUMP = 620, PGRAV = 1600;     // players
+const G = 1150, DRAG = 1.1;                    // shuttle (gravity, air drag)
+// Stamina (0..100): running and jump smashes cost stamina, standing still slowly restores it. Below 50, players run slower.
+const STA = { run: 9, jump: 7, jsmash: 10, smash: 3, swing: 1.5, regen: 15, rest: 30, low: 50, minSpd: 0.6 };
+const SHUTTLE_SIZE = 0.675;                     // drawing scale of the shuttle (1 = original size)
+const SWING = 0.26, COOLDOWN = 0.36, REACH = 70;
+const SMASH_T = 0.39, CLEAR_T = 1.3, DROP_T = 0.8;   // flight times (v2.2 smash 0.36 -> 0.39; v3.0 drop back to 0.8 like v2.6)
+// Flight physics per shot (v2.7). k = air drag: more drag = the shuttle leaves the racket faster and slows down more, like a real shuttle.
+// g = gravity for this shot: more gravity = the shuttle drops faster once it is over the net.
+// Smash: about 5% faster off the racket, then slows down more (about 6% slower at the end), same flight time.
+// Drop: about 20% faster to the floor and a bit steeper.
+const JS_SWEET_FAST = 1.1;   // v2.8: a jump smash in the sweet spot flies 10% faster
+const SHOT_PHYS = { s: { k: 1.33 } };   // v3.0: ground drop back to normal physics (as in v2.6)
+const JDROP_FAST = 1.1;   // v3.0: a jump drop flies 10% faster than a ground drop
+// v3.0: online, a jump smash flies longer by half the ping (max LAG_MAX s), because lag compensation pushes the shuttle ahead by about that much.
+const LAG_MAX = 0.15;
+const VERSION = '3.4';                       // shown small in the top-left corner of the game screen
+const WIN = 11, CAP = 15;
+// Court lines, measured from the net. Half court = 462px = 6.7m, so 1m is about 69px.
+const HALF = NETX - COURT_L;                   // back boundary line (singles and doubles)
+const SHORT_LINE = 137;                        // short service line (1.98m): a serve must pass it
+const DBL_LONG = 409;                          // doubles long service line (0.76m inside the back line)
+// Where each shot lands, as distance from the net [min, max], for aim depth short (-1), normal (0), deep (+1).
+const AIM = {
+  c:   [[300, 360], [355, 420], [405, 448]],   // clear
+  s:   [[150, 230], [225, 320], [315, 405]],   // smash (shuttle above the net)
+  dv:  [[190, 260], [250, 340], [330, 405]],   // flat drive (smash button below the net)
+  d:   [[35, 85],   [65, 125],  [115, 185]],   // drop (v3.0: back to v2.6)
+  ss:  [[142, 160], [150, 175], [165, 195]],   // short serve
+  sh1: [[370, 420], [395, 435], [425, 455]],   // long serve, singles
+  sh2: [[330, 370], [355, 390], [378, 404]],   // long serve, doubles
+};
+// Shot error: the landing spot moves randomly by up to +/- spread px.
+// spread = (base + timing * miss^2) * shot factor * (deep ? deep : 1) * (tired ? up to 1 + tired : 1)
+// miss = 0 when the shuttle is in the racket's sweet spot, 1 at the edge of reach.
+// v2.7: sweet spot 5% bigger (sweet 18 -> 18.9 px with no timing error, sweetFx 0.25 -> 0.2625).
+// v2.8: sweet spot 10% bigger again (sweet 18.9 -> 20.8 px, sweetFx 0.2625 -> 0.289).
+// sweetFx: a rally hit with miss below this counts as a SWEET SPOT hit (ring burst + crisper sound). Bots use 60% of it.
+const ACC = { sweetFx: 0.289, base: 12, timing: 80, sweet: 20.8, deep: 1.6, tired: 1.5, c: 1, s: 1.3, js: 1.5, d: 0.8, serve: 0.9 };
+// Net: the shuttle is a small ball (radius R). Touching the top band of the net (the white cord) is a "net cord":
+// the shuttle slows down and either rolls over (rally goes on) or falls back on the hitter's side.
+// over = chance to roll over: base + top * (how close to the very top) + slow * (how slow the shuttle is).
+// hErr: drops, short serves and flat drives can fly too low when the shot error is big: clearance drops by up to q * hErr px.
+const NETP = { R: 5, cord: 6, base: 0.1, top: 0.4, slow: 0.25, slowV: 900, hErr: 0.38 };
+const SEND_HZ = 30;                            // network sends per second
+const STEP = 1 / 120;                          // physics step: the game always moves in steps of 1/120 s, so 60 Hz and 120 Hz screens play the same
+const INTERP_MS = 90;                          // other players are drawn this many ms in the past, between two received positions (smooth movement)
+const EMOTES = ['Nice!', 'GG', '\u{1F605}', 'One more!'];   // quick messages (keys 1-4)
+const LONG_RALLY = 12;                         // "LONG RALLY!" pops up at this many hits, then every 10 more
+const FUN_NAMES = ['Smash Cat', 'Net Ninja', 'Drop Queen', 'Alley King', 'Feather Fox', 'Jump Tiger', 'Lucky Lob', 'Rally Panda',
+  'Shuttle Boss', 'Night Owl', 'Cork Rocket', 'Silent Drop', 'Big Clear', 'Pho Smash', 'Banh Mi Lob', 'Racket Ronin'];
+// Bots, per difficulty [Easy, Medium, Hard]:
+// spd = run speed, react = seconds between decisions, err = position error, miss = timing error (0..1),
+// whiff = chance to miss the shuttle completely, xerr = extra shot error in px (more Out / Net shots).
+const BOT = { spd:[0.68,0.8,0.95], react:[0.36,0.27,0.14], err:[78,50,18], miss:[0.85,0.65,0.4], whiff:[0.12,0.1,0.06], xerr:[68,60,30],
+  deep:[0.15,0.3,0.45], smash:[0.2,0.5,0.75], jump:[0.1,0.4,0.75] };
+// v2.7: bots in singles (1v1) are harder at every level: faster, quicker to react, fewer errors, more attacking. Doubles uses BOT.
+const BOT1 = { spd:[0.74,0.87,1.0], react:[0.3,0.22,0.11], err:[60,38,12], miss:[0.75,0.55,0.32], whiff:[0.08,0.06,0.03], xerr:[52,44,20],
+  deep:[0.25,0.4,0.55], smash:[0.3,0.6,0.8], jump:[0.2,0.5,0.8] };
+const bv = (key, d) => (S.md === 1 ? BOT1 : BOT)[key][d];   // bot value for the current mode
+const COLORS = ['#ff5a5f', '#2bb5a8', '#ff9f43', '#6c8cff'];   // jersey colors P1..P4
+const TEAM_COL = ['#f5a04a', '#f6f2e2'];   // logo colors: orange left, cream right
+
+// =====================================================================
+// 2. GAME STATE
+// =====================================================================
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+const $ = id => document.getElementById(id);
+const rnd = (a, b) => a + Math.random() * (b - a);
+const team = s => s % 2;
+const dirOf = t => t === 0 ? 1 : -1;
+
+let S = null;          // match state
+let mode = 'none';     // 'practice' | 'host' | 'guest' | 'none'
+let mySlot = 0;
+let diff = 1, practiceMd = 1, roomMd = 1;
+let paused = true;
+let fx = [];           // particle effects
+let lastTouch = matchMedia('(pointer:coarse)').matches;
+// Player name: typed in the menu, saved on this device. Only letters, numbers, spaces and a few signs; max 12 characters.
+const cleanName = v => String(v || '').replace(/[^\p{L}\p{N} _.\-!?']/gu, '').replace(/\s+/g, ' ').trim().slice(0, 12);
+const randName = () => FUN_NAMES[Math.floor(Math.random() * FUN_NAMES.length)];
+let myName = '';
+try { myName = cleanName(localStorage.getItem('laczName')); } catch (_) {}
+if (!myName) myName = randName();
+// playable characters (sprite sets are loaded in the sprite section)
+const CHARS = [{ name: 'Classic', short: 'Classic' }, { name: 'Qin Fengchi', short: 'Qin' }];
+const cleanCh = c => (c | 0) >= 0 && (c | 0) < CHARS.length ? c | 0 : 0;
+let myChar = 0;
+try { myChar = cleanCh(localStorage.getItem('laczChar')); } catch (_) {}
+let botCh = [0, 0, 0, 0];   // characters for bot slots (random each match / room)
+const rollBots = () => { botCh = botCh.map(() => Math.floor(Math.random() * CHARS.length)); };
+// "Always play on the left": each device draws its own player on the left side.
+// Only the drawing and the left/right input are mirrored; physics and network data stay the same.
+let viewLeft = true;
+try { viewLeft = localStorage.getItem('laczViewLeft') !== '0'; } catch (_) {}
+const myTeamNow = () => (mode !== 'none' && S && mySlot >= 0 && S.players[mySlot]) ? team(mySlot) : -1;
+const mirrored = () => viewLeft && myTeamNow() === 1;
+const sx = x => mirrored() ? W - x : x;   // world x -> screen x
+$('menuVer').textContent = 'v' + VERSION;   // version in the top-right corner of the menu
+
+// Who serves and who receives. Singles: the winner of the last point serves.
+// Doubles: the serving team's score decides: even = the front player (slot 2 or 3), odd = the back player (slot 0 or 1).
+// The receiver on the other team follows the same rule (front on even, back on odd).
+function serverFor(t, sc, md) { return md === 2 ? (sc[t] % 2 === 0 ? t + 2 : t) : t; }
+function receiverOf() {
+  const t = team(S.sv), o = 1 - t;
+  return S.md === 2 ? (S.sc[t] % 2 === 0 ? o + 2 : o) : o;
+}
+// During the serve, the server and the receiver must keep both feet on the floor (no jumping).
+const serveRole = p => S && S.ph === 'serve' && (p.slot === S.sv || p.slot === receiverOf());
+// Where each player stands when a point starts: the server stands near the T, just behind the short service line.
+// The receiver stands a little further back, ready for a short or a long serve. Partners in doubles stay at the back.
+const SERVE_GAP = { server: 18, recv1: 60, recv2: 40 };   // px behind the short service line (the wall is at 8px)
+function servePos(slot) {
+  const t = team(slot), d = t === 0 ? -1 : 1;
+  if (slot === S.sv) return NETX + d * (SHORT_LINE + SERVE_GAP.server);
+  if (slot === receiverOf()) return NETX + d * (SHORT_LINE + (S.md === 2 ? SERVE_GAP.recv2 : SERVE_GAP.recv1));
+  return t === 0 ? 140 : 820;   // doubles partner: back of the court
+}
+function startPos(slot, md) {
+  if (md === 1) return slot === 0 ? 180 : 780;
+  return [140, 820, 330, 630][slot];
+}
+function mkPlayer(slot, md, ctrl) {
+  return { slot, team: team(slot), f: dirOf(team(slot)), x: startPos(slot, md), y: FLOOR, vy: 0, vx: 0,
+    sw: 0, cd: 0, shot: 'c', run: 0, air: 0, st: 100, hitDone: true, ctrl, in: { l: 0, r: 0 },
+    ai: { t: 0, tx: startPos(slot, md), jumped: false, serveT: 0 } };
+}
+function newState(md, ctrls) {
+  const n = md === 1 ? 2 : 4;
+  const st = { md, ph: 'serve', sv: md === 2 ? 2 : 0, sc: [0, 0], lh: -1, hs: 0, pt: 0, timer: 0, w: -1, mid: 0,
+    msg: '', players: [], b: { x: 0, y: 0, vx: 0, vy: 0, held: 1 }, hist: [],
+    rc: 0, lr: 0, lhs: -1, se: [0, 0], stats: [] };   // rally count, longest rally, last hitter slot, series (match wins), player stats
+  for (let i = 0; i < n; i++) st.players.push(mkPlayer(i, md, ctrls[i]));
+  return st;
+}
+function newMatch() {
+  S.sc = [0, 0]; S.sv = S.md === 2 ? 2 : 0; S.w = -1; S.mid++; S.lr = 0;
+  S.stats = S.players.map(() => ({ sm: 0, wn: 0, er: 0, sw: 0 }));   // smashes, winners, errors, sweet-spot hits
+  for (const p of S.players) p.st = 100;
+  for (const g of gInfo.values()) g.hc = 0;
+  resetPoint();
+}
+function resetPoint() {
+  S.ph = 'serve'; S.lh = -1; S.lhs = -1; S.rc = 0; S.pw = -1; S.pt++; S.timer = 0; S.msg = '';
+  for (const p of S.players) { p.x = servePos(p.slot); p.y = FLOOR; p.vy = 0; p.sw = 0; p.cd = 0; p.air = 0; p.ai.serveT = 0; p.ai.jumped = false; }
+  S.b.held = 1; S.b.vx = 0; S.b.vy = 0; placeHeld();
+}
+function placeHeld() {
+  const p = S.players[S.sv]; if (!p) return;
+  S.b.x = p.x + p.f * 22; S.b.y = p.y - 70;
+}
+function pointTo(t, why) {
+  S.sc[t]++; S.pw = t;   // team that won this point (only they celebrate)
+  S.lr = Math.max(S.lr, S.rc);
+  const st = S.stats[S.lhs];   // the last hitter made a winner or an error
+  if (st) { if (why) st.er++; else st.wn++; }
+  if (S.rc >= 8 && mode !== 'guest') botEmote(t, S.rc);
+  S.sv = serverFor(t, S.sc, S.md);   // the team that wins the point serves next
+  const [a, b] = S.sc;
+  if ((Math.max(a, b) >= WIN && Math.abs(a - b) >= 2) || Math.max(a, b) >= CAP) {
+    S.ph = 'over'; S.w = a > b ? 0 : 1; S.timer = 0; S.se[S.w]++;
+  } else { S.ph = 'point'; S.timer = 1.3; }
+  S.msg = (why ? why + ' · ' : '') + (t === 0 ? 'Left side' : 'Right side') + ' scores';
+  sfx('pt');
+}
+
+// =====================================================================
+// 3. SHUTTLE PHYSICS (air drag makes it fly, then fall almost straight down)
+// =====================================================================
+const frac = v => v - Math.floor(v);
+// Distance from the shuttle center to the net (a vertical line from the cord down to the floor).
+const netDist = (x, y) => y >= NET_TOP ? Math.abs(x - NETX) : Math.hypot(x - NETX, y - NET_TOP);
+function stepB(b, dt) {
+  const k = b.k || DRAG, e = Math.exp(-k * dt), vt = (b.g || G) / k, px = b.x, py = b.y;   // b.k, b.g = drag and gravity of this flight (SHOT_PHYS)
+  b.x += b.vx * (1 - e) / k; b.vx *= e;
+  b.y += (b.vy - vt) * (1 - e) / k + vt * dt; b.vy = (b.vy - vt) * e + vt;
+  const R = NETP.R;
+  // where the shuttle meets the net: crossing the net line this step, or moving into the net from the side/above
+  let yc = null;
+  if ((px - NETX) * (b.x - NETX) < 0) yc = py + (b.y - py) * (px - NETX) / (px - b.x);
+  if (yc !== null && yc < NET_TOP - R) yc = null;                       // flew over the net
+  if (yc === null && netDist(b.x, b.y) < R && netDist(px, py) >= R) yc = Math.max(b.y, NET_TOP - R);
+  if (yc === null) return;
+  const side = Math.sign(px - NETX) || -Math.sign(b.vx) || -1;           // the side the shuttle came from (the hitter's side)
+  const u = b.ns === undefined ? 0.5 : b.ns, u2 = frac(u * 7.31 + 0.37);   // same numbers on host and guest
+  if (yc <= NET_TOP + NETP.cord) {                                       // net cord: touched the white tape on top
+    const top = Math.max(0, Math.min(1, (NET_TOP + NETP.cord - yc) / (R + NETP.cord)));
+    const slow = 1 - Math.min(1, Math.abs(b.vx) / NETP.slowV);
+    const over = u < NETP.base + NETP.top * top + NETP.slow * slow;
+    const to = over ? -side : side;
+    b.x = NETX + to * (R + 0.5); b.y = Math.min(b.y, NET_TOP - 1);
+    b.vx = to * (over ? 35 + 55 * u2 : 25 + 45 * u2); b.vy = -(over ? 70 + 90 * u2 : 30 + 60 * u2);
+    b.ev = over ? 'over' : 'back';
+  } else {                                                               // hit the net body: drops on the hitter's side
+    b.x = NETX + side * (R + 0.5); b.vx = side * Math.abs(b.vx) * 0.12; b.vy = Math.max(b.vy, 0) * 0.3;
+    b.ev = 'net';
+  }
+  b.ns = frac(u * 3.17 + 0.71);   // next touch in the same rally gets a new number
+}
+// Find the velocity so the shuttle lands at tx after T seconds and still clears the net.
+// ad = aim depth (-1 short, 0 normal, +1 deep), q = error spread in px (see ACC).
+// The landing spot is NOT forced inside the court: a big error can land out or hit the net.
+// fast: speed factor (sweet-spot jump smash JS_SWEET_FAST, jump drop JDROP_FAST). lx: extra seconds for an online jump smash (lag).
+// T0: optional start time (only for the fast search below).
+function aim(kind, t, bx, by, r1, r2, air, ad, q, fast, T0, lx) {
+  if (!T0 && (fast > 1 || lx > 0)) {   // find the normal arc first, then the same shot 'fast' times faster and/or lx s longer (small search steps)
+    const n = aim(kind, t, bx, by, r1, r2, air, ad, q);
+    if (!n.ok || !n.T) return n;
+    const f = aim(kind, t, bx, by, r1, r2, air, ad, q, 0, n.T / (fast > 1 ? fast : 1) + (lx || 0));
+    return f.ok ? f : n;
+  }
+  const d = dirOf(t), q0 = q || 0;
+  let key = kind, T;
+  if (kind === 's') key = by < NET_TOP - 25 ? 's' : 'dv';
+  if (kind === 'sh') key = S.md === 2 ? 'sh2' : 'sh1';
+  if (key === 'c' || key === 'sh1' || key === 'sh2') T = CLEAR_T + r2 * 0.12;
+  else if (key === 'd' || key === 'ss') T = DROP_T;
+  else if (key === 's') T = SMASH_T * (air ? 0.85 : 1);
+  else T = 0.68;
+  if (T0) T = T0;
+  const [lo, hi] = AIM[key][Math.max(-1, Math.min(1, ad | 0)) + 1];
+  const dist = lo + r1 * (hi - lo) + (r2 - 0.5) * 2 * (q || 0);
+  const tx = NETX + d * dist;
+  // Height error (drops, short serves, flat drives): a bad hit flies lower and can touch the net. 12 = normal safety gap.
+  const hu = frac(Math.sin(r1 * 12.9898 + r2 * 78.233) * 43758.5453);
+  const gap = 12 - (key === 'd' || key === 'ss' || key === 'dv' ? q0 * NETP.hErr * hu * hu : 0);
+  const ph = SHOT_PHYS[key] || {}, k = ph.k || DRAG, g = ph.g || G;
+  let last = null;
+  const dT = T0 ? 0.01 : 0.08;
+  for (let i = 0; i < (T0 ? 40 : 14); i++, T += dT) {
+    const q = 1 - Math.exp(-k * T), vt = g / k;
+    const vx = (tx - bx) * k / q;
+    const vy = ((FLOOR - by) - vt * T) * k / q + vt;
+    const s = { x: bx, y: by, vx, vy, k, g }; let ok = true;
+    for (let k = 0; k < 400; k++) {
+      const px = s.x; stepB2(s, 1 / 120);
+      if ((px - NETX) * (s.x - NETX) <= 0 && px !== s.x) { ok = s.y < NET_TOP - gap; break; }
+      if (s.y > FLOOR) break;
+    }
+    if (ok) return { vx, vy, k, g, T, ok };
+    last = { vx, vy, k, g };
+  }
+  return last;   // no arc clears the net (aimed too short): the shuttle goes into the net
+}
+function stepB2(b, dt) { // no net check, only for prediction
+  const k = b.k || DRAG, e = Math.exp(-k * dt), vt = (b.g || G) / k;
+  b.x += b.vx * (1 - e) / k; b.vx *= e;
+  b.y += (b.vy - vt) * (1 - e) / k + vt * dt; b.vy = (b.vy - vt) * e + vt;
+}
+// Online lag extra for jump smashes: half the ping. Guest: its own ping. Host: the biggest guest ping (the receiver may be any guest).
+function lagExtra() {
+  if (mode === 'guest') return G2.last && G2.last.pg ? (G2.last.pg[mySlot] || 0) / 2000 : 0;
+  if (mode === 'host') { let m = 0; for (const gi of gInfo.values()) m = Math.max(m, gi.ping || 0); return m / 2000; }
+  return 0;
+}
+function doHit(slot, kind, bx, by, r1, r2, air, ad, q, sw, lx) {   // sw: sweet spot (bots pass it; otherwise worked out from q); lx: online lag extra (s)
+  const t = team(slot), pl = S.players[slot];
+  // Sweet spot: from q (the shot's error spread), so host and guest agree on a guest's own hit; the host sends the result for all other hits.
+  const sweet = sw === undefined ? isSweet(pl, kind, air, ad, q) : !!sw;
+  if (lx === undefined) lx = lagExtra();
+  lx = Math.max(0, Math.min(LAG_MAX, +lx || 0));
+  const fast = kind === 's' && air && sweet ? JS_SWEET_FAST : kind === 'd' && air ? JDROP_FAST : 0;
+  const v = aim(kind, t, bx, by, r1, r2, air, ad, q, fast, 0, kind === 's' && air ? lx : 0);
+  S.srv = kind === 'sh' || kind === 'ss';   // true until someone returns the serve
+  Object.assign(S.b, { x: bx, y: by, vx: v.vx, vy: v.vy, k: v.k, g: v.g, held: 0, ns: frac(r1 * 9301.7 + r2 * 49297.3), ev: null });
+  delete S.b.tx; delete S.b.ty;   // forget the guest's old smoothing target (it was making guest serves fly off)
+  S.lh = t; S.lhs = slot; S.hs++; S.ph = 'rally'; S.msg = ''; S.rc++;
+  longPop(S.rc);
+  for (const p of S.players) p.ai.jumped = false;
+  if (pl) pl.hitDone = true;
+  const power = kind === 's' ? (air ? 1 : 0.8) : kind === 'd' || kind === 'sh' ? 0.25 : 0.55;
+  S.hx = [++hxN, slot, Math.round(bx), Math.round(by), power, sweet ? 1 : 0];
+  const st = S.stats[slot];
+  if (st && mode !== 'guest') { if (kind === 's') st.sm++; if (sweet) st.sw++; }   // guests get the stats from the host
+  hitFx(bx, by, power, sweet);
+}
+let hxN = 0;   // counts hits, so guests can tell a new hit effect from the host
+let popRc = 0;
+function longPop(rc) {   // "LONG RALLY!" at 12 hits, 22, 32, ...
+  if (rc < LONG_RALLY) { popRc = 0; return; }
+  if ((rc - LONG_RALLY) % 10 || rc === popRc) return;
+  popRc = rc; popTxt = 'LONG RALLY!'; popT = 1.1;
+}
+function hitFx(bx, by, power, sweet) {   // ring burst only on a sweet-spot hit; a small flash otherwise
+  if (typeof rings !== 'undefined') {
+    if (sweet && power >= 1) {   // v2.8: sweet-spot JUMP SMASH only: big clear glassy ripple rings, small stars, bright trail, hit-stop
+      rings.push({ x: bx, y: by, l: 0.5, L: 0.5, big: true });
+      stars(bx, by, 6);
+      jsTrail = 0.7;
+      if (mode !== 'none') hitStop = Math.max(hitStop, HITSTOP.smash);
+    } else if (sweet) rings.push({ x: bx, y: by, l: 0.3, L: 0.3, big: false, small: true });   // other sweet hits: one small clear ring
+    else rings.push({ x: bx, y: by, l: 0.18, L: 0.18, big: false, c: '#ffffff' });
+  }
+  hitSound(power, sweet);
+}
+// Network corrections can move the shuttle a long way at once. smoothJump keeps the physics as it is,
+// but draws the shuttle from its old spot and lets the gap fade out quickly (about 0.25 s), so it glides instead of jumping.
+const bOff = { x: 0, y: 0 };
+function smoothJump(ox, oy) { bOff.x += ox - S.b.x; bOff.y += oy - S.b.y; }
+function contact(p) { return { x: p.x + p.f * 16, y: p.y - 98 }; }
+// The racket may only touch the shuttle on the player's own side of the net (it can follow through over the net after the hit).
+const ownSide = (p, x) => (x - NETX) * p.f < 0;
+// v2.7: once the shuttle has flown behind the player's head, it can no longer be hit (too late: you must move back in time).
+// "Behind the head" = more than BEHIND.x px behind the body (away from the net) and higher than the shoulders.
+const BEHIND = { x: 12, y: 110 };
+const behindHead = (p, b) => (b.x - p.x) * p.f < -BEHIND.x && b.y < p.y - BEHIND.y;
+function inReach(p, b) { const c = contact(p); return Math.hypot(b.x - c.x, b.y - c.y) < REACH && !behindHead(p, b); }
+
+// =====================================================================
+// 4. PLAYERS + BOTS
+// =====================================================================
+function movePlayer(p, dt, spd) {
+  p.vx = (p.in.r - p.in.l) * RUN * (spd || 1) * staFac(p);
+  const moving = p.vx !== 0;
+  if (moving) p.st -= STA.run * dt;
+  else if (!p.air) p.st += (S.ph === 'rally' ? STA.regen : STA.rest) * dt;
+  p.st = Math.max(0, Math.min(100, p.st));
+  p.x += p.vx * dt;
+  let lo = p.team === 0 ? 10 : NETX + 26, hi = p.team === 0 ? NETX - 26 : W - 10;
+  // During the serve, everyone stays behind their short service line (an invisible wall that glows when touched).
+  if (S.ph === 'serve') { if (p.team === 0) hi = NETX - SHORT_LINE - 8; else lo = NETX + SHORT_LINE + 8; }
+  if (S.ph === 'serve' && (p.x < lo || p.x > hi) && p.vx !== 0) lineGlow[p.team] = 0.5;
+  p.x = Math.max(lo, Math.min(hi, p.x));
+  p.vy += PGRAV * dt; p.y += p.vy * dt;
+  if (p.y >= FLOOR) { p.y = FLOOR; p.vy = 0; p.air = 0; } else p.air = 1;
+  p.run += Math.abs(p.vx) * dt * 0.06;
+  p.sw = Math.max(0, p.sw - dt); p.cd = Math.max(0, p.cd - dt);
+}
+function staFac(p) { return p.st >= STA.low ? 1 : STA.minSpd + (1 - STA.minSpd) * p.st / STA.low; }
+function useSta(p, n) { p.st = Math.max(0, p.st - n); }
+function press(p, k) {        // k: 'w' jump, 'j' clear, 'k' smash, 'd' drop
+  if (k === 'w') {
+    if (serveRole(p)) { if (p.slot === mySlot) noJumpT = 1.6; return null; }   // no jumping while serving or receiving
+    if (!p.air) { p.vy = -JUMP * (0.8 + 0.2 * Math.min(1, p.st / STA.low)); p.air = 1; useSta(p, STA.jump); } return null; }
+  const kind = k === 'j' ? 'c' : k === 'k' ? 's' : 'd';
+  if (S.ph === 'serve' && S.sv === p.slot && S.b.held) return { serve: kind === 'd' ? 'ss' : 'sh' };
+  if (p.cd > 0) return null;
+  p.sw = SWING; p.cd = COOLDOWN; p.shot = kind; p.hitDone = false;
+  useSta(p, kind === 's' ? (p.air ? STA.jsmash : STA.smash) : STA.swing);
+  return null;
+}
+// Aim depth from the run keys held while hitting: toward the net = short (-1), away from the net = deep (+1).
+function aimDepth(p) { return -(p.in.r - p.in.l) * dirOf(p.team); }
+function spread(p, kind, ad, miss, air) {
+  const k = kind === 's' ? (air ? ACC.js : ACC.s) : kind === 'd' ? ACC.d : (kind === 'sh' || kind === 'ss') ? ACC.serve : ACC.c;
+  const tired = p.st >= STA.low ? 1 : 1 + ACC.tired * (STA.low - p.st) / STA.low;
+  return Math.round((ACC.base + ACC.timing * miss * miss) * k * (ad > 0 ? ACC.deep : 1) * tired);
+}
+function isSweet(p, kind, air, ad, q) {   // undo spread() to get back the timing miss of this hit
+  if (kind === 'sh' || kind === 'ss') return false;   // serves have no timing, so no sweet-spot effect
+  const k = kind === 's' ? (air ? ACC.js : ACC.s) : kind === 'd' ? ACC.d : ACC.c;
+  const tired = !p || p.st >= STA.low ? 1 : 1 + ACC.tired * (STA.low - p.st) / STA.low;
+  const m2 = ((q + 0.5) / (k * (ad > 0 ? ACC.deep : 1) * tired) - ACC.base) / ACC.timing;
+  return m2 <= ACC.sweetFx * ACC.sweetFx;
+}
+// v3.0: the jump smash sweet spot is high and in front (hit the shuttle at the highest point, arm up, in front of the body).
+const JS_SWEET_OFF = { x: 14, y: -26 };
+function timingMiss(p, b) {   // 0 = perfect contact, 1 = edge of reach
+  const c = contact(p);
+  if (p.air && p.shot === 's') { c.x += p.f * JS_SWEET_OFF.x; c.y += JS_SWEET_OFF.y; }
+  const dist = Math.hypot(b.x - c.x, b.y - c.y);
+  return Math.max(0, Math.min(1, (dist - ACC.sweet) / (REACH - ACC.sweet)));
+}
+function tryHit(p) {
+  if (p.hitDone || p.sw <= 0 || S.ph !== 'rally' || S.lh === p.team || S.b.held) return null;
+  if (!inReach(p, S.b) || !ownSide(p, S.b.x)) return null;
+  const ad = aimDepth(p);
+  return { kind: p.shot, x: S.b.x, y: S.b.y, r1: Math.random(), r2: Math.random(), a: p.air,
+    ad, q: spread(p, p.shot, ad, timingMiss(p, S.b), p.air) };
+}
+function serveHit(p, k) {     // serve: no timing error, only aim depth + stamina
+  const ad = aimDepth(p);
+  return { k, x: S.b.x, y: S.b.y, r1: Math.random(), r2: Math.random(), a: 0, d: ad, q: spread(p, k, ad, 0, 0) };
+}
+function predict(t) {   // where the shuttle comes down to racket height on team t side
+  const s = { x: S.b.x, y: S.b.y, vx: S.b.vx, vy: S.b.vy, k: S.b.k, g: S.b.g };
+  for (let i = 0; i < 360; i++) {
+    stepB(s, 1 / 120);
+    const own = t === 0 ? s.x < NETX : s.x > NETX;
+    if (own && s.vy > 0 && s.y > FLOOR - 110) return s.x;
+    if (s.y > FLOOR) return s.x;
+  }
+  return s.x;
+}
+// v3.1 SMART bot (singles, Hard only). A: reads your swing and runs early to where it guesses the shuttle will go
+// (right SMART.read of the time). B: remembers your last SMART.mem shots from each court zone (front/middle/back) and waits
+// where you usually hit from there; a wrong guess follows your habit. C: hits to the open court (drop when you are back,
+// deep clear when you are at the net). SMART.slow of the time it reacts late (SMART.slowT seconds).
+const SMART = { read: 0.7, slow: 0.25, slowT: [0.14, 0.22], mem: 6, lean: 0.35 };
+const isSmart = () => S.md === 1 && diff === 2;
+const zoneOf = x => { const d = Math.abs(x - NETX); return d < 170 ? 0 : d < 320 ? 1 : 2; };   // 0 front, 1 middle, 2 back
+function shotSpot(kind, airTall, team) {   // rough landing spot (x) of a shot hit by 'team', middle of the AIM range
+  const key = kind === 's' ? (airTall ? 's' : 'dv') : kind === 'd' ? 'd' : 'c';
+  const [lo, hi] = AIM[key][1];
+  return NETX + dirOf(team) * (lo + hi) / 2;
+}
+function habit(ai, zone) {   // the shot you hit most from this zone (null if no memory yet)
+  const m = (ai.mem || [])[zone]; if (!m || !m.length) return null;
+  const n = {}; for (const k of m) n[k] = (n[k] || 0) + 1;
+  return Object.keys(n).sort((a, b) => n[b] - n[a])[0];
+}
+function smartBot(p, dt) {   // runs before the normal bot logic; may change ai.tx and ai.t
+  const ai = p.ai, o = S.players.find(q => q.team !== p.team); if (!o) return;
+  ai.mem = ai.mem || [[], [], []];
+  if (S.hs !== ai.seenHs) {   // a new hit happened
+    ai.seenHs = S.hs;
+    if (S.lhs === o.slot) {   // the opponent hit: remember it (B), react normally or late
+      const z = zoneOf(o.x), m = ai.mem[z]; m.push(o.shot || 'c'); while (m.length > SMART.mem) m.shift();
+      ai.t = Math.random() < SMART.slow ? rnd(SMART.slowT[0], SMART.slowT[1]) : rnd(0, bv('react', 2));
+      ai.hold = true;   // keep running to the guessed spot until the reaction time is over
+    } else ai.hold = false;
+    ai.guess = null;
+  }
+  if (S.lh === p.team) {   // waiting for the opponent's shot
+    // A: read the swing once, as soon as the opponent starts it
+    if (o.sw > 0 && !o.hitDone && ai.guess == null && ownSide(o, S.b.x)) {
+      let k = o.shot || 'c';
+      if (Math.random() >= SMART.read) {   // wrong guess: follow the habit if it is different, else any other shot
+        const h = habit(ai, zoneOf(o.x));
+        const others = ['c', 's', 'd'].filter(q => q !== k);
+        k = h && h !== k ? h : others[Math.floor(Math.random() * others.length)];
+      }
+      ai.guess = shotSpot(k, o.air || S.b.y < NET_TOP - 25, o.team);
+    }
+    // B: before the swing, lean toward where the opponent usually hits from this zone
+    const h = habit(ai, zoneOf(o.x));
+    const home = startPos(p.slot, 1), lean = h ? home + (shotSpot(h, o.air, o.team) - home) * SMART.lean : home;
+    ai.smartTx = ai.guess != null ? ai.guess - p.f * 16 : lean;
+  } else if (ai.hold && ai.t > 0 && ai.guess != null) ai.smartTx = ai.guess - p.f * 16;   // still reacting: keep the guess
+  else ai.smartTx = null;
+}
+function smartShot(p, o) {   // C: pick the shot by where the opponent stands
+  const z = zoneOf(o.x), high = S.b.y < NET_TOP - 25, r = Math.random();
+  if (z === 2) return high && r < 0.45 ? 'k' : r < 0.8 ? 'd' : 'j';   // you are at the back: drop (or smash)
+  if (z === 0) return high && r < 0.35 ? 'k' : 'j';                   // you are at the net: clear deep behind you
+  return high && r < 0.6 ? 'k' : r < 0.5 ? 'd' : 'j';
+}
+function bot(p, dt) {
+  const ai = p.ai, d = diff;
+  p.in.l = p.in.r = 0;
+  const smart = isSmart() && S.ph === 'rally';
+  if (smart) smartBot(p, dt);
+  if (S.ph === 'serve') {
+    if (S.sv === p.slot) { ai.serveT += dt; if (ai.serveT > 0.9) { const k = Math.random() < 0.35 ? 'ss' : 'sh'; doHit(p.slot, k, S.b.x, S.b.y, Math.random(), Math.random(), 0, 0, spread(p, k, 0, 0, 0) + bv('xerr', d) * 0.4); } }
+    ai.tx = servePos(p.slot);
+  } else if (S.ph === 'rally') {
+    ai.t -= dt;
+    if (ai.t <= 0) {
+      ai.t = bv('react', d); ai.hold = false;
+      ai.tx = startPos(p.slot, S.md);
+      if (S.lh !== p.team) {
+        if (ai.hs !== S.hs) { ai.hs = S.hs; ai.whiff = Math.random() < bv('whiff', d); }   // decide once per incoming shot
+        const px = predict(p.team);
+        let mine = true;
+        if (S.md === 2) {
+          const mate = S.players[(p.slot + 2) % 4];
+          const front = Math.abs(startPos(p.slot, 2) - NETX) < Math.abs(startPos(mate.slot, 2) - NETX);
+          const near = Math.abs(px - NETX) < 190;
+          mine = front === near;
+        }
+        if (mine) ai.tx = px - p.f * 16 + rnd(-1, 1) * bv('err', d) * 0.3;
+      }
+    }
+    if (smart && ai.smartTx != null) ai.tx = ai.smartTx;   // smart bot: early guess / habit position
+    // jump smash
+    const c = contact(p);
+    if (!ai.jumped && !p.air && S.lh !== p.team && S.b.vy > 0 && S.b.y < FLOOR - 160 && S.b.y > FLOOR - 270 &&
+        Math.abs(S.b.x - c.x) < 55 && (p.team === 0 ? S.b.x < NETX : S.b.x > NETX)) {
+      ai.jumped = true; if (Math.random() < bv('jump', d)) press(p, 'w');
+    }
+    // swing
+    if (p.cd <= 0 && S.lh !== p.team && inReach(p, S.b) && ownSide(p, S.b.x) && Math.hypot(S.b.x - c.x, S.b.y - c.y) < REACH - 8) {
+      const r = Math.random();
+      const o = smart && S.players.find(q => q.team !== p.team);
+      press(p, o ? smartShot(p, o) : S.b.y < NET_TOP - 25 && r < bv('smash', d) ? 'k' : r < 0.65 ? 'j' : 'd');
+    }
+  }
+  const dx = ai.tx - p.x;
+  if (dx > 8) p.in.r = 1; else if (dx < -8) p.in.l = 1;
+  movePlayer(p, dt, bv('spd', d));
+  const h = ai.whiff && ai.hs === S.hs ? null : tryHit(p);   // a whiff: the bot swings but the racket misses the shuttle
+  if (h) {   // bots pick their own aim depth; weaker bots miss the sweet spot more
+    const r = Math.random(); let ad = r < bv('deep', d) ? 1 : r < bv('deep', d) + 0.2 ? -1 : 0;
+    if (isSmart()) {   // C: aim away from the opponent (short drops when you are back, deep clears when you are at the net)
+      const o = S.players.find(q => q.team !== p.team), z = o ? zoneOf(o.x) : 1;
+      if (h.kind === 'd') ad = z === 2 ? -1 : 0; else if (h.kind === 'c') ad = z === 0 ? 1 : ad;
+    }
+    const bm = rnd(0, bv('miss', d));
+    doHit(p.slot, h.kind, h.x, h.y, h.r1, h.r2, h.a, ad, spread(p, h.kind, ad, bm, h.a) + Math.round(rnd(0, bv('xerr', d))), bm <= ACC.sweetFx * 0.6);
+  }
+}
+
+// =====================================================================
+// 5. CONTROLS (keyboard + touch)
+// =====================================================================
+const keys = { l: 0, r: 0 };
+const kd = { KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r', KeyW: 'w', ArrowUp: 'w', Space: 'w', KeyJ: 'j', KeyK: 'k', KeyL: 'd' };
+let queue = [];  // buttons pressed this frame
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  const em = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, Numpad1: 0, Numpad2: 1, Numpad3: 2, Numpad4: 3 }[e.code];
+  if (em !== undefined) { if (!e.repeat) sendEmote(em); return; }
+  const k = kd[e.code]; if (!k) return;
+  e.preventDefault(); lastTouch = false; unlockAudio();
+  if (k === 'l' || k === 'r') keys[k] = 1; else if (!e.repeat) queue.push(k);
+});
+addEventListener('keyup', e => { const k = kd[e.code]; if (k === 'l' || k === 'r') keys[k] = 0; });
+addEventListener('blur', () => { keys.l = keys.r = 0; });
+// Left pad (v2.7): one finger can slide between left and right without lifting (left half = run left, right half = run right).
+// Jump fires when a finger first touches the Jump button. Each finger is tracked on its own (multi-touch).
+{
+  const pad = $('padL'), fing = new Map();   // pointerId -> 'l' | 'r' | 'w'
+  const bt = {}; for (const b of pad.querySelectorAll('button')) bt[b.dataset.k] = b;
+  const sync = () => {
+    const v = [...fing.values()];
+    keys.l = v.includes('l') ? 1 : 0; keys.r = v.includes('r') ? 1 : 0;
+    for (const k in bt) bt[k].classList.toggle('on', v.includes(k));
+  };
+  const side = e => { const r = pad.getBoundingClientRect(); return e.clientX < r.left + r.width / 2 ? 'l' : 'r'; };
+  pad.addEventListener('pointerdown', e => {
+    e.preventDefault(); lastTouch = true; unlockAudio();
+    try { pad.setPointerCapture(e.pointerId); } catch (_) {}
+    const r = bt.w.getBoundingClientRect();
+    if (e.clientY < r.bottom + 5) { fing.set(e.pointerId, 'w'); queue.push('w'); }   // top row (and the gap under it) = Jump
+    else fing.set(e.pointerId, side(e));
+    sync();
+  });
+  pad.addEventListener('pointermove', e => {
+    const k = fing.get(e.pointerId); if (!k || k === 'w') return;
+    const n = side(e); if (n !== k) { fing.set(e.pointerId, n); sync(); }
+  });
+  const up = e => { if (fing.delete(e.pointerId)) sync(); };
+  pad.addEventListener('pointerup', up); pad.addEventListener('pointercancel', up); pad.addEventListener('lostpointercapture', up);
+  pad.addEventListener('contextmenu', e => e.preventDefault());
+}
+for (const b of document.querySelectorAll('#padR button')) {
+  const k = b.dataset.k;
+  const down = e => { e.preventDefault(); lastTouch = true; unlockAudio(); b.classList.add('on');
+    try { b.setPointerCapture(e.pointerId); } catch (_) {}
+    if (k === 'l' || k === 'r') keys[k] = 1; else queue.push(k); };
+  const up = e => { b.classList.remove('on'); if (k === 'l' || k === 'r') keys[k] = 0; };
+  b.addEventListener('pointerdown', down);
+  b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up);
+  b.addEventListener('contextmenu', e => e.preventDefault());
+}
+
+// =====================================================================
+// 6. NETWORK: "room" inside Claude, PeerJS on GitHub Pages
+// =====================================================================
+const Net = {
+  kind: null, role: null, code: '', myId: null, guests: new Map(), // id -> {m, lastSeen}
+  out: null, onState: null, onGuestMsg: null, onJoin: null, onLeave: null, _close: null, _flush: null,
+  make: null,   // function that builds the next message; called only when a message is really sent (SEND_HZ times per second)
+  send(m) { this.out = m; },
+  close() { try { this._close && this._close(); } catch (_) {} this._close = null; this.make = null; this.kind = null; this.role = null; this.guests.clear(); }
+};
+setInterval(() => {
+  if (!Net._flush) return;
+  const m = Net.out || (Net.make && Net.make()); Net.out = null;
+  if (m) Net._flush(m);
+}, 1000 / SEND_HZ);
+
+async function getRoom() {
+  if (!window.claude || !window.claude.use) return null;
+  try { return await Promise.race([window.claude.use('room'), new Promise(r => setTimeout(() => r(null), 15000))]); } catch (_) { return null; }
+}
+async function netHost(code) {
+  const room = await getRoom();
+  if (room) {
+    const nr = await room.join('clh-' + code.toLowerCase());
+    Net.kind = 'room'; Net.role = 'h'; Net.code = code;
+    const seen = new Map();
+    const un = nr.onPeers(ch => {
+      const now = new Set();
+      for (const p of ch.peers) {
+        if (p.sameTab) { Net.myId = p.peer; continue; }
+        if (!p.presence || p.presence.r !== 'g') continue;
+        now.add(p.peer);
+        if (!Net.guests.has(p.peer)) { Net.guests.set(p.peer, {}); Net.onJoin && Net.onJoin(p.peer); }
+        if (p.presence.m && seen.get(p.peer) !== p.presence) { seen.set(p.peer, p.presence); Net.onGuestMsg && Net.onGuestMsg(p.peer, p.presence.m); }
+      }
+      for (const id of [...Net.guests.keys()]) if (!now.has(id)) { Net.guests.delete(id); Net.onLeave && Net.onLeave(id); }
+    });
+    nr.presence({ r: 'h' });
+    Net._flush = m => nr.presence({ r: 'h', m }).catch(() => {});
+    Net._close = () => { un(); nr.leave(); };
+    return true;
+  }
+  await loadPeer();
+  return new Promise((res, rej) => {
+    const peer = new Peer('caulonghem-' + code.toLowerCase(), { debug: 0 });
+    const conns = new Map();
+    peer.on('open', () => { Net.kind = 'peer'; Net.role = 'h'; Net.code = code; Net.myId = 'host'; res(true); });
+    peer.on('error', e => { if (!Net.kind) rej(e.type === 'unavailable-id' ? 'taken' : 'neterr'); });
+    peer.on('connection', c => {
+      c.on('open', () => { conns.set(c.peer, c); Net.guests.set(c.peer, {}); Net.onJoin && Net.onJoin(c.peer); });
+      c.on('data', m => Net.onGuestMsg && Net.onGuestMsg(c.peer, m));
+      c.on('close', () => { conns.delete(c.peer); if (Net.guests.delete(c.peer)) Net.onLeave && Net.onLeave(c.peer); });
+    });
+    Net._flush = m => { for (const c of conns.values()) try { c.send(m); } catch (_) {} };
+    Net._close = () => peer.destroy();
+  });
+}
+async function netJoin(code) {
+  const room = await getRoom();
+  if (room) {
+    const nr = await room.join('clh-' + code.toLowerCase());
+    Net.kind = 'room'; Net.role = 'g'; Net.code = code;
+    let host = null, seen = null;
+    return new Promise((res, rej) => {
+      const to = setTimeout(() => { if (!host) { Net.close(); rej('nohost'); } }, 10000);
+      const un = nr.onPeers(ch => {
+        for (const p of ch.peers) if (p.sameTab) Net.myId = p.peer;
+        const h = ch.peers.find(p => !p.sameTab && p.presence && p.presence.r === 'h');
+        if (h && !host && Net.myId) { host = h.peer; clearTimeout(to); res(true); }
+        if (!h && host) { host = null; Net.onLeave && Net.onLeave('host'); }
+        if (h && h.presence.m && h.presence !== seen) { seen = h.presence; Net.onState && Net.onState(h.presence.m); }
+      });
+      nr.presence({ r: 'g' });
+      Net._flush = m => nr.presence({ r: 'g', m }).catch(() => {});
+      Net._close = () => { un(); nr.leave(); };
+    });
+  }
+  await loadPeer();
+  return new Promise((res, rej) => {
+    const peer = new Peer({ debug: 0 });
+    let c = null;
+    peer.on('error', e => { if (!Net.kind) rej(e.type === 'peer-unavailable' ? 'nohost' : 'neterr'); });
+    peer.on('open', id => {
+      // reliable:false = drop lost packets instead of waiting for resends -> less stutter
+      c = peer.connect('caulonghem-' + code.toLowerCase(), { reliable: false, serialization: 'json' });
+      c.on('open', () => { Net.kind = 'peer'; Net.role = 'g'; Net.code = code; Net.myId = id; res(true); });
+      c.on('data', m => Net.onState && Net.onState(m));
+      c.on('close', () => Net.onLeave && Net.onLeave('host'));
+    });
+    Net._flush = m => { try { c && c.open && c.send(m); } catch (_) {} };
+    Net._close = () => peer.destroy();
+  });
+}
+let peerP = null;
+function loadPeer() {
+  if (window.Peer) return Promise.resolve();
+  return peerP = peerP || new Promise((res, rej) => {
+    const s = document.createElement('script');
+    s.src = 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
+    s.onload = res; s.onerror = () => { peerP = null; rej('neterr'); };
+    document.head.appendChild(s);
+  });
+}
+
+// ---------- SMOOTH REMOTE PLAYERS ----------
+// Positions of other players arrive about 30 times per second, not always evenly. We keep the last few with the sender's
+// clock time and draw the player INTERP_MS in the past, sliding between two received positions.
+function mkBuf() { return { s: [], off: null }; }
+function bufPush(B, t, x, y) {
+  if (!B || !isFinite(t)) return;
+  const o = performance.now() - t;
+  B.off = B.off === null ? o : Math.min(o, B.off + 1);   // clock gap between sender and us (slowly allowed to grow)
+  const l = B.s[B.s.length - 1];
+  if (l && (t <= l.t)) return;                               // old or repeated message
+  if (l && Math.hypot(x - l.x, y - l.y) > 150) B.s.length = 0;   // teleport (new point): do not slide across the court
+  B.s.push({ t, x, y }); if (B.s.length > 20) B.s.shift();
+}
+function bufSample(B) {   // -> {x, y} or null
+  if (!B || !B.s.length) return null;
+  const s = B.s, rt = performance.now() - B.off - INTERP_MS;
+  if (rt <= s[0].t) return s[0];
+  for (let i = s.length - 1; i > 0; i--) if (s[i - 1].t <= rt) {
+    const a = s[i - 1], b = s[i];
+    if (rt >= b.t) return b;
+    const k = (rt - a.t) / (b.t - a.t);
+    return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k };
+  }
+  return s[s.length - 1];
+}
+
+// ---------- QUICK MESSAGES (emotes) ----------
+const bub = [];          // speech bubble per slot: { t: text, l: seconds left }
+let emoN = 0, emoCd = 0; // emoN: counts all quick messages (host); emoCd: my cooldown time
+const hostEmo = [];      // host: last quick message per slot [counter, index], sent to guests
+function showBub(slot, i) {
+  if (slot < 0 || EMOTES[i] === undefined) return;
+  bub[slot] = { t: EMOTES[i], l: 2.4, u: performance.now() + 2400 };
+  if (typeof sfx === 'function') sfx('emo');
+  if (mode === 'host' || mode === 'guest') { renderRoom(); setTimeout(renderRoom, 2500); }
+}
+function sendEmote(i) {
+  const now = performance.now();
+  if (now < emoCd || mySlot < 0 || !S || !S.players[mySlot] || mode === 'none') return;
+  emoCd = now + 1200;   // no spam: one message every 1.2 s
+  showBub(mySlot, i);
+  if (mode === 'host') hostEmo[mySlot] = [++emoN, i];
+  if (mode === 'guest') G2.em = [(G2.em ? G2.em[0] : 0) + 1, i];
+  $('emoBar').classList.remove('show');
+}
+function botEmote(t, rc) {   // after a long rally a bot sometimes says something
+  if (Math.random() > 0.45) return;
+  const bots = S.players.filter(p => p.ctrl === 'bot');
+  if (!bots.length) return;
+  const p = bots[Math.floor(Math.random() * bots.length)], won = p.team === t;
+  const i = won ? (rc >= 14 ? 1 : 0) : (Math.random() < 0.6 ? 2 : 3);
+  showBub(p.slot, i);
+  if (mode === 'host') hostEmo[p.slot] = [++emoN, i];
+}
+
+// ---------- HOST ----------
+let roster = [];      // each slot: 'H' (host), a guest id, or '' (bot)
+let joinOrder = [];   // all guests in join order (in a slot or watching)
+const gInfo = new Map(); // id -> {hc, ping, name, rd, ws, em, rm, buf}
+const kicked = new Set();
+let readyEp = 1;      // "ready round": a guest is ready when it sends this number; a new round means everyone presses Ready again
+let metaUntil = 0, metaAt = 0, hostRm = -1;
+const metaChanged = () => { metaUntil = performance.now() + 500; };
+const slotCount = () => roomMd === 1 ? 2 : 4;
+function fitRoster(fill = true) {
+  // Keep everyone where they are, drop people who left, then put waiting guests into empty slots (join order).
+  const n = slotCount(), old = roster.slice(); roster = [];
+  for (let i = 0; i < n; i++) { const r = old[i]; roster.push(r === 'H' || (r && joinOrder.includes(r)) ? r : ''); }
+  if (!roster.includes('H')) { const e = roster.indexOf(''); roster[e >= 0 ? e : 0] = 'H'; }
+  if (fill && (!S || S.ph === 'lobby')) for (const id of joinOrder) {
+    if (roster.includes(id)) continue;
+    const e = roster.indexOf(''); if (e < 0) break; roster[e] = id;
+  }
+  mySlot = roster.indexOf('H');
+  metaChanged();
+}
+const rebuildRoster = () => fitRoster();
+function guestName(id) { const g = gInfo.get(id); return (g && g.name) || 'Player'; }
+function slotName(i) { const r = roster[i]; return r === 'H' ? myName : r ? guestName(r) : 'BOT'; }
+function slotChar(i) { const r = roster[i]; return r === 'H' ? myChar : r ? cleanCh((gInfo.get(r) || {}).ch) : botCh[i]; }
+const isReady = r => !r || r === 'H' || (gInfo.get(r) || {}).rd === readyEp;
+const allReady = () => roster.every(isReady);
+function hostMeta() {
+  return { ro: roster, nm: roster.map((r, i) => slotName(i)), ch: roster.map((r, i) => slotChar(i)), rd: roster.map(r => isReady(r) ? 1 : 0), re: readyEp,
+    kk: [...kicked], df: diff, md: roomMd, sp: joinOrder.filter(id => !roster.includes(id)).map(guestName) };
+}
+function hostSetup() {
+  rollBots(); joinOrder = []; gInfo.clear(); kicked.clear(); roster = ['H']; readyEp = 1; hostRm = -1; hostEmo.length = 0; fitRoster();
+  S = newState(roomMd, roster.map((r, i) => r === 'H' ? 'me' : r ? 'net' : 'bot'));
+  S.ph = 'lobby';
+  Net.make = () => S && mode === 'host' ? hostSnapshot() : null;
+  Net.onJoin = id => {
+    if (kicked.has(id)) return;
+    joinOrder.push(id); gInfo.set(id, { hc: 0, ping: 0, ws: 0, buf: mkBuf() });
+    fitRoster(); renderRoom(); toast('A player joined');
+  };
+  Net.onLeave = id => {
+    const had = joinOrder.includes(id), nm = guestName(id);
+    joinOrder = joinOrder.filter(x => x !== id); gInfo.delete(id);
+    if (S.ph === 'lobby') fitRoster();
+    else { const i = roster.indexOf(id); if (i >= 0) { roster[i] = ''; S.players[i].ctrl = 'bot'; } metaChanged(); }
+    renderRoom(); if (had) toast(nm + ' left.' + (S.ph === 'lobby' ? '' : ' A bot takes over.'));
+  };
+  Net.onGuestMsg = (id, m) => {
+    const gi = gInfo.get(id); if (!gi || !m || kicked.has(id)) return;
+    gi.at = performance.now();
+    if (m.e) gi.ping = Math.max(0, Math.round(performance.now() - m.e));
+    let slot = roster.indexOf(id);
+    // lobby things: name, slot wish, ready, quick messages, rematch vote
+    if (m.n !== undefined) { const n = cleanName(m.n) || 'Player'; if (n !== gi.name) { gi.name = n; metaChanged(); renderRoom(); } }
+    if (m.c !== undefined) { const c = cleanCh(m.c); if (c !== gi.ch) { gi.ch = c; metaChanged(); renderRoom(); } }
+    if (m.w && m.w[0] > gi.ws) {
+      gi.ws = m.w[0]; const to = m.w[1] | 0;
+      if (S.ph === 'lobby' && to >= 0 && to < roster.length && roster[to] === '') {
+        if (slot >= 0) roster[slot] = '';
+        roster[to] = id; slot = to; metaChanged(); renderRoom();
+      }
+    }
+    const rd = m.r | 0; if (rd !== gi.rd) { gi.rd = rd; metaChanged(); renderRoom(); }
+    if (m.em && m.em[0] !== gi.em) { const first = gi.em === undefined; gi.em = m.em[0]; if (!first && slot >= 0) { showBub(slot, m.em[1] | 0); hostEmo[slot] = [++emoN, m.em[1] | 0]; } }
+    gi.rm = m.rm;
+    if (slot < 0 || S.ph === 'lobby') return;
+    const p = S.players[slot]; if (!p || !m.p) return;
+    // Guests move their own player locally (no delay); the host draws it smoothly from the received positions.
+    bufPush(gi.buf, m.gt, m.p[0], m.p[1]);
+    if (!gi.buf.s.length || m.gt === undefined) { p.x = m.p[0]; p.y = m.p[1]; }
+    [, , p.sw, p.run, p.air] = m.p; if (m.p[5] !== undefined) p.st = m.p[5]; p.shot = m.s || 'c';
+    if (m.mid !== S.mid) return;
+    if (m.hc > gi.hc) {
+      gi.hc = m.hc; const h = m.h; if (!h) return;
+      if (h.k === 'sh' || h.k === 'ss') {
+        if (S.ph === 'serve' && S.sv === slot) {
+          const ox = S.b.x, oy = S.b.y;
+          doHit(slot, h.k, h.x, h.y, h.r1, h.r2, 0, h.d | 0, Math.min(200, +h.q || 0));
+          const ahead = Math.min(0.25, gi.ping / 2000);   // same lag catch-up as rally hits
+          for (let t = 0; t < ahead; t += 1 / 120) stepB(S.b, 1 / 120);
+          smoothJump(ox, oy);   // the host sees the serve leave the hand smoothly instead of popping up mid-air
+        }
+      } else if (S.ph === 'rally' && S.lh !== p.team && ownSide(p, h.x) && nearHistory(h.x, h.y)) {
+        // Lag compensation: the guest saw the shuttle at (h.x,h.y) when hitting. The host rewinds the shuttle there and hits it,
+        // then moves it forward by half the ping to catch up with real time.
+        const ox = S.b.x, oy = S.b.y;
+        doHit(slot, h.k, h.x, h.y, h.r1, h.r2, h.a, h.d | 0, Math.min(200, +h.q || 0), undefined, +h.lx || 0);
+        const ahead = Math.min(0.25, gi.ping / 2000);
+        for (let t = 0; t < ahead; t += 1 / 120) stepB(S.b, 1 / 120);
+        smoothJump(ox, oy);
+      }
+    }
+  };
+}
+const leftNames = new Map();
+function guestNameLeft(id) { return leftNames.get(id) || 'A player'; }
+function hostMove(to) {   // the host sits in an empty slot
+  if (mode !== 'host' || S.ph !== 'lobby' || roster[to] !== '') return;
+  roster[mySlot] = ''; roster[to] = 'H'; mySlot = to; metaChanged(); renderRoom();
+}
+function kick(id) {
+  if (mode !== 'host' || !id || id === 'H') return;
+  leftNames.set(id, guestName(id));
+  kicked.add(id); joinOrder = joinOrder.filter(x => x !== id);
+  const i = roster.indexOf(id);
+  if (i >= 0) { roster[i] = ''; if (S.ph !== 'lobby' && S.players[i]) S.players[i].ctrl = 'bot'; }
+  fitRoster(); renderRoom(); toast(guestNameLeft(id) + ' was removed from the room.');
+}
+function shuffleTeams() {
+  if (mode !== 'host' || S.ph !== 'lobby') return;
+  for (let i = roster.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [roster[i], roster[j]] = [roster[j], roster[i]]; }
+  mySlot = roster.indexOf('H'); metaChanged(); renderRoom(); toast('Teams shuffled');
+}
+function nearHistory(x, y) {
+  const now = performance.now();
+  return S.hist.some(h => now - h.t < 450 && Math.hypot(h.x - x, h.y - y) < 90) || Math.hypot(S.b.x - x, S.b.y - y) < 90;
+}
+function hostSnapshot() {
+  const r = v => Math.round(v), now = performance.now();
+  const m = {
+    t: now, ph: S.ph, sv: S.sv, sc: S.sc, lh: S.lh, hs: S.hs, hx: S.hx, pt: S.pt, mid: S.mid, md: S.md, w: S.w, msg: S.msg, pw: S.pw,
+    rc: S.rc, se: S.se, eo: S.players.map((_, i) => hostEmo[i] || 0),
+    pg: roster.map(id => (gInfo.get(id) || {}).ping || 0),
+    b: [r(S.b.x), r(S.b.y), r(S.b.vx), r(S.b.vy), S.b.held, S.b.ns === undefined ? 0.5 : +S.b.ns.toFixed(5), +(S.b.k || DRAG).toFixed(3), S.b.g || G], nf: S.nf || 0, nk: S.nk || '',
+    p: S.players.map(p => [r(p.x), r(p.y), +p.sw.toFixed(2), +p.run.toFixed(2), p.air, p.shot, Math.round(p.st)])
+  };
+  // Room info (slots, names, ready) changes rarely: send it for a short time after a change, and once a second.
+  if (now < metaUntil || now - metaAt > 1000) { m.mt = hostMeta(); metaAt = now; }
+  if (S.ph === 'over') { m.st = S.stats.map(s => [s.sm, s.wn, s.er, s.sw]); m.lr = S.lr; m.rv = rematchVotes(); }
+  return m;
+}
+function rematchVotes() {   // [players who pressed Rematch, players needed] (bots do not vote)
+  const hum = roster.filter(r => r && (r === 'H' || gInfo.has(r)));
+  return [hum.filter(r => r === 'H' ? hostRm === S.mid : (gInfo.get(r) || {}).rm === S.mid).length, hum.length];
+}
+
+// ---------- GUEST ----------
+const G2 = { last: null, lastAt: 0, hc: 0, h: null, expectHs: -1, expectAt: 0, mid: -1, pt: -1, meta: null, ws: 0, want: -1, ready: 0, em: null, rm: -1, nAt: 0, eo: [] };
+function guestSetup() {
+  S = newState(1, ['net', 'net']); S.ph = 'lobby'; mySlot = -1;
+  Object.assign(G2, { last: null, lastAt: performance.now(), hc: 0, h: null, expectHs: -1, mid: -1, pt: -1, meta: null, ws: 0, want: -1, ready: 0, em: null, rm: -1, nAt: 0, eo: [] });
+  Net.onState = m => onSnapshot(m);
+  Net.onLeave = () => { leaveOnline('The host left.'); };
+  Net.make = () => S && mode === 'guest' ? guestMsg() : null;
+}
+function onSnapshot(m) {
+  if (G2.last && m.t < G2.last.t) return;   // an old message that arrived late (the network can change the order): ignore it
+  G2.last = m; G2.lastAt = performance.now();
+  if (m.mt) {
+    const old = G2.meta; G2.meta = m.mt;
+    if (m.mt.kk && m.mt.kk.includes(Net.myId)) return leaveOnline('The host removed you from the room.');
+    if (!old || old.re !== m.mt.re) G2.ready = 0;   // new ready round
+    if (!old || JSON.stringify(old) !== JSON.stringify(m.mt)) renderRoom();
+  }
+  const meta = G2.meta; if (!meta) return;
+  if (!S || S.md !== m.md || S.players.length !== m.p.length) S = newState(m.md, m.p.map(() => 'net'));
+  const newSlot = m.p.length === meta.ro.length ? meta.ro.indexOf(Net.myId) : -1;
+  if (newSlot !== mySlot) { mySlot = newSlot; if (S.players[mySlot]) S.players[mySlot].ctrl = 'me'; }
+  for (const p of S.players) p.ctrl = p.slot === mySlot ? 'me' : 'net';
+  diff = meta.df;
+  const wasLobby = S.ph === 'lobby';
+  const predicting = G2.expectHs > m.hs && performance.now() - G2.expectAt < 600;
+  S.sc = m.sc; S.sv = m.sv; S.mid = m.mid; S.w = m.w; S.msg = m.msg; S.md = m.md; S.pw = m.pw; S.se = m.se || S.se;
+  if (!predicting) { S.ph = m.ph; S.lh = m.lh; S.hs = m.hs; S.rc = m.rc | 0; longPop(S.rc); }
+  if (m.st) { S.stats = m.st.map(a => ({ sm: a[0], wn: a[1], er: a[2], sw: a[3] })); S.lr = m.lr | 0; G2.rv = m.rv; }
+  if (m.mid !== G2.mid) { G2.mid = m.mid; G2.hc = 0; }
+  if (m.pt !== G2.pt) { G2.pt = m.pt; const me = S.players[mySlot]; if (me) { me.x = servePos(mySlot); me.y = FLOOR; me.vy = 0; } }
+  m.p.forEach((a, i) => {
+    if (i === mySlot) return; const p = S.players[i];
+    p.buf = p.buf || mkBuf(); bufPush(p.buf, m.t, a[0], a[1]);
+    p.sw = a[2]; p.run = a[3]; p.air = a[4]; p.shot = a[5]; if (a[6] !== undefined) p.st = a[6];
+    if (p.x0 === undefined) { p.x = a[0]; p.y = a[1]; p.x0 = 1; }
+  });
+  (m.eo || []).forEach((e, i) => {   // quick messages from other players
+    const n = e ? e[0] : 0;
+    if (G2.eo[i] !== undefined && n !== G2.eo[i] && i !== mySlot && e) showBub(i, e[1]);
+    G2.eo[i] = n;
+  });
+  if (!predicting) {
+    // Smooth the shuttle: push the snapshot forward by half the ping, then pull the local shuttle toward it.
+    const tb = { x: m.b[0], y: m.b[1], vx: m.b[2], vy: m.b[3], ns: m.b[5], k: m.b[6] || DRAG, g: m.b[7] || G };
+    const ahead = Math.min(0.25, (m.pg[mySlot] || 0) / 2000);
+    if (!m.b[4] && m.ph === 'rally') for (let t = 0; t < ahead; t += 1 / 120) { stepB(tb, 1 / 120); if (tb.y >= FLOOR - 3) { tb.y = FLOOR - 3; break; } }   // never push it into the floor
+    S.b.held = m.b[4];
+    tb.ev = null;
+    const dist = Math.hypot(tb.x - S.b.x, tb.y - S.b.y);
+    // Different sides of the net, both low: never slide through the net, jump straight to the host's shuttle.
+    const across = (tb.x - NETX) * (S.b.x - NETX) < 0 && Math.min(tb.y, S.b.y) > NET_TOP - NETP.R;
+    if (dist > 90 || m.b[4] || across) {
+      const ox = S.b.x, oy = S.b.y; Object.assign(S.b, tb); delete S.b.tx; delete S.b.ty;
+      if (!m.b[4] && !across) smoothJump(ox, oy);   // big correction: glide to the new spot instead of jumping
+    }
+    else { S.b.tx = tb.x; S.b.ty = tb.y; S.b.vx = tb.vx; S.b.vy = tb.vy; S.b.ns = tb.ns; S.b.k = tb.k; S.b.g = tb.g; }
+  }
+  if (m.hx && m.hx[0] !== G2.hx) { if (G2.hx !== undefined && m.hx[1] !== mySlot) hitFx(m.hx[2], m.hx[3], m.hx[4], m.hx[5]); G2.hx = m.hx[0]; }   // hit ring + sound for other players' hits
+  if (m.nf !== G2.nf) { if (G2.nf !== undefined && m.nf > G2.nf) netFx(m.nk); G2.nf = m.nf; }   // net touch effects from the host
+  if (wasLobby !== (m.ph === 'lobby')) renderRoom();
+  if (m.ph === 'over') updOver();
+  syncOverlays();
+}
+function guestMsg() {
+  const me = S.players[mySlot], now = performance.now();
+  const m = { e: G2.last ? G2.last.t : 0, gt: now, mid: S.mid, hc: G2.hc, h: G2.h,
+    w: [G2.ws, G2.want], r: G2.ready, em: G2.em || [0, 0], rm: G2.rm,
+    p: me ? [Math.round(me.x), Math.round(me.y), +me.sw.toFixed(2), +me.run.toFixed(2), me.air, Math.round(me.st)] : null, s: me ? me.shot : 'c' };
+  if (now - G2.nAt > 1000) { m.n = myName; m.c = myChar; G2.nAt = now; }   // name + character: once a second is enough
+  return m;
+}
+function guestWant(slot) { if (mode !== 'guest') return; G2.ws++; G2.want = slot; }
+
+// =====================================================================
+// 7. GAME LOOP
+// =====================================================================
+function update(dt) {
+  if (!S || paused) { queue = []; return; }
+  const me = S.players[mySlot];
+  if (me) { const m = mirrored(); me.in.l = m ? keys.r : keys.l; me.in.r = m ? keys.l : keys.r; }   // screen direction, not world direction
+  // button presses
+  const pressed = queue; queue = [];
+  if (me && S.ph !== 'lobby' && S.ph !== 'over') for (const k of pressed) {
+    const r = press(me, k);
+    if (r && r.serve) {
+      const h = serveHit(me, r.serve);
+      if (mode === 'guest') { G2.hc++; G2.h = h; G2.expectHs = S.hs + 1; G2.expectAt = performance.now(); }
+      doHit(mySlot, h.k, h.x, h.y, h.r1, h.r2, 0, h.d, h.q);
+    }
+  }
+  if (mode === 'guest') return guestUpdate(dt, me);
+
+  // --- authority (practice or host) simulates everything ---
+  if (S.ph === 'lobby') return;   // (the host's messages are built by Net.make, SEND_HZ times per second)
+  for (const p of S.players) {
+    if (p.ctrl === 'me') { movePlayer(p, dt); const h = tryHit(p); if (h) doHit(p.slot, h.kind, h.x, h.y, h.r1, h.r2, h.a, h.ad, h.q); }
+    else if (p.ctrl === 'bot') bot(p, dt);
+    else if (mode === 'host') { const q = bufSample((gInfo.get(roster[p.slot]) || {}).buf); if (q) { p.x = q.x; p.y = q.y; } }   // guest: smooth
+  }
+  if (S.ph === 'serve') placeHeld();
+  else if (S.ph === 'rally') {
+    const st = 1 / 240; for (let t = 0; t < dt - 1e-9; t += st) stepB(S.b, Math.min(st, dt - t));
+    if (S.b.ev) { S.nf = (S.nf || 0) + 1; S.nk = S.b.ev; netFx(S.b.ev); S.b.ev = null; }
+    const now = performance.now();
+    S.hist.push({ t: now, x: S.b.x, y: S.b.y }); while (S.hist.length && now - S.hist[0].t > 500) S.hist.shift();   // last 0.5 s of the shuttle
+    if (S.b.y >= FLOOR - 3 || S.b.x < -60 || S.b.x > W + 60) {
+      const x = S.b.x; S.b.y = Math.min(S.b.y, FLOOR - 3); S.b.vx = S.b.vy = 0;
+      const side = x < NETX ? 0 : 1, dist = Math.abs(x - NETX);
+      const back = S.srv && S.md === 2 ? DBL_LONG : HALF;      // doubles serves must land before the long service line
+      if (side === S.lh) pointTo(1 - S.lh, S.srv ? 'Service fault' : 'Net');
+      else if (S.srv && dist < SHORT_LINE) pointTo(1 - S.lh, 'Serve too short');
+      else if (dist > back) pointTo(1 - S.lh, S.srv && dist <= HALF ? 'Serve too long' : 'Out');
+      else pointTo(S.lh);
+      if (x >= COURT_L - 30 && x <= COURT_R + 30) burst(x, FLOOR - 3, '#ffffff', 8);
+    }
+  } else if (S.ph === 'point') {
+    S.timer -= dt; if (S.timer <= 0) resetPoint();
+  }
+  if (mode === 'host') {
+    for (const [id, gi] of gInfo) if (gi.at && performance.now() - gi.at > 10000) { Net.guests.delete(id); Net.onLeave(id); }
+    if (S.ph === 'over') { const [v, n] = rematchVotes(); if (n && v >= n) startRematch(); }   // everyone pressed Rematch
+  }
+  if (S.ph === 'over') { if (!$('over').classList.contains('show')) syncOverlays(); else updOver(); }
+}
+function guestUpdate(dt, me) {
+  if (performance.now() - G2.lastAt > 8000) return leaveOnline('Lost connection to the host.');
+  if (S.ph === 'lobby') return;
+  if (me) {
+    movePlayer(me, dt);
+    // One touch per side, in turns (v3.0): after my own hit, my team may not touch the shuttle again until the host shows a newer hit
+    // (the other team's) or a new point. Even if the host did not accept my hit (lag), I do not get a second touch.
+    const locked = G2.lock && G2.lock.pt === G2.pt && G2.lock.mid === S.mid && S.hs <= G2.lock.hs;
+    const h = locked ? null : tryHit(me);
+    if (h) {  // hit locally right away, then tell the host
+      const lx = +lagExtra().toFixed(3);
+      G2.hc++; G2.h = { k: h.kind, x: Math.round(h.x), y: Math.round(h.y), r1: h.r1, r2: h.r2, a: h.a, d: h.ad, q: h.q, lx };
+      G2.expectHs = S.hs + 1; G2.expectAt = performance.now();
+      G2.lock = { pt: G2.pt, mid: S.mid, hs: S.hs + 1 };
+      doHit(mySlot, h.kind, G2.h.x, G2.h.y, h.r1, h.r2, h.a, h.ad, h.q, undefined, lx);
+    }
+  }
+  for (const p of S.players) if (p.slot !== mySlot) { const q = bufSample(p.buf); if (q) { p.x = q.x; p.y = q.y; } }   // other players: smooth
+  if (S.b.held) { const sp = S.players[S.sv]; if (sp) { S.b.x = sp.x + sp.f * 22; S.b.y = sp.y - 70; } }
+  else if (S.b.y < FLOOR - 3) {
+    const st = 1 / 240; for (let t = 0; t < dt - 1e-9; t += st) stepB(S.b, Math.min(st, dt - t));
+    S.b.ev = null;   // on guests, net effects come from the host (snapshot counter nf)
+    if (S.b.tx !== undefined) {
+      const k = Math.min(1, dt * 10), ox = S.b.x, oy = S.b.y;
+      S.b.x += (S.b.tx - S.b.x) * k; S.b.y += (S.b.ty - S.b.y) * k; S.b.tx += S.b.vx * dt; S.b.ty += S.b.vy * dt;
+      if ((ox - NETX) * (S.b.x - NETX) <= 0 && ox !== S.b.x && Math.max(S.b.y, oy) > NET_TOP - NETP.R) S.b.x = ox;   // smoothing never pulls the shuttle through the net
+    }
+  }
+  if (S.b.y > FLOOR - 3) S.b.y = FLOOR - 3;
+}
+
+// =====================================================================
+// 8. DRAWING
+// =====================================================================
+let scale = 1, dpr = 1;
+const bg = document.createElement('canvas');
+function resize() {
+  const touch = matchMedia('(pointer:coarse)').matches;
+  const land = innerWidth > innerHeight;
+  document.documentElement.classList.toggle('touch', touch);
+  document.documentElement.classList.toggle('land', land);
+  document.documentElement.classList.toggle('port', !land);
+  $('helpKeys').style.display = touch ? 'none' : '';
+  $('helpTouch').style.display = touch ? '' : 'none';
+  const wrap = $('wrap'), aw = wrap.clientWidth - 8, ah = wrap.clientHeight - 8;
+  scale = Math.max(0.2, Math.min(aw / W, ah / H));
+  dpr = Math.min(lowFx ? 1 : 2, devicePixelRatio || 1);
+  cv.style.width = Math.floor(W * scale) + 'px'; cv.style.height = Math.floor(H * scale) + 'px';
+  cv.width = Math.floor(W * scale * dpr); cv.height = Math.floor(H * scale * dpr);
+  bg.width = cv.width; bg.height = cv.height;
+  drawBg();
+}
+addEventListener('resize', () => requestAnimationFrame(resize));
+addEventListener('orientationchange', () => setTimeout(resize, 200));
+
+function drawBg() {
+  const c = bg.getContext('2d');
+  c.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
+  // night sky: almost black, a little blue near the roofs
+  const sky = c.createLinearGradient(0, 0, 0, 300);
+  sky.addColorStop(0, '#0d0c10'); sky.addColorStop(1, '#25232a');
+  c.fillStyle = sky; c.fillRect(0, 0, W, 300);
+  // alley buildings: dark flat blocks, only a few dim windows are lit
+  const houses = [[0, 150, 150, '#1d1c21'], [150, 200, 120, '#18171c'], [350, 140, 175, '#201f25'], [490, 210, 135, '#19181d'], [700, 150, 160, '#1e1d22'], [850, 110, 110, '#18171c']];
+  let k = 0;
+  for (const [x, w, top, col] of houses) {
+    c.fillStyle = col; c.fillRect(x, top, w, 300 - top);
+    c.fillStyle = '#ffffff08'; c.fillRect(x, top, w, 4);
+    for (let wy = top + 26; wy < 270; wy += 54) for (let wx = x + 22; wx < x + w - 40; wx += 62) {
+      const lit = (k++ * 7) % 5 === 0;
+      if (lit) { const g = c.createRadialGradient(wx + 12, wy + 10, 2, wx + 12, wy + 10, 34); g.addColorStop(0, '#f5a04a30'); g.addColorStop(1, '#f5a04a00'); c.fillStyle = g; c.fillRect(wx - 24, wy - 24, 72, 68); }
+      c.fillStyle = lit ? '#f5a04a' : '#26252b'; c.globalAlpha = lit ? 0.8 : 1; c.fillRect(wx, wy, 24, 20); c.globalAlpha = 1;
+      c.fillStyle = '#121116'; c.fillRect(wx + 11, wy, 2, 20);
+    }
+  }
+  // string lights: one dim warm wire across the alley
+  c.strokeStyle = '#2a2a2a'; c.lineWidth = 1.5; c.beginPath();
+  for (let i = 0; i <= 12; i++) { const x = i * W / 12, y = 70 + Math.sin(i / 12 * Math.PI) * 26; i ? c.lineTo(x, y) : c.moveTo(x, y); }
+  c.stroke();
+  for (let i = 1; i < 12; i++) { const x = i * W / 12, y = 70 + Math.sin(i / 12 * Math.PI) * 26;
+    const gl = c.createRadialGradient(x, y + 6, 0, x, y + 6, 22); gl.addColorStop(0, '#f5a04a55'); gl.addColorStop(1, '#f5a04a00');
+    c.fillStyle = gl; c.fillRect(x - 22, y - 16, 44, 44);
+    c.fillStyle = '#ffd2a0'; c.beginPath(); c.arc(x, y + 6, 3, 0, 7); c.fill(); }
+  // back wall: charcoal panels with an orange + red stripe (logo colors)
+  const wall = c.createLinearGradient(0, 296, 0, 400);
+  wall.addColorStop(0, '#26252b'); wall.addColorStop(1, '#302f36');
+  c.fillStyle = wall; c.fillRect(0, 296, W, 104);
+  c.fillStyle = '#f5a04a'; c.fillRect(0, 300, W, 3);
+  c.fillStyle = '#b23f3c'; c.fillRect(0, 306, W, 2);
+  c.fillStyle = '#1f1e23'; for (let x = 0; x < W; x += 240) c.fillRect(x, 310, 3, 90);
+  c.font = 'italic 800 64px "Barlow Condensed",sans-serif'; c.textAlign = 'center'; c.fillStyle = '#f6f2e212';
+  c.fillText('THE LACZ', W * 0.27, 378); c.fillText('BADMINTON', W * 0.73, 378);
+  c.fillStyle = '#00000066'; c.fillRect(0, 392, W, 8);
+  // floor: deep red apron
+  const fl = c.createLinearGradient(0, 400, 0, H);
+  fl.addColorStop(0, '#4a1817'); fl.addColorStop(0.15, '#7e2b2a'); fl.addColorStop(1, '#9a3634');
+  c.fillStyle = fl; c.fillRect(0, 400, W, H - 400);
+  // court: side-view perspective, full singles + doubles lines
+  const P = (u, t) => { const xl = COURT_L + 30 - 60 * t, xr = COURT_R - 30 + 60 * t; return [xl + (xr - xl) * u, 418 + 104 * t]; };
+  const quad = (u0, u1, t0, t1) => { const a = [P(u0, t0), P(u1, t0), P(u1, t1), P(u0, t1)]; c.beginPath(); a.forEach(([x, y], k) => k ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); };
+  c.fillStyle = '#5e2120'; quad(-0.03, 1.03, -0.07, 1.1); c.fill();
+  c.fillStyle = '#f5a04a'; quad(-0.015, 1.015, -0.04, 1.06); c.fill();
+  c.fillStyle = '#34333a'; quad(0, 1, 0, 1); c.fill();
+  // lighter zones in the middle of each half
+  for (const cx of [0.25, 0.75]) { const [x, y] = P(cx, 0.5); const g = c.createRadialGradient(x, y, 4, x, y, 200);
+    g.addColorStop(0, '#5a586266'); g.addColorStop(1, '#5a586200'); c.fillStyle = g; c.save(); quad(0, 1, 0, 1); c.clip(); c.fillRect(x - 220, y - 80, 440, 160); c.restore(); }
+  c.strokeStyle = '#f6f2e2'; c.lineWidth = 3; c.lineJoin = 'round';
+  const line = (u0, t0, u1, t1) => { const [x0, y0] = P(u0, t0), [x1, y1] = P(u1, t1); c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); };
+  quad(0, 1, 0, 1); c.stroke();
+  for (const t of [0.075, 0.925]) line(0, t, 1, t);                     // singles side lines
+  for (const u of [0.057, 0.943, 0.352, 0.648]) line(u, 0, u, 1);       // service lines
+  line(0, 0.5, 0.352, 0.5); line(0.648, 0.5, 1, 0.5);                    // center lines
+  // soft vignette for a darker, sporty mood
+  const vg = c.createRadialGradient(W / 2, H * 0.6, H * 0.35, W / 2, H * 0.6, W * 0.75);
+  vg.addColorStop(0, '#00000000'); vg.addColorStop(1, '#00000070');
+  c.fillStyle = vg; c.fillRect(0, 0, W, H);
+}
+let noJumpT = 0, lineGlow = [0, 0];   // 'No jumping on serve' hint timer, short service line glow per team
+let netShake = 0, netShakeK = 1, popT = 0, popTxt = '';
+function netFx(k) {   // effects when the shuttle touches the net ('over', 'back' = net cord, 'net' = net body)
+  const cord = k === 'over' || k === 'back';
+  netShake = cord ? 0.5 : 0.4; netShakeK = cord ? 1 : 0.7;
+  sfx(cord ? 'cord' : 'net');
+  if (cord) { popTxt = 'NET CORD!'; popT = 1.1; }
+  burst(NETX, NET_TOP, '#f6f2e2', cord ? 8 : 4);
+}
+// Short service line glows orange when a player runs into it during the serve (same perspective as the court in drawBg).
+function drawLineGlow(dt) {
+  noJumpT = S.ph === 'serve' ? Math.max(0, noJumpT - dt) : 0;
+  if (S.ph !== 'serve') lineGlow = [0, 0];
+  for (const t of [0, 1]) {
+    if (lineGlow[t] <= 0) continue;
+    lineGlow[t] = Math.max(0, lineGlow[t] - dt);
+    const u = t === 0 ? 0.352 : 0.648, P = k => { const xl = COURT_L + 30 - 60 * k, xr = COURT_R - 30 + 60 * k; return [xl + (xr - xl) * u, 418 + 104 * k]; };
+    const [x0, y0] = P(0), [x1, y1] = P(1);
+    const a = Math.min(1, lineGlow[t] * 3); ctx.strokeStyle = '#f5a04a'; ctx.lineCap = 'round';
+    ctx.globalAlpha = a * 0.3; ctx.lineWidth = 18; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();   // soft glow (no shadowBlur: it is slow on phones)
+    ctx.globalAlpha = a; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+    ctx.globalAlpha = 1; ctx.lineCap = 'butt';
+  }
+}
+// The still net is drawn once into a small picture (netC) and reused every frame; only a wobbling net is drawn live.
+const netC = document.createElement('canvas'), NETBOX = [430, 290, 110, 245];   // x, y, w, h of the net picture (world units)
+let netCk = 0;
+function drawNet() {
+  if (netShake > 0) return drawNetLive(ctx);
+  const k = scale * dpr;
+  if (netCk !== k) {
+    netCk = k; netC.width = Math.ceil(NETBOX[2] * k); netC.height = Math.ceil(NETBOX[3] * k);
+    const c = netC.getContext('2d'); c.setTransform(k, 0, 0, k, -NETBOX[0] * k, -NETBOX[1] * k); drawNetLive(c);
+  }
+  ctx.drawImage(netC, NETBOX[0], NETBOX[1], NETBOX[2], NETBOX[3]);
+}
+function drawNetLive(ctx) {   // net: angled panel, back post far, front post near
+  const bx = NETX - 6, fx = NETX + 6, mh = 64;
+  const wob = netShake > 0 ? Math.sin(netShake * 55) * netShake * 8 * netShakeK : 0;   // the net wobbles after a touch
+  const bt = NET_TOP - 34 + wob * 0.5, ft = NET_TOP + 34 + wob * 0.5;
+  ctx.fillStyle = '#00000045'; ctx.beginPath(); ctx.moveTo(bx, 418); ctx.lineTo(fx + 14, 522); ctx.lineTo(fx + 30, 522); ctx.lineTo(bx + 16, 418); ctx.fill();
+  const post = (x, top, base) => { ctx.fillStyle = '#16191d'; ctx.fillRect(x - 4, top - 6, 8, base - top + 6); ctx.fillStyle = '#3a4048'; ctx.fillRect(x - 4, top - 6, 2.5, base - top + 6); ctx.fillStyle = '#0b0c0e'; ctx.fillRect(x - 6, base - 3, 12, 4); };
+  post(bx, bt, 418);
+  ctx.save();
+  ctx.beginPath(); ctx.moveTo(bx, bt); ctx.lineTo(fx, ft); ctx.lineTo(fx, ft + mh); ctx.lineTo(bx, bt + mh); ctx.closePath();
+  ctx.fillStyle = '#0a0c1030'; ctx.fill(); ctx.clip();
+  ctx.strokeStyle = '#15181dcc'; ctx.lineWidth = 1;
+  for (let y = bt - 60; y < ft + mh; y += 6) { ctx.beginPath(); ctx.moveTo(bx, y); ctx.lineTo(fx, y + (ft - bt)); ctx.stroke(); }
+  for (let t = 0; t <= 1; t += 1 / 6) { const x = bx + (fx - bx) * t; ctx.beginPath(); ctx.moveTo(x, bt - 10); ctx.lineTo(x, ft + mh + 10); ctx.stroke(); }
+  ctx.restore();
+  ctx.strokeStyle = '#15181d'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(bx, bt + mh); ctx.lineTo(fx, ft + mh); ctx.stroke();
+  ctx.strokeStyle = '#f6f2e2'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(bx, bt); ctx.lineTo(fx, ft); ctx.stroke();
+  post(fx, ft, 522);
+}
+const HAIR = ['#2b1b17', '#c9772e', '#1d1d2b', '#6a3f22'];
+const SKIN = ['#f0c8a0', '#d9a273', '#f5d3b3', '#c68a5c'];
+function limb(x0, y0, x1, y1, w, c) {
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = '#1e1826'; ctx.lineWidth = w + 3; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+  ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+}
+function ik(ax, ay, bx, by, L1, L2, bend) {   // find the middle joint (knee/elbow) for two segments L1, L2
+  const dx = bx - ax, dy = by - ay, d = Math.min(Math.hypot(dx, dy), L1 + L2 - 0.5);
+  const a = Math.acos(Math.max(-1, Math.min(1, (L1 * L1 + d * d - L2 * L2) / (2 * L1 * d || 1))));
+  const base = Math.atan2(dy, dx) + bend * a;
+  return [ax + Math.cos(base) * L1, ay + Math.sin(base) * L1];
+}
+// =====================================================================
+// KHOI'S CHARACTER SPRITES (sprites/*.png). If they fail to load, the code-drawn character is used.
+// =====================================================================
+const SPR = { ready: false, img: {}, tint: [],
+  // frame name: [body center x (0..1), standing height in the source image]
+  fr: { idle: [0.427, 265], run2: [0.365, 265], lunge: [0.395, 265],
+        low: [0.361, 314], cheer: [0.596, 314],
+        r1: [0.441, 147], r2: [0.425, 147], r3: [0.464, 147], r4: [0.387, 147],
+        cl0: [0.525, 147], cl1: [0.537, 147], cl2: [0.549, 147], cl3: [0.514, 147],
+        sj0: [0.408, 147], sj1: [0.487, 147], sj2: [0.421, 147], sj3: [0.459, 147], sj4: [0.508, 147], sj5: [0.286, 147] } };
+// Sprite set of each character. Qin Fengchi: Khoi's own frames (jump smash, landing, ready stance) + the
+// classic frames recolored to his kit for the moves that are not drawn yet.
+const CHSPR = [
+  { dir: 'sprites/', fr: SPR.fr, src: 'b', hues: [null, 0, 172, 28], base: 215, map: {} },
+  { dir: 'sprites/qin/recolor/', src: 'r', hues: [null, 215, 172, 28], base: 0,
+    fr: Object.assign({}, SPR.fr, { run1: [0.496, 523, 'sprites/qin/'], run2: [0.397, 523, 'sprites/qin/'], run3: [0.496, 523, 'sprites/qin/'], run4: [0.498, 523, 'sprites/qin/'],
+      jump1: [0.407, 321, 'sprites/qin/'], jump2: [0.47, 321, 'sprites/qin/'], jump3: [0.513, 321, 'sprites/qin/'], swing: [0.32, 321, 'sprites/qin/'],
+      land: [0.424, 321, 'sprites/qin/'], ready: [0.424, 543, 'sprites/qin/'], step: [0.502, 543, 'sprites/qin/'], airswing: [0.313, 543, 'sprites/qin/'],
+      serve: [0.427, 468, 'sprites/qin/'], lunge: [0.419, 468, 'sprites/qin/'], lift: [0.427, 468, 'sprites/qin/'], cheer: [0.527, 468, 'sprites/qin/'],
+      clear1: [0.436, 413, 'sprites/qin/'], clear2: [0.578, 413, 'sprites/qin/'], clear3: [0.539, 413, 'sprites/qin/'], clear4: [0.394, 413, 'sprites/qin/'] }),
+    map: { idle: 'ready', sj1: 'jump1', sj2: 'jump2', sj3: 'jump2', sj4: 'jump3', r1: 'run1', r2: 'run2', r3: 'run3', r4: 'run4', cl0: 'clear1', cl1: 'clear2', cl2: 'clear3', cl3: 'clear4', low: 'serve', run2: 'lift', sj0: 'step', sj5: 'airswing' } },
+];
+// Recolor the jersey to another hue. src 'b' = blue jersey (classic), 'r' = red jersey (Qin).
+function tintSprite(img, hue, src) {
+  const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+  const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+  if (hue === null) return c;
+  try {
+    const d = g.getImageData(0, 0, c.width, c.height), a = d.data;
+    for (let i = 0; i < a.length; i += 4) {
+      if (a[i + 3] < 10) continue;
+      const r = a[i] / 255, gg = a[i + 1] / 255, b = a[i + 2] / 255;
+      const mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), l = (mx + mn) / 2, dd = mx - mn;
+      if (dd < 0.18 || l < 0.2) continue;
+      let h = mx === r ? 60 * (((gg - b) / dd) % 6) : mx === gg ? 60 * ((b - r) / dd + 2) : 60 * ((r - gg) / dd + 4); if (h < 0) h += 360;
+      const sat = dd / (1 - Math.abs(2 * l - 1));
+      if (src === 'b' ? (mx !== b || l < 0.28 || h < 195 || h > 240) : (h > 12 && h < 345) || sat < 0.5 || l > 0.75) continue;   // only jersey pixels
+      const C = (1 - Math.abs(2 * l - 1)) * sat, X = C * (1 - Math.abs((hue / 60) % 2 - 1)), m = l - C / 2;
+      const [r1, g1, b1] = hue < 60 ? [C, X, 0] : hue < 120 ? [X, C, 0] : hue < 180 ? [0, C, X] : hue < 240 ? [0, X, C] : hue < 300 ? [X, 0, C] : [C, 0, X];
+      a[i] = (r1 + m) * 255; a[i + 1] = (g1 + m) * 255; a[i + 2] = (b1 + m) * 255;
+    }
+    g.putImageData(d, 0, 0);
+  } catch (_) {}
+  return c;
+}
+{
+  // load every frame of every character; the game uses sprites once ALL are loaded
+  const jobs = []; CHSPR.forEach((cs, ci) => { cs.img = {}; for (const nm in cs.fr) jobs.push([cs, nm]); });
+  let n = 0;
+  for (const [cs, nm] of jobs) {
+    const im = new Image();
+    im.onload = () => { cs.img[nm] = im; if (++n === jobs.length) {
+      for (const c of CHSPR) c.tint = c.hues.map(h => { const o = {}; for (const k in c.fr) o[k] = tintSprite(c.img[k], h, c.src); return o; });
+      SPR.tint = CHSPR[0].tint; SPR.img = CHSPR[0].img; SPR.ready = true; } };
+    im.onerror = () => console.warn('missing sprite', nm);
+    im.src = (cs.fr[nm][2] || cs.dir) + nm + '.png';
+  }
+}
+// Jersey colors: every player gets a different color, so two players with the same character never look the same.
+const HUEDIFF = (a, b) => { const d = Math.abs(a - b) % 360; return Math.min(d, 360 - d); };
+let jerKey = '', jerIdx = [];
+function jerseyIdx(slot) {
+  const n = S ? S.players.length : 2, chs = []; for (let i = 0; i < n; i++) chs.push(charOf(i));
+  const key = n + ':' + chs.join(',');
+  if (key !== jerKey) {
+    jerKey = key; jerIdx = []; const used = [];
+    for (let i = 0; i < n; i++) {
+      const cs = CHSPR[chs[i]], pref = n === 2 ? team(i) : i % 4;
+      const order = [pref, 0, 1, 2, 3].filter((v, k, a) => a.indexOf(v) === k);
+      const eff = k => cs.hues[k] === null ? cs.base : cs.hues[k];
+      const k = order.find(k => used.every(h => HUEDIFF(h, eff(k)) > 25));
+      jerIdx[i] = k === undefined ? pref : k; used.push(eff(jerIdx[i]));
+    }
+  }
+  return jerIdx[slot] || 0;
+}
+function drawSprite(p, st) {
+  const { an, sw, low, serving, cheer, run, air } = st, f = p.f;
+  // Once the racket touched the shuttle, jump to the contact/follow-through frames (never show a backswing after the hit)
+  const s = sw && p.hitDone ? Math.max(st.s, 0.3) : st.s;
+  let pose = 'idle', landing = false, waiting = false;
+  // Every frame holds the racket in the same hand; right-side players are mirrored, so hands never switch.
+  if (air && sw) an.smash = true;
+  if (an.pa && !air && an.smash) { an.smash = false; an.ls = 0.2; }
+  an.pa = air; an.ls = Math.max(0, (an.ls || 0) - (st.dt || 1 / 60));
+  if (cheer) pose = 'cheer';
+  else if (serving) pose = 'low';
+  else if (air) pose = sw ? (s < 0.25 ? 'sj3' : s < 0.55 ? 'sj4' : 'sj5')          // jump smash: arch back -> hit -> fold forward
+    : an.smash ? 'sj5' : (S && S.lh !== p.team && !S.b.held && Math.hypot(S.b.x - p.x, S.b.y - (p.y - 110)) < 160) ? 'sj3'
+    : (an.vy < -150 ? 'sj1' : 'sj2');                             // going up / falling
+  else if (an.ls > 0 || an.land > 0.08) { pose = 'sj0'; landing = true; }                // landing: bent knees
+  else if (sw) pose = low ? (s < 0.4 ? 'lunge' : 'run2')                                // low lift
+    : (s < 0.15 ? 'cl0' : s < 0.3 ? 'cl1' : s < 0.6 ? 'cl2' : 'cl3');                   // overhead clear
+  else if (S && S.ph === 'rally' && S.lh !== p.team && !S.b.held && S.b.y < p.y - 120 &&
+           Math.hypot(S.b.x - p.x, S.b.y - (p.y - 110)) < 150) pose = 'cl0';             // high shuttle incoming: racket back, ready
+  else if (run) pose = Math.sign(an.v) === f
+    ? ['r1', 'r2', 'r3', 'r4'][Math.floor(an.ph / (Math.PI / 2)) % 4]                  // running toward the net
+    : ['idle', 'sj0'][Math.floor(an.ph / Math.PI) % 2];                                 // moving back: shuffle step, racket still in hand
+  else if (S && S.ph === 'rally' && S.lh === p.team) { pose = 'sj0'; waiting = true; }  // waiting for the opponent: ready stance
+  const cs = CHSPR[charOf(p.slot)] || CHSPR[0];
+  if (cs.map.idle) {   // a character with its own frames for some moves
+    if (landing) pose = an.ls > 0.1 ? 'swing' : 'land';            // after a jump smash: follow-through, then land
+    else if (waiting) pose = 'ready';
+    else pose = cs.map[pose] || pose;
+  }
+  an.pose = pose;
+  const set = cs.tint[jerseyIdx(p.slot)] || cs.tint[0];
+  const im = set[pose], [ax, hgt] = cs.fr[pose], K = 150 / hgt;
+  let sy = 1, sx = 1, rot = 0, dy = 0;
+  if (run) dy = -Math.abs(Math.sin(an.ph)) * 3;
+  else if (!air && !sw) sy = 1 + Math.sin(an.t * 3.2) * 0.012;
+  if (an.land > 0 && pose !== 'sj0') { sy -= an.land * 0.4; sx += an.land * 0.25; }
+  if (cheer) dy = -Math.max(0, Math.sin(an.t * 9)) * 10;
+  ctx.fillStyle = '#0004'; ctx.beginPath(); ctx.ellipse(p.x, FLOOR + 3, 32 - (FLOOR - p.y) * 0.06, 7, 0, 0, 7); ctx.fill();
+  ctx.save(); ctx.translate(p.x, p.y + dy); ctx.rotate(rot); ctx.scale(f * K * sx, K * sy);
+  ctx.drawImage(im, -ax * im.width, -im.height + 4);
+  ctx.restore();
+  if (sw && s > 0.35 && s < 0.8 && !low) { const sx2 = p.x + f * 10, sy2 = p.y - 110; ctx.strokeStyle = '#ffffff40'; ctx.lineWidth = 12; ctx.beginPath(); ctx.arc(sx2, sy2, 64, f > 0 ? -2.6 : -0.54, f > 0 ? -0.6 : -2.54, f < 0); ctx.stroke(); }
+}
+// Character palette (from Khoi's drawing): jersey per player, lime + white trim
+const KIT = [
+  { j: '#1f6fd6', jd: '#1450a8', hair: '#d2501a', hd: '#9a2f0e' },   // P1 blue, orange hair
+  { j: '#e0413c', jd: '#a92a2a', hair: '#3a2418', hd: '#22140c' },   // P2 red
+  { j: '#14a39a', jd: '#0c7570', hair: '#e2a23a', hd: '#a8711f' },   // P3 teal
+  { j: '#f08a1c', jd: '#b8620e', hair: '#5a3420', hd: '#3a2114' },   // P4 cam
+];
+const SK = ['#f2b48f', '#d9826a'], LIME = '#d4ef22', NAVY = '#16244c', NAVYD = '#0d1630';
+function seg(x0, y0, x1, y1, w0, w1, c1, c2) {   // tapered limb segment with light/dark sides (low-poly look)
+  const a = Math.atan2(y1 - y0, x1 - x0), nx = -Math.sin(a), ny = Math.cos(a);
+  ctx.fillStyle = c1; ctx.beginPath();
+  ctx.moveTo(x0 + nx * w0, y0 + ny * w0); ctx.lineTo(x1 + nx * w1, y1 + ny * w1); ctx.lineTo(x1, y1); ctx.lineTo(x0, y0); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = c2; ctx.beginPath();
+  ctx.moveTo(x0 - nx * w0, y0 - ny * w0); ctx.lineTo(x1 - nx * w1, y1 - ny * w1); ctx.lineTo(x1, y1); ctx.lineTo(x0, y0); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = c2; ctx.beginPath(); ctx.arc(x1, y1, w1 * 0.95, 0, 7); ctx.fill();
+}
+function poly(c, pts) { ctx.fillStyle = c; ctx.beginPath(); pts.forEach(([a, b], i) => i ? ctx.lineTo(a, b) : ctx.moveTo(a, b)); ctx.closePath(); ctx.fill(); }
+function drawPlayer(p, col, dt) {
+  const { y, f } = p, K = KIT[p.slot % 4];
+  const kit = S && S.md === 1 ? KIT[p.team] : K;
+  let x = p.x;
+  // ---- animation state (drawing only) ----
+  const an = p.an || (p.an = { px: x, ph: 0, t: Math.random() * 9, land: 0, air: 0, v: 0 });
+  dt = dt || 1 / 60;
+  const vv = (x - an.px) / Math.max(dt, 1e-3); an.px = x;
+  an.vy = (y - (an.py === undefined ? y : an.py)) / Math.max(dt, 1e-3); an.py = y;
+  an.v += (Math.max(-RUN, Math.min(RUN, vv)) - an.v) * Math.min(1, dt * 12);
+  // shoe squeak: after a fast run, a sudden stop or change of direction on the floor
+  if (Math.abs(vv) > RUN * 2.5) an.pk = 0;   // teleport (new point), not a real move
+  an.pk = Math.max(Math.abs(an.v), (an.pk || 0) - RUN * 1.5 * dt); an.sq = Math.max(0, (an.sq || 0) - dt);
+  if (y >= FLOOR - 1 && an.pk > RUN * 0.7 && Math.abs(an.v) < RUN * 0.3 && !an.sq) { squeak(p.ctrl === 'me' || p.slot === mySlot ? 1 : 0.5); an.sq = 0.35; an.pk = 0; }
+  const spd = Math.abs(an.v) / RUN;
+  an.ph += Math.abs(an.v) * dt * 0.05; an.t += dt;
+  const air = y < FLOOR - 1;
+  if (an.air && !air) an.land = 0.18; an.air = air; an.land = Math.max(0, an.land - dt);
+  const s = p.sw > 0 ? 1 - p.sw / SWING : -1, sw = s >= 0;
+  if (!sw) an.low = null; else if (an.low === null || an.low === undefined) an.low = !!(S && S.b && S.b.y > y - 95 && !air);
+  const low = sw && an.low;
+  const serving = S && S.ph === 'serve' && S.sv === p.slot && S.b.held;
+  const cheer = S && (S.ph === 'point' || S.ph === 'over') && S.pw === p.team && !air;   // the team that WON the point celebrates
+  // ---- pose ----
+  const run = spd > 0.08 && !air;
+  if (SPR.ready) return drawSprite(p, { an, s, sw, low, serving, cheer, run, air, dt });
+  const bob = run ? -Math.abs(Math.sin(an.ph)) * 4 : Math.sin(an.t * 3.2) * 1.2;
+  const crouch = an.land * 50 + (sw ? Math.sin(s * Math.PI) * 4 : 0) + (run ? 0 : 5);
+  let lean = (an.v / RUN) * 0.2;
+  if (sw) lean += low ? f * 0.2 * Math.sin(s * Math.PI) : f * (-0.25 + s * 0.55);
+  if (air && !sw) lean -= f * 0.12;
+  if (serving) lean += f * 0.08;
+  const hx = x, hy = y - 66 + crouch - bob;
+  const T = 42, tx2 = hx + Math.sin(lean) * T, ty2 = hy - Math.cos(lean) * T;
+  ctx.fillStyle = '#0004'; ctx.beginPath(); ctx.ellipse(x, FLOOR + 3, 30 - (FLOOR - y) * 0.06, 7, 0, 0, 7); ctx.fill();
+  // ---- legs ----
+  const feet = [];
+  for (const k of [0, 1]) {
+    const sgn = k ? -1 : 1, phase = an.ph + k * Math.PI;
+    let fx, fy;
+    if (cheer) { fx = hx + sgn * 10; fy = y - 3 - (Math.sin(an.t * 12) > 0.6 ? 6 : 0); }
+    else if (air) { fx = hx - f * (8 + k * 12); fy = hy + 52 - k * 10; }
+    else if (run) { fx = hx + Math.sin(phase) * 24 * Math.sign(an.v || 1); fy = y - 3 - Math.max(0, Math.cos(phase)) * 10; }
+    else { fx = hx + sgn * 19; fy = y - 3; }
+    feet.push([fx, fy]);
+  }
+  const leg = ([fx, fy], back) => {
+    const kn = ik(hx, hy, fx, fy, 34, 34, -f);
+    const L = back ? '#e09a78' : SK[0], D = back ? '#c06b55' : SK[1];
+    seg(hx, hy, kn[0], kn[1], 6, 5, L, D);
+    seg(kn[0], kn[1], fx, fy - 6, 5, 3.5, L, D);
+    ctx.fillStyle = '#f4f4f4'; ctx.fillRect(fx - 3.5, fy - 12, 7, 8);                       // socks
+    // shoes: white, lime sole, navy laces
+    poly('#ffffff', [[fx - f * 7, fy - 6], [fx + f * 4, fy - 7], [fx + f * 13, fy - 1], [fx + f * 13, fy + 2], [fx - f * 8, fy + 2]]);
+    poly('#c9d3df', [[fx - f * 8, fy - 2], [fx - f * 7, fy - 6], [fx - f * 2, fy - 6], [fx - f * 3, fy - 1]]);
+    poly(NAVY, [[fx, fy - 7], [fx + f * 5, fy - 7], [fx + f * 7, fy - 4], [fx + f * 2, fy - 4]]);
+    poly(LIME, [[fx - f * 8, fy + 1], [fx + f * 13, fy + 1], [fx + f * 13, fy + 4], [fx - f * 8, fy + 4]]);
+  };
+  leg(feet[1], true);
+  // ---- tay sau ----
+  const bsx = tx2 - f * 7, bsy = ty2 + 4;
+  let bhx, bhy;
+  if (cheer) { bhx = bsx - f * 8; bhy = bsy - 40; }
+  else if (serving) { bhx = S.b.x - f * 2; bhy = S.b.y - 4; }
+  else if (sw && !low) { const u = Math.min(1, s * 1.6); bhx = bsx + f * (24 - u * 40); bhy = bsy - 34 + u * 56; }
+  else if (air) { bhx = bsx + f * 28; bhy = bsy - 28; }
+  else if (run) { const a = Math.sin(an.ph) * 0.9; bhx = bsx + Math.sin(a) * 30 * Math.sign(an.v || 1); bhy = bsy + Math.cos(a) * 26; }
+  else { bhx = bsx - f * 20; bhy = bsy + 12 + Math.sin(an.t * 3.2) * 1.5; }      // free arm bent in front of the chest for balance
+  const be = ik(bsx, bsy, bhx, bhy, 21, 20, f);
+  seg(bsx, bsy, be[0], be[1], 4.5, 3.8, '#e09a78', '#c06b55'); seg(be[0], be[1], bhx, bhy, 3.8, 3, '#e09a78', '#c06b55');
+  leg(feet[0], false);
+  // ---- shorts + jersey ----
+  ctx.save(); ctx.translate(hx, hy); ctx.rotate(lean);
+  poly(NAVY, [[-12, -8], [12, -8], [14, 13], [2, 15], [0, 6], [-2, 15], [-14, 13]]);
+  poly(NAVYD, [[-f * 12, -8], [-f * 2, -8], [-f * 2, 15], [-f * 14, 13]]);
+  poly('#ffffff', [[f * 9, -6], [f * 12, -6], [f * 14, 12], [f * 11, 13]]);
+  poly(LIME, [[f * 7, -6], [f * 8.5, -6], [f * 10.5, 13], [f * 9, 13]]);
+  // jersey: blue body, dark panel, white sides, lime stripe, V-neck
+  poly(kit.j, [[-11, -4], [11, -4], [13, -T + 2], [7, -T - 3], [-8, -T - 3], [-13, -T + 2]]);
+  poly(kit.jd, [[-f * 11, -4], [-f * 3, -4], [-f * 1, -T + 8], [-f * 13, -T + 2]]);
+  poly('rgba(255,255,255,.22)', [[f * 2, -T + 4], [f * 9, -T + 1], [f * 1, -14], [-f * 4, -10]]);
+  poly('#ffffff', [[f * 7, -4], [f * 11, -4], [f * 13, -T + 6], [f * 9, -T + 4]]);
+  poly(LIME, [[f * 5, -4], [f * 7, -4], [f * 9, -T + 4], [f * 7.5, -T + 4]]);
+  poly('#ffffff', [[-5, -T - 3], [5, -T - 3], [0, -T + 4]]);
+  poly(SK[0], [[-3, -T - 3], [3, -T - 3], [0, -T + 1]]);
+  poly(kit.jd, [[-f * 13, -T + 2], [-f * 8, -T - 3], [-f * 14, -T - 1], [-f * 17, -T + 7]]);   // back sleeve
+  ctx.restore();
+  // ---- neck + head (angular face, spiky hair) ----
+  const nx = tx2 + Math.sin(lean) * 9, ny = ty2 - Math.cos(lean) * 9;
+  seg(tx2, ty2, nx, ny, 4, 4, SK[0], SK[1]);
+  const look = S && S.b && !S.b.held ? Math.max(-0.35, Math.min(0.25, Math.atan2(S.b.y - ny, (S.b.x - nx) * f) * 0.3)) : 0;
+  ctx.save(); ctx.translate(nx + f * 2, ny - 11); ctx.rotate(look * f); ctx.scale(f, 1);
+  poly(SK[1], [[-8, -10], [6, -12], [9, -2], [8, 6], [3, 12], [-4, 11], [-9, 3]]);          // face (dark side)
+  poly(SK[0], [[-2, -12], [6, -12], [9, -2], [8, 6], [3, 12], [0, 11], [-1, 0]]);             // face (light side)
+  poly(SK[1], [[-9, -2], [-5, -3], [-4, 4], [-8, 5]]);                                        // tai
+  poly('#c96a52', [[7, 1], [10, 4], [7, 5]]);                                                 // nose
+  if (cheer) poly('#7a2a22', [[2, 7], [8, 7], [5, 10]]); else { ctx.fillStyle = '#b8574a'; ctx.fillRect(3, 8, 4, 1.5); }
+  ctx.fillStyle = '#5a2a20'; ctx.fillRect(4, -3, 3, 1.5);                                     // eyebrow
+  const blink = (an.t % 3.7) < 0.12; ctx.fillRect(5, blink ? 0 : -0.5, 2, blink ? 0.8 : 2.2);
+  // spiky hair
+  poly(kit.hd, [[-10, -4], [-11, -13], [-6, -16], [-9, -21], [-1, -18], [0, -24], [5, -18], [10, -21], [9, -13], [11, -9], [4, -11], [-3, -9], [-6, -3]]);
+  poly(kit.hair, [[-6, -12], [-2, -19], [0, -24], [5, -18], [10, -21], [9, -13], [11, -9], [4, -11], [-3, -10]]);
+  ctx.restore();
+  // ---- racket arm ----
+  let a;
+  if (cheer) a = -1.9 + Math.sin(an.t * 10) * 0.15;
+  else if (serving) a = 2.3 + Math.sin(an.t * 3) * 0.05;
+  else if (!sw) a = air ? -2.3 : run ? -1.0 + Math.sin(an.ph) * 0.15 : -0.55 + Math.sin(an.t * 3.2) * 0.04;
+  else if (low) a = 2.4 - s * 2.6;
+  else if (p.shot === 'd') a = s < 0.3 ? -0.55 - (s / 0.3) * 1.9 : -2.45 + ((s - 0.3) / 0.7) * 2.2;
+  else a = s < 0.25 ? -0.55 - (s / 0.25) * 2.2 : -2.75 + ((s - 0.25) / 0.75) * 3.5;
+  const sx = tx2 + f * 6, sy = ty2 + 4, ca = Math.cos(a) * f, sa = Math.sin(a);
+  const reach = 38, hx3 = sx + ca * reach, hy3 = sy + sa * reach;
+  const el = ik(sx, sy, hx3, hy3, 22, 21, f);
+  poly(kit.j, [[sx - 6, sy - 4], [sx + 6, sy - 5], [sx + f * 8, sy + 6], [sx - f * 4, sy + 8]]);   // front sleeve
+  seg(sx, sy, el[0], el[1], 4.5, 3.8, SK[0], SK[1]); seg(el[0], el[1], hx3, hy3, 3.8, 3.2, SK[0], SK[1]);
+  const wa = !sw && !run && !air && !serving && !cheer ? a - 1.9 * f * f : a;   // idle: racket held across the chest
+  const cw = Math.cos(wa) * f, swa = Math.sin(wa);
+  ctx.lineCap = 'butt';
+  ctx.strokeStyle = '#151820'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(hx3 - cw * 3, hy3 - swa * 3); ctx.lineTo(hx3 + cw * 9, hy3 + swa * 9); ctx.stroke();   // black grip
+  ctx.strokeStyle = '#d7dde6'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(hx3 + cw * 9, hy3 + swa * 9); ctx.lineTo(hx3 + cw * 24, hy3 + swa * 24); ctx.stroke();  // racket shaft
+  ctx.save(); ctx.translate(hx3 + cw * 37, hy3 + swa * 37); ctx.rotate(Math.atan2(swa, cw));
+  ctx.fillStyle = '#ffffffd0'; ctx.beginPath(); ctx.ellipse(0, 0, 14, 10.5, 0, 0, 7); ctx.fill();
+  ctx.strokeStyle = '#b9c2cf'; ctx.lineWidth = 0.6; for (let i = -12; i <= 12; i += 2.5) { ctx.beginPath(); ctx.moveTo(i, -10); ctx.lineTo(i, 10); ctx.stroke(); ctx.beginPath(); ctx.moveTo(-13, i * 0.8); ctx.lineTo(13, i * 0.8); ctx.stroke(); }
+  ctx.strokeStyle = '#1b1f2a'; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.ellipse(0, 0, 14, 10.5, 0, 0, 7); ctx.stroke();
+  ctx.strokeStyle = '#5b6576'; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(0, 0, 14, 10.5, 0, 3.6, 5.2); ctx.stroke();
+  ctx.restore();
+  ctx.lineCap = 'round';
+  if (sw && s > 0.3 && s < 0.85) { ctx.strokeStyle = '#ffffff50'; ctx.lineWidth = 14; ctx.beginPath(); ctx.arc(sx, sy, 66, a - 1.0 * f, a, f < 0); ctx.stroke(); }
+}
+function shade(hex) { const n = parseInt(hex.slice(1), 16); const m = v => Math.round(v * 0.82); return 'rgb(' + m(n >> 16) + ',' + m((n >> 8) & 255) + ',' + m(n & 255) + ')'; }
+function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+// Shuttle: round white cork + feather cone skirt, with a light trail while flying.
+const trail = []; let rings = [];
+let jsTrail = 0;   // seconds left of the bright clear trail after a sweet-spot jump smash (v2.8)
+function drawTrail(b, dt) {
+  const flying = !b.held && b.y < FLOOR - 4 && S.ph === 'rally';
+  if (!flying) { trail.length = 0; return; }
+  trail.push({ x: b.x, y: b.y, l: jsTrail > 0 ? 0.32 : 0.2 });
+  for (const q of trail) q.l -= dt;
+  while (trail.length && trail[0].l <= 0) trail.shift();
+  if (trail.length < 2) return;
+  const sp = Math.hypot(b.vx, b.vy), fast = sp > 650;
+  if (jsTrail > 0) jsTrail -= dt;
+  const js = jsTrail > 0 && fast;   // sweet-spot jump smash: longer, brighter, clear-white trail
+  const n = trail.length, L = [], Rr = [];
+  for (let i = 0; i < n; i++) {
+    const a = trail[Math.max(0, i - 1)], c = trail[Math.min(n - 1, i + 1)];
+    let nx = -(c.y - a.y), ny = c.x - a.x; const d = Math.hypot(nx, ny) || 1; nx /= d; ny /= d;
+    const w = (js ? 6.5 : fast ? 6 : 5) * (i / (n - 1));   // v3.2: thinner smash trails (Khoi)
+    L.push([trail[i].x + nx * w, trail[i].y + ny * w]); Rr.push([trail[i].x - nx * w, trail[i].y - ny * w]);
+  }
+  const t0 = trail[0], g = ctx.createLinearGradient(t0.x, t0.y, b.x, b.y);
+  g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, js ? 'rgba(235,250,255,0.5)' : fast ? 'rgba(255,250,215,0.5)' : 'rgba(255,255,255,0.45)');
+  ctx.fillStyle = g; ctx.beginPath();
+  L.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+  for (let i = n - 1; i >= 0; i--) ctx.lineTo(Rr[i][0], Rr[i][1]);
+  ctx.closePath(); ctx.fill();
+  if (fast) {   // soft outer glow on smashes
+    ctx.globalAlpha = js ? 0.16 : 0.13; ctx.lineCap = 'round'; ctx.strokeStyle = js ? '#e6f7ff' : '#fff6c8'; ctx.lineWidth = js ? 16 : 13;   // v3.2: smaller, more see-through glow
+    ctx.beginPath(); ctx.moveTo(trail[Math.floor(n / 2)].x, trail[Math.floor(n / 2)].y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    ctx.globalAlpha = 1; ctx.lineCap = 'butt';
+  }
+}
+let shG = null;
+function drawShuttle(b) {
+  const sp = Math.hypot(b.vx, b.vy);
+  const ang = b.held || sp < 5 ? Math.PI / 2 : Math.atan2(b.vy, b.vx);
+  ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(ang); ctx.scale(SHUTTLE_SIZE, SHUTTLE_SIZE);
+  // feather skirt (cone opening backward)
+  if (!shG) {   // gradients are made once (they are in the shuttle's own coordinates, so they can be reused)
+    shG = [ctx.createLinearGradient(0, -10, 0, 10), ctx.createRadialGradient(1.5, -1.8, 0.5, 0, 0, 6)];
+    shG[0].addColorStop(0, '#ffffff'); shG[0].addColorStop(0.55, '#f3f1f8'); shG[0].addColorStop(1, '#c9c4d8');
+    shG[1].addColorStop(0, '#ffffff'); shG[1].addColorStop(1, '#d8d4e2');
+  }
+  const sk = shG[0];
+  ctx.fillStyle = sk; ctx.beginPath();
+  ctx.moveTo(-3, -4.5); ctx.lineTo(-21, -10.5); ctx.quadraticCurveTo(-23.5, 0, -21, 10.5); ctx.lineTo(-3, 4.5); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = '#a9a3bd'; ctx.lineWidth = 0.8; ctx.stroke();
+  ctx.strokeStyle = '#b8b2cb'; ctx.lineWidth = 0.7; ctx.beginPath();
+  for (const k of [-7, -3.5, 0, 3.5, 7]) { ctx.moveTo(-4, k * 0.45); ctx.lineTo(-21.5, k * 1.4); }
+  ctx.stroke();
+  ctx.strokeStyle = '#8f89a6'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-9, -6.4); ctx.lineTo(-9, 6.4); ctx.stroke();   // thread ring
+  // cork
+  ctx.fillStyle = '#5c6fd6'; ctx.fillRect(-4, -4.8, 2.2, 9.6);   // tape band
+  const ck = shG[1];
+  ctx.fillStyle = ck; ctx.beginPath(); ctx.moveTo(-2, -5); ctx.arc(-2, 0, 5, -Math.PI / 2, Math.PI / 2); ctx.lineTo(-2, -5); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(-0.5, 0, 4.2, 5, 0, -Math.PI / 2, Math.PI / 2); ctx.fill();
+  ctx.restore();
+}
+function drawRings(dt) {   // light ring when the shuttle is hit
+  rings = rings.filter(r => (r.l -= dt) > 0);
+  for (const r of rings) {
+    const k = 1 - r.l / r.L;
+    if (r.big) {   // sweet-spot jump smash: 3 thin clear "glass" ripples, no fill (v2.8)
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 3; i++) {
+        const ki = Math.max(0, Math.min(1, (k - i * 0.12) / (1 - i * 0.12)));
+        if (ki <= 0 || ki >= 1) continue;
+        const e = 1 - (1 - ki) * (1 - ki);
+        ctx.globalAlpha = (1 - ki) * (0.55 - i * 0.12); ctx.strokeStyle = i === 1 ? '#cfefff' : '#ffffff';
+        ctx.lineWidth = 3 * (1 - ki) + 1; ctx.beginPath(); ctx.arc(r.x, r.y, 6 + e * (64 - i * 12), 0, 7); ctx.stroke();
+      }
+      ctx.globalAlpha = Math.max(0, 0.35 - k); ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(r.x, r.y, 10 * (1 - k) + 3, 0, 7); ctx.fill();   // tiny clear flash
+      ctx.restore(); continue;
+    }
+    if (r.small) {   // other sweet-spot hits: one small clear ring
+      ctx.globalAlpha = (1 - k) * 0.5; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(r.x, r.y, 5 + k * 18, 0, 7); ctx.stroke(); continue;
+    }
+    ctx.globalAlpha = (1 - k) * 0.9; ctx.strokeStyle = r.c; ctx.lineWidth = r.big ? 4 : 2.5;
+    ctx.beginPath(); ctx.arc(r.x, r.y, 6 + k * (r.big ? 46 : 26), 0, 7); ctx.stroke();
+    if (r.big) { ctx.globalAlpha = (1 - k) * 0.5; ctx.fillStyle = '#fffbe0'; ctx.beginPath(); ctx.arc(r.x, r.y, 14 * (1 - k) + 4, 0, 7); ctx.fill(); }
+  }
+  ctx.globalAlpha = 1;
+}
+const HUD = '"Barlow Condensed",sans-serif';
+function staBars(team, side) {   // segmented stamina bars in the top corners, one row per player
+  const ps = S.players.filter(p => p.team === team), seg = 12, sw = 11, sh = 13, gap = 3;
+  ps.forEach((p, r) => {
+    const y = 16 + r * 24, w = seg * (sw + gap), x0 = side ? W - 16 - w : 64;
+    const v = Math.max(0, Math.min(1, p.st / 100)), on = Math.ceil(v * seg - 0.001);
+    const col = v > 0.5 ? '#f5a04a' : v > 0.25 ? '#d8b999' : '#d9473f';
+    const flash = v < 0.25 && performance.now() % 600 < 300;
+    for (let i = 0; i < seg; i++) {
+      const k = side ? seg - 1 - i : i, x = x0 + k * (sw + gap);
+      ctx.fillStyle = i < on ? (flash ? '#ff7a6e' : col) : '#f6f2e21c';
+      ctx.beginPath(); ctx.moveTo(x + 3, y); ctx.lineTo(x + sw + 3, y); ctx.lineTo(x + sw, y + sh); ctx.lineTo(x, y + sh); ctx.closePath(); ctx.fill();
+    }
+    const t = tag(p), me = isMe(p);
+    ctx.font = '700 15px ' + HUD; ctx.textAlign = side ? 'right' : 'left';
+    ctx.fillStyle = me ? '#f5a04a' : '#d8cfbd';
+    ctx.fillText(t, side ? x0 - 8 : x0 + w + 8, y + 12, 84);   // long names are squeezed so they never cover the score
+  });
+}
+const tw = new Map();
+function textW(t) { let w = tw.get(t); if (w === undefined) { w = ctx.measureText(t).width; if (tw.size > 200) tw.clear(); tw.set(t, w); } return w; }   // name widths, measured once
+function drawHud(dt) {
+  ctx.textBaseline = 'alphabetic';
+  // name tags above heads
+  ctx.textAlign = 'center'; ctx.font = '700 15px ' + HUD;
+  for (const p of S.players) {
+    const t = tag(p), me = isMe(p), y = p.y - 212, x = sx(p.x);
+    ctx.fillStyle = '#1d1c22c0'; const tw = textW(t) + 12; roundRect(x - tw / 2, y - 14, tw, 19, 4); ctx.fill();
+    ctx.fillStyle = me ? '#f5a04a' : '#f6f2e2'; ctx.fillText(t, x, y);
+    if (me) { ctx.beginPath(); ctx.moveTo(x - 5, y + 6); ctx.lineTo(x + 5, y + 6); ctx.lineTo(x, y + 11); ctx.fill(); }
+    let top = y - 14;
+    if (S.ph === 'serve' && (p.slot === S.sv || p.slot === receiverOf())) {   // who serves and who receives this point
+      const r = p.slot === S.sv ? 'SERVE' : 'RECEIVE';
+      ctx.font = '700 12px ' + HUD; ctx.fillStyle = '#f5a04a'; ctx.fillText(r, x, y - 20); ctx.font = '700 15px ' + HUD; top = y - 32;
+    }
+    const b = bub[p.slot];   // quick message bubble above the name
+    if (b && b.l > 0) {
+      b.l -= dt; const a = Math.min(1, b.l * 4, (2.4 - b.l) * 8), by = top - 8 - (1 - Math.min(1, (2.4 - b.l) * 6)) * 8;
+      ctx.globalAlpha = a; ctx.font = '700 18px ' + HUD; const bw = ctx.measureText(b.t).width + 18;
+      ctx.fillStyle = '#f6f2e2'; roundRect(x - bw / 2, by - 24, bw, 26, 9); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(x - 6, by + 1); ctx.lineTo(x + 6, by + 1); ctx.lineTo(x, by + 8); ctx.fill();
+      ctx.fillStyle = '#1d1c22'; ctx.fillText(b.t, x, by - 5); ctx.globalAlpha = 1; ctx.font = '700 15px ' + HUD;
+    }
+  }
+  // stamina
+  const lt = mirrored() ? 1 : 0;   // team shown on the left of the screen
+  staBars(lt, 0); staBars(1 - lt, 1);
+  // scoreboard: dark blocks, center shows the points (left number = left team on screen)
+  const myTeam = myTeamNow(), cx = W / 2;
+  const lab = t => myTeam < 0 ? (t === 0 ? 'LEFT' : 'RIGHT') : t === myTeam ? 'YOUR TEAM' : 'OPPONENT';
+  ctx.fillStyle = '#1d1c22e8'; ctx.fillRect(cx - 150, 10, 300, 44);
+  ctx.fillStyle = '#3a3941'; ctx.fillRect(cx - 62, 10, 124, 44);
+  ctx.fillStyle = '#f5a04a'; ctx.fillRect(cx - 62, 51, 124, 3);
+  ctx.fillStyle = TEAM_COL[lt]; ctx.fillRect(cx - 150, 10, 4, 44);
+  ctx.fillStyle = TEAM_COL[1 - lt]; ctx.fillRect(cx + 146, 10, 4, 44);
+  ctx.textAlign = 'center'; ctx.font = '800 40px ' + HUD; ctx.fillStyle = '#f6f2e2';
+  ctx.fillText(S.sc[lt] + ':' + S.sc[1 - lt], cx, 47);
+  ctx.font = '700 15px ' + HUD; ctx.fillStyle = '#d8cfbd';
+  ctx.fillText(lab(lt), cx - 106, 38); ctx.fillText(lab(1 - lt), cx + 106, 38);
+  const se = S.se || [0, 0];
+  ctx.font = '600 12px ' + HUD; ctx.fillStyle = '#9a917f';
+  ctx.fillText('FIRST TO ' + WIN + (se[0] + se[1] ? '  ·  SERIES ' + se[lt] + '–' + se[1 - lt] : ''), cx, 68);
+  if (S.rc >= 3 && (S.ph === 'rally' || S.ph === 'point')) {   // rally counter: hits in this rally
+    ctx.font = 'italic 800 20px ' + HUD; ctx.fillStyle = S.rc >= LONG_RALLY ? '#f5a04a' : '#f6f2e2cc'; ctx.fillText('RALLY ' + S.rc, cx, 92);
+  }
+  ctx.textAlign = 'left'; ctx.font = '700 13px ' + HUD; ctx.fillStyle = '#b5ab98'; ctx.fillText('v' + VERSION, 12, 68);   // version label under the menu button
+  // server marker
+  // hint
+  const h = hint();
+  if (h) { ctx.font = 'italic 800 26px ' + HUD; ctx.textAlign = 'center'; ctx.fillStyle = '#000000b0'; ctx.fillText(h.toUpperCase(), W / 2 + 2, 152); ctx.fillStyle = '#f6f2e2'; ctx.fillText(h.toUpperCase(), W / 2, 150); }
+  // ping (green like a network meter)
+  let ping = null;
+  if (mode === 'guest' && G2.last) ping = (G2.last.pg[mySlot] || 0) + ' MS';
+  if (mode === 'host' && roster.some(r => r && r !== 'H')) ping = roster.filter(r => r && r !== 'H').map(id => (gInfo.get(id) || {}).ping || 0).join(' / ') + ' MS';
+  if (ping) { ctx.textAlign = 'right'; ctx.font = '700 16px ' + HUD; const pv = parseInt(ping) || 0; ctx.fillStyle = pv < 90 ? '#f6f2e2' : pv < 160 ? '#f5a04a' : '#d9473f'; ctx.fillText(ping, W - 16, S.md === 2 ? 80 : 56); }
+}
+// Star sparks for sweet-spot hits: 4-point stars that fly out, spin and fade.
+function stars(x, y, n) {
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 + rnd(-0.3, 0.3), v = rnd(160, 300);
+    fx.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, l: rnd(0.3, 0.45), c: i % 2 ? '#dff4ff' : '#ffffff', star: rnd(3.5, 5.5), rot: rnd(0, 3) });
+  }
+}
+function drawStar(q) {
+  const r = q.star * Math.min(1, q.l * 3), t = r * 0.32;
+  ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.rot += 0.15); ctx.fillStyle = q.c; ctx.beginPath();
+  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, d = i % 2 ? t : r; ctx.lineTo(Math.cos(a) * d, Math.sin(a) * d); }
+  ctx.closePath(); ctx.fill(); ctx.restore();
+}
+function burst(x, y, c, n) { for (let i = 0; i < n; i++) fx.push({ x, y, vx: rnd(-220, 220), vy: rnd(-260, 40), l: rnd(0.3, 0.6), c }); }
+const isMe = p => p.slot === mySlot && mode !== 'none';
+function nameOf(slot) {   // player name for a slot ('BOT' for bots)
+  if (mode === 'practice') return slot === mySlot ? myName : 'BOT';
+  if (mode === 'none') return 'BOT';
+  if (mode === 'host') return slotName(slot);
+  const mt = G2.meta; return mt && mt.nm && mt.nm[slot] ? mt.nm[slot] : 'P' + (slot + 1);
+}
+const tag = p => nameOf(p.slot);
+function charOf(slot) {   // character (index into CHARS) for a slot
+  if (mode === 'practice') return slot === mySlot ? myChar : botCh[slot];
+  if (mode === 'none') return slot % CHARS.length;   // menu demo shows both characters
+  if (mode === 'host') return slotChar(slot);
+  const mt = G2.meta; return mt && mt.ch ? cleanCh(mt.ch[slot]) : 0;
+}
+function hint() {
+  if (!S) return '';
+  if (noJumpT > 0 && S.ph === 'serve') return 'No jumping on serve';
+  if (S.ph === 'serve') {
+    if (S.sv === mySlot) return (lastTouch ? 'Clear long · Drop short serve' : 'J long · L short serve') + ' · hold back = deeper, forward = shorter';
+    return tag(S.players[S.sv]) + ' is serving';
+  }
+  if (S.ph === 'point') {
+    const mt = myTeamNow();
+    return mt < 0 ? S.msg : S.msg.replace(/(Left|Right) side/, (_, s) => (s === 'Left') === (mt === 0) ? 'Your team' : 'Opponent');
+  }
+  return '';
+}
+function draw(dt) {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.drawImage(bg, 0, 0);
+  ctx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
+  if (!S) return;
+  if (mirrored()) { ctx.translate(W, 0); ctx.scale(-1, 1); }   // background is symmetric and has text, so it is not mirrored
+  drawLineGlow(dt);
+  drawNet();
+  netShake = Math.max(0, netShake - dt);
+  for (const p of S.players) drawPlayer(p, S.md === 1 ? TEAM_COL[p.team] : COLORS[p.slot], dt);
+  // shuttle shadow on the floor
+  // shuttle as drawn = real position + fading correction offset (see smoothJump)
+  const fade = Math.exp(-dt / 0.09); bOff.x *= fade; bOff.y *= fade;
+  if (S.b.held || Math.hypot(bOff.x, bOff.y) < 0.5) bOff.x = bOff.y = 0;
+  let db = S.b;
+  if (bOff.x || bOff.y) {
+    db = Object.assign({}, S.b, { x: S.b.x + bOff.x, y: Math.min(FLOOR - 3, S.b.y + bOff.y) });
+    if ((db.x - NETX) * (S.b.x - NETX) < 0 && Math.max(db.y, S.b.y) > NET_TOP - NETP.R) { db = S.b; bOff.x = bOff.y = 0; }   // never draw it through the net
+  }
+  ctx.fillStyle = '#0004'; ctx.beginPath(); ctx.ellipse(db.x, FLOOR + 3, 6, 2, 0, 0, 7); ctx.fill();
+  drawTrail(db, dt);
+  if (!(SPR.ready && S.b.held && S.ph === 'serve')) drawShuttle(db);
+  drawRings(dt);
+  fx = fx.filter(q => (q.l -= dt) > 0);
+  for (const q of fx) {
+    q.x += q.vx * dt; q.y += q.vy * dt; q.vy += (q.star ? 300 : 700) * dt; ctx.globalAlpha = Math.min(1, q.l * 3);
+    if (q.star) { q.vx *= 0.96; q.vy *= 0.96; drawStar(q); } else { ctx.fillStyle = q.c; ctx.fillRect(q.x, q.y, 3, 3); }
+  }
+  ctx.globalAlpha = 1;
+  ctx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
+  if (popT > 0) {   // "NET CORD!" pops up above the net (screen space, so it is never mirrored)
+    popT -= dt; const k = Math.min(1, popT * 3), up = (1.1 - popT) * 26;
+    ctx.globalAlpha = k; ctx.textAlign = 'center'; ctx.font = '800 italic 30px ' + HUD;
+    ctx.lineWidth = 5; ctx.strokeStyle = '#1d1c22'; ctx.strokeText(popTxt, W / 2, NET_TOP - 70 - up);
+    ctx.fillStyle = '#f5a04a'; ctx.fillText(popTxt, W / 2, NET_TOP - 70 - up); ctx.globalAlpha = 1;
+  }
+  drawHud(dt);
+}
+// Fixed steps: the game logic always moves in STEP-sized steps (several per frame on slow screens, sometimes none on very fast ones).
+// Drawing still happens once per screen frame.
+let last = performance.now(), acc = 0;
+// Hit-stop (v2.7): the picture freezes for a moment on a sweet-spot hit, so it feels powerful.
+// Practice: the whole game pauses for that moment. Online: only the picture freezes, the game keeps running (no desync).
+const HITSTOP = { smash: 0.06 };   // v2.8: only on a sweet-spot jump smash
+let hitStop = 0;
+let fpsT = 0, fpsN = 0, lowFx = false;
+function step() {
+  if (mode === 'none') {   // attract mode behind the menu: two bots rally
+    if (!S) return;
+    const pv = paused; paused = false; mySlot = -1; update(STEP); paused = pv; mySlot = 0;
+  } else update(STEP);
+}
+function loop(now) {
+  const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now;
+  if (hitStop > 0) {
+    hitStop -= dt;
+    if (mode === 'practice') { requestAnimationFrame(loop); return; }   // freeze game + picture
+    acc += dt; let n = 0; while (acc >= STEP - 1e-6 && n < 8) { step(); acc -= STEP; n++; }   // online: game runs, picture holds
+    requestAnimationFrame(loop); return;
+  }
+  acc += dt; let n = 0;
+  while (acc >= STEP - 1e-6 && n < 8) { step(); acc -= STEP; n++; }
+  if (n === 8) acc = 0;   // far behind (tab was hidden): do not try to catch up
+  draw(dt);
+  // Phones only: if the game runs below ~45 FPS for 3 seconds while playing, draw at a lower resolution (much faster).
+  if (!lowFx && mode !== 'none' && !paused && matchMedia('(pointer:coarse)').matches) {
+    fpsT += dt; fpsN++;
+    if (fpsT >= 3) { if (fpsN / fpsT < 45 && dpr > 1) { lowFx = true; resize(); toast('Graphics lowered for smoother play'); } fpsT = 0; fpsN = 0; }
+  }
+  requestAnimationFrame(loop);
+}
+
+// =====================================================================
+// 9. SOUND
+// =====================================================================
+// Recorded sounds (hit = Khoi's original file untouched; squeaks trimmed + normalized from Khoi's file; embedded so the game stays one file and works offline).
+const SND_SRC = { hit: 'data:audio/mpeg;base64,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zH8aTKnl2lWbn8hR+r6pxcfJeU85Lo0V5/EXlkch+WlU4LRJEk9LwjLz4qj6SlZjFO+yYqTonPWmteJR8dF8DodGt3ZmTqMcQJH6w+/6zASXHpmbeyu+sDzRlbTp5mvTWsC2Jdei5l2zTdHpmq13VtF3yzEZUemZ//PkZN4cUhCABTHsnDHD4QAUY8/pnLMrnvRi9PHERaataPv1bT6tXMXfKpN45Uko2MYXFy72j6tkyrLMnrtUISVBklRLjo2EEvln6zK54qiUj604yenR71VsCpKe9i45OD6vW9MDYhgFLI9AGeZ+bW05Pe2ZmZ/c3AEmNZQ/XxaRVD5LyxFuQ8forxZDyOVUsR2l5N4xhvG+eA9S0T0+iDOcOJGoW5LTPxJUKGEHMxsusQrtw3hxLs0WQbwhQSJII6vybouKVLsJKEhPG2dG8WIForFtqzlf/////9RqJLDVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//PkZAAAAAGkAAAAAAAAA0gAAAAATEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//PkZAAAAAGkAAAAAAAAA0gAAAAATEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//PkZAAAAAGkAAAAAAAAA0gAAAAATEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//PkZAAAAAGkAAAAAAAAA0gAAAAATEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//PkZAAAAAGkAAAAAAAAA0gAAAAATEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//PkZAAAAAGkAAAAAAAAA0gAAAAATEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//PkZAAAAAGkAAAAAAAAA0gAAAAATEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//PkZAAAAAGkAAAAAAAAA0gAAAAATEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//PkZAAAAAGkAAAAAAAAA0gAAAAATEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//PkZAAAAAGkAAAAAAAAA0gAAAAATEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//PkZAAAAAGkAAAAAAAAA0gAAAAATEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV',
+  sq: ['data:audio/mpeg;base64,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',
+    'data:audio/mpeg;base64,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',
+    'data:audio/mpeg;base64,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',
+    'data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAAAAA//OkwAAAAAAAAAAAAEluZm8AAAAPAAAADQAAD8AAJCQkJCQkJDY2NjY2NjY2SUlJSUlJSUlbW1tbW1tbbW1tbW1tbW2AgICAgICAgJKSkpKSkpKkpKSkpKSkpLa2tra2tra2ycnJycnJydvb29vb29vb7e3t7e3t7e3/////////AAAAAExhdmM2MC4zMQAAAAAAAAAAAAAAACQDGAAAAAAAAA/ASX/5EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//OkxAAxLCHYL1hgAxIBVkohh/KJpaJ5ctS9VQznAy1/tITEWI/F2Nv5GMa+UMORDk2AIBw8hXv/TqLDg8669/73vNFixzliylJu2vXrFjnXvf8bXr74wsc1Ys6/5TrrFnTOUpNKdN2198Xv5Tm17+GZ+/lKTMzMzNKU1ZTpvlKasc6fnO2nbeaLHNWOdt/yk06ZxYcONiQYRXvixzTA8697zMSxyfxhY5qxZSZmZovfvN169+AzP38pSkzNOmZvOXveaUc5swPKbd+/0Xr74AGahCIxFRZEIgEAiERsIqTYYMIR5dZKg01JxE61SGMKGXenDHAqW/BkhEMmeGjx1K+IP+axYBjD+mRQpuh1lgljCfMkCUVDhbyjIcDHSoEG//OkxE5RPC6CX5rQAgLSYLsdTZcNe6W5gQqScfKgBAKYIAYsFIIbi6x3XyBwdsTBIIYhIBU0FRwcRBIZQgOA2+52Ybi+auHxceH33ddg5MpMkuO08M+UOlSNwgFs+HKljO1KJZD7Ynsi1I7EYkGcVgB93fd6UwRCXfiMbt1LG8MOc3nhT3IW+jqM4hzF3Ju3TuBA7tMKYLRRGMt1jDWKuHzn4fu3elc/LOfn7lwGytz3/geYikUsYRWmdx3JRLnIZw7FI+le3TUvymmm7M3//////////////9lrkN5q4aXC3Lv0j9wBOyiQdqUWX/7W5bbnLsHQuVyqWOBdcuUPjI7MbiGIgTLc0yPQNgbidovKwGlxbY65VLyEsUPVxuDm//OkxBxDpBqkz8zQAGvas4VuTmGGfzuNTPGv3Kez+9lcuTVLv8MM4bh+jrQ1Wgtpb9soWBXGMDDSDBg6isAQYGRGK0GD5iEITGnADBb3AAOumIuzYZS/tr7W419irlnZpqtqh/vK2edurf7vf8+zSUmFbWrOOOHMcqSpnBsXhUZXOCgisCgZf9Z0RlYNCuKSDYaUuLUiRZKtdDfqo0cPwt5Ew3AazffWnu0NuKzUO3O9yvdldPL4Lr9lNjKQzVfPPe7NTLLLLOWRSkxoqkgfyc/ld02JwEzh+GcP/2H4ced9JbZ7K2y1mvPDIZJao4aib+0lTClv2997nT9l0/d6hS9AFczL4aDofGUIHghHITB9NjQyHUQB5SGBihpVhOX+//OkxCA/A/KQxGbXdVMk5BvNLkMxGhE8fajTk+JcZJnSybH5JVHUrsRKVOsiC7zxKbQa4K+WHgEOMdLjHgAS1xJMB26mEaQyHJzBnKYb+lGLFho5wimJGAYcF0KVlsLVK1iIvrAt/Ogfqpjnn3CblUS/f7maO7Qd3uZkO/hzUQltqfk8OXrlXVyJSqpTv6+0BVoLgZE1pKSIQGp9uFDraJBLmiy8X5lUOyxuNWGtGx4nIpnmknz69cnlNFsz9cTw2/y3+NOFoUPqWtHdPBBH2Eh2kCjz2HHjtPoFpMG4ltQKWe+IWZrzMAkIA4skZqqFlw4DLibMo9OrANSeaIK5jV5r9ZyY1UlF2alcgtVpHedd5JjdjktpKriyONR6T2Yn//OkxDdF1Ap8Qt5ZrRCLNJooDlkZppLXq0vIneXij0wAZDaQSAhADmAiAUHTDx0gRhZ+M4cQYLmCDRuLCeNVgSeMVFjH1Cs4uiYaBvLBUBG5rK4mQKgdfKtaWtSyd+29lkNW3Sppmz9iG5BGn+49LyNMnu35iw7MYh+bfa1UoaKtRu1lAPXG/ivlb1lMJUM62BFZhiqSPy9EHAwNRVTlLN7EdGBrDNlf63cMZLlzjTtdNbLUXUW861lG1uVa1qVsUbsy78vN+y7dxuP7PMutvF0JkjhXXN0er8C4yhSsQFs8e1UxG/nzl5l7m6RwVYiVgrkt4n6osy5Sa1lMX0cMtzAsaeF42+Vhh6XOj2w9NiLyVvY5PRiVW4tDMtkbdoVQ//OkxDJFM+JwAN4ZyMsr0E/RT0dhE7fquTC3Za5r/2965mxO2lSDAhVFlRgQYGBZiZ0k0NApkjif4ADg+bUymu1xte4drpGrlBlawF30wQZMBAzTgotsnzef9RC3Gt67Ygh4ZROQvPrSdVsNSNh2WX5UUtlU97bQ9IeZVqtLzL8dwbAilURhTTZQ0SUqbNaU7YMW6MRgjZAUiGDTGdhQc6wQ/VVFBpAymhSQkKncgjqCIK9EcaVPVofNrU0EZ1sv5RL8cy50wUnpTfe1M1ZByWCHIF5eQyUp5NcEnpKjdC8usbxnXJTnKRzSOB6Osq69jmoPQXY0DKFCc5vk/aDu2qdPLrzM8X38BsebZFyrYUSAz6njx6tsaDNK8ZV1Fhv3//OkxDA4s854AH6NkIumxLO2VVJ3/wVbNlOqFhLaIyzC14tmMS9B7w/Z4xCUzA0LESlGZb+NLzhKQaIAxgxi9KJLh4LFqtLv//ucn52NSe7Guf818psapLFSYovlc/Voc8P//+7T93jjlFqapMRePvisO+LSmTERJQppq/FKXsVRdVO1M1pD1tjavDzyNfkGYSkSJFub3VlPRsZ+dm+tX9zaq/7N+Z2fP/3VisTNRLZ0hMaU3xTY5x/rViJI5rOlBkjD2u0qxmhiAHgpwJlTGu7LszluPxO0+0gr4XqbcbqT1Ts9L6Ggw5P17M3H+TMgp7Utxzx7yWyN4XB5////3lqItZdxW5KoQABgCEYqlGQlhKMmDnJ6iSZYXGWoxgoQ//OkxGA4a75woNvRyWVhIKE0TRILX6LEs7feBdFn/+43YQqTErbXEsf4+HzpTsDRhOvIa+0oTff/gvo/h7lXkkp3kZcnUr1yIqISA4gFphqhOHmW8MYrjYHEQs9WpErzMgMh1I46h746aLNSDa8rmpa4P+dL5b2r87/GDizwnOg8fcZp5J4glwnJagQ36eJAYNRAamvqLkAEga2kMSlYKNRaLw1SuzBj1SjGKzuMfjE5Kn1v3YOlfJzPCcsZxGNS+X41Jy9urIN370afZo97//////WUcWUCR4ECwGPzQiozR9M2QwSDGfkR1LQYoWjICkCLDyxC8zUCgFgafQ6I0yD//3a9WFM2P1xCTsT0XV0inF/FbRvAXUZcM673+uzl//OkxJE4+8ZoCtvRyYni20ias0XkFNE9TsGGJoGSfozUkKBVFhVw/jpEWHYcZ1RcOSNqojkU1Co74tHuff8nWoa9bj+fn/0rxktdjRQFwdCEMNoOSjhYYyNVKJmorMz3fh5U5k5RIQlsvWENTbNDC8mxKLwiWODYhh++VqeildDZg96n2fiKQzTWZVO1a0NQ5HYlLp+ayopy1M34/MS16KfH/////qrDyd9kBM6ZRyco2BpxeE4OAyqUL1DLTzQMU6jFjEswCECFCgS4Xeo3Gcacx/7rbeHp1CXKhVzc3fek8+qwIUi7b+GaZZirvee2wv7H9iZ2vtsgtxjMx/moHCM+OPIWwjZJAOgTZQkMEyDeTJISIgpGLimEogC6g6Vl//OkxMA5485YANPRyYyZGy16o3fP3Zzob/NHf/sR1EjB8iUTWNEmxANoD7tcabUpdDnm46VMQU1FMy4xMDBVVVVVVVVVVQMFwITkHjw6BmpBAJuyCySN1BtOpBLJG+sOdNz65nHfSX3YYkrqyB2Zm3KIg8UZh3kzGYLwl0agN/Ydn7kzrLU3SQzcuwzz/////2rl83gQdakNAjKjjXUQM9ERowIczSowsQijgcws3M5gACyIpcOD1Wxf/LGbWqHrFPq2s5baNv7dGx/l7FhPnLf8F7r/XndwVaczGdWDJToB6QAc48XOILMZguTMdTfIuFfFNFXUuRJCpk6WaVvFUOSwz2pNkLKrNuuO9V1Rd1XXfOL+5XbJW4wG3WdMFDxV//OkxNo7S/pRbtPTrJpGckSlT81ps6tOMevf/ktBrqaqECAyf5oG5tjqULSgojNkZZwmkmrMP2oDCI201BkWCsYYmsAhtK6BmLJX2gyRVpK02LQQ87uu0tJbzq/TxR22IuNFbdaw1pYaHlTfHqG1LJXQTsbgOAodcoGgmbg0UY8cmWYpSFWgBUgqiavEckeeLab4APYjOhrIIBhUoZEUUAlAV0IRQO8URkUUlfo1Tqo6l0j3ilVqEvdR6J1PYTKzFiP4FY8SWc0X1bTXxW9Mq0/WTaeOZIjuVhPiPQB1mIZYMUR4elGtZbWSOntzvlMaTnDWYFAF4s7NKJIu00USJAyF+EqmyGEfBuQmwNVnStE2logpEJEhjgqkiNNdSB3p//OkxP9FFDokxNPNyIPgjwJKdFL2D2RQtsPQLqDNSg9sTipMQU1FMy4xMDCqqqqqqqqqqqqqEYFb0qxUenSVInSJF57A+emQ4ioTCegHxyxGtgo9C4fGMD8TrSGsVGKE+tZYfUnSGoJw4lMsFoklI/NRKFJXFoJCaIjnMtWGS1WDUYQeS1UoUmX5LJBZJVGhok0pq3J/3lZ0yF43McZ9ZRJ4dCw2ThkLEYsGirBoiLsEwpOE4lCweJzIqKoDQpIlD6FJtlaeMrLmCYhUNIUJYqUXgmWKnUDSsHoVjq7pW5Emw0sqo8lIl3Ilm3IlVHoSJR6FZdzSpxgmIVDSFZtlCkjMioqgJhSVQHyUsuwTEK55EqgaQrL6hWRsok2Gll2G//OkxOo/VDn4zGYThJCk2SkRw2ZRJsGkJZQ0hSbZRJwqTEFNRTMuMTAwqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq'] };
+let ac = null, mg = null, noiseBuf = null;
+const snd = { hit: null, sq: [] };
+const SQ_ECHO = 0.6;    // how much hall echo the shoe squeak gets (0 = none, 0.6 = strong)
+let hall = null;       // reverb (sports hall) for the squeak   // decoded buffers; until they are ready the synthesized sounds are used
+let vol = 0.8, muted = false;   // saved in localStorage
+try { const v = localStorage.getItem('laczVol'); if (v !== null) vol = Math.max(0, Math.min(1, +v)); muted = localStorage.getItem('laczMute') === '1'; } catch (_) {}
+function unlockAudio() {
+  if (!ac) try {
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+    mg = ac.createGain(); mg.connect(ac.destination); setVol();
+    noiseBuf = ac.createBuffer(1, ac.sampleRate * 0.5, ac.sampleRate);
+    const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    loadSounds(); makeHall();
+  } catch (_) {}
+  if (ac && ac.state === 'suspended') ac.resume().catch(() => {});
+}
+function decode(url) {   // data URI -> AudioBuffer, plus where the sound really starts (skips the mp3 encoder's silent lead-in)
+  const bin = atob(url.split(',')[1]), u8 = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  return new Promise((res, rej) => { const p = ac.decodeAudioData(u8.buffer, res, rej); if (p && p.then) p.then(res, rej); }).then(buf => {
+    const d = buf.getChannelData(0); let pk = 0; for (let i = 0; i < d.length; i++) pk = Math.max(pk, Math.abs(d[i]));
+    let i = 0; while (i < d.length && Math.abs(d[i]) < pk * 0.05) i++;
+    return { buf, off: Math.max(0, i / buf.sampleRate - 0.002) };
+  });
+}
+function makeHall() {   // ~1.4 s sports-hall echo: decaying noise that gets darker over time, fed by a send gain
+  const sr = ac.sampleRate, n = Math.floor(sr * 1.4), pre = Math.floor(sr * 0.012), ir = ac.createBuffer(2, n + pre, sr);
+  for (let c = 0; c < 2; c++) {
+    const d = ir.getChannelData(c); let a = 0;
+    for (let i = 0; i < n; i++) { a += (0.65 - 0.5 * i / n) * ((Math.random() * 2 - 1) * Math.pow(1 - i / n, 3.2) - a); d[pre + i] = a; }
+  }
+  const cv = ac.createConvolver(), g = ac.createGain(); cv.buffer = ir; g.gain.value = SQ_ECHO * 2.2;
+  g.connect(cv).connect(mg); hall = g;
+}
+function loadSounds() {
+  decode(SND_SRC.hit).then(b => snd.hit = b).catch(() => {});
+  for (const u of SND_SRC.sq) decode(u).then(b => snd.sq.push(b)).catch(() => {});
+}
+function playBuf(b, t, rate, peak, lp, send) {   // send: extra gain node to also feed (the hall echo)   // play a decoded sound; lp = optional low-pass cutoff (duller)
+  const n = ac.createBufferSource(), g = ac.createGain();
+  n.buffer = b.buf; n.playbackRate.value = rate; g.gain.value = peak;
+  let node = n;
+  if (lp) { const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp; f.Q.value = 0.7; node = n.connect(f); }
+  node.connect(g).connect(mg); if (send) g.connect(send); n.start(t, b.off);
+}
+function setVol() {
+  if (mg) mg.gain.setTargetAtTime(muted ? 0 : vol, ac.currentTime, 0.02);
+  const mb = $('muteBtn'); if (mb) { mb.innerHTML = muted || !vol ? '&#128263;' : '&#128266;'; mb.classList.toggle('off', muted || !vol); }
+  const bm = $('bMute'); if (bm) { bm.textContent = muted ? 'Unmute' : 'Mute'; bm.classList.toggle('sel', muted); }
+  const iv = $('inVol'); if (iv) iv.value = Math.round(vol * 100);
+  try { localStorage.setItem('laczVol', String(vol)); localStorage.setItem('laczMute', muted ? '1' : '0'); } catch (_) {}
+}
+const sndOk = () => ac && mg && mode !== 'none' && !muted && vol > 0;
+function env(g, t, peak, a, d) { g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); }
+function noise(t, dur, type, f, Q, peak, a, d, out) {   // short filtered white-noise burst
+  const n = ac.createBufferSource(), fl = ac.createBiquadFilter(), g = ac.createGain();
+  n.buffer = noiseBuf; n.playbackRate.value = 0.9 + Math.random() * 0.2;
+  fl.type = type; fl.frequency.value = f; fl.Q.value = Q; env(g, t, peak, a, d);
+  n.connect(fl).connect(g).connect(out || mg); n.start(t, Math.random() * 0.3); n.stop(t + a + d + 0.02);
+}
+function tone(t, type, f0, f1, peak, a, d, out) {
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + a + d);
+  env(g, t, peak, a, d); o.connect(g).connect(out || mg); o.start(t); o.stop(t + a + d + 0.02);
+}
+// Racket hits shuttle: a very short, bright "crack" (string bed snapping on the cork) + a quick string "ping".
+// power: 0.25 drop .. 1 jump smash. sweet = clean center hit: brighter and sharper; off-center: duller, more wood.
+const JS_GAIN = 1.8;   // jump smash hit volume (1 = like every other shot)
+let jsLim = null;
+function hitSound(power, sweet) {
+  if (!sndOk()) return;
+  if (snd.hit) {   // Khoi's recorded racket hit, played exactly as in the file (same pitch and tone for every shot)
+    if (power >= 1) {   // v2.7: jump smash = same file, louder (JS_GAIN), through a limiter so it never crackles
+      if (!jsLim) { jsLim = ac.createDynamicsCompressor(); jsLim.threshold.value = -2; jsLim.knee.value = 0; jsLim.ratio.value = 20;
+        jsLim.attack.value = 0.001; jsLim.release.value = 0.08; jsLim.connect(mg); }
+      const n = ac.createBufferSource(), g = ac.createGain();
+      n.buffer = snd.hit.buf; g.gain.value = JS_GAIN; n.connect(g).connect(jsLim); n.start(ac.currentTime + 0.002, snd.hit.off);
+      return;
+    }
+    playBuf(snd.hit, ac.currentTime + 0.002, 1, 1);
+    return;
+  }
+  const t = ac.currentTime + 0.005, j = 0.94 + Math.random() * 0.12, P = 0.55 + power * 0.45;
+  noise(t, 0, 'highpass', (sweet ? 3800 : 2200) * j, 0.7, (sweet ? 0.75 : 0.5) * P, 0.0008, sweet ? 0.028 : 0.04);   // crack
+  noise(t, 0, 'bandpass', (sweet ? 6200 : 3600) * j, 1.4, (sweet ? 0.4 : 0.22) * P, 0.0005, 0.012);                   // snap on top
+  tone(t, 'triangle', (sweet ? 1750 : 1250) * j, (sweet ? 1500 : 950) * j, (sweet ? 0.12 : 0.06) * P, 0.001, sweet ? 0.07 : 0.045);   // string ping
+  if (!sweet) tone(t, 'sine', 420 * j, 220 * j, 0.1 * P, 0.002, 0.05);   // frame "tok" on a mishit
+  if (power > 0.7) {   // smash: low punch + air whoosh after the hit
+    tone(t, 'sine', 190, 70, 0.28 * power, 0.002, 0.09);
+    noise(t + 0.01, 0, 'bandpass', 1400, 0.8, 0.09 * power, 0.02, 0.16);
+  }
+}
+// Shoe squeak on the court floor: rubber chirp that slides in pitch. k = 1 for your own player, smaller for others.
+function squeak(k) {
+  if (!sndOk()) return;
+  if (snd.sq.length) { playBuf(snd.sq[Math.floor(Math.random() * snd.sq.length)], ac.currentTime + 0.002, 0.93 + Math.random() * 0.14, 0.28 * k, 0, hall); return; }
+  const t = ac.currentTime + 0.002, f = 1900 + Math.random() * 900, d = 0.07 + Math.random() * 0.07;
+  const o = ac.createOscillator(), lfo = ac.createOscillator(), lg = ac.createGain(), bp = ac.createBiquadFilter(), g = ac.createGain();
+  o.type = 'sawtooth'; o.frequency.setValueAtTime(f * 0.85, t); o.frequency.linearRampToValueAtTime(f * 1.1, t + d * 0.4); o.frequency.linearRampToValueAtTime(f * 0.95, t + d);
+  lfo.frequency.value = 28 + Math.random() * 20; lg.gain.value = f * 0.05; lfo.connect(lg).connect(o.frequency);   // rubber "stutter"
+  bp.type = 'bandpass'; bp.frequency.value = f * 1.2; bp.Q.value = 6;
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.07 * k, t + 0.01); g.gain.setValueAtTime(0.06 * k, t + d * 0.7); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+  o.connect(bp).connect(g).connect(mg); o.start(t); lfo.start(t); o.stop(t + d + 0.02); lfo.stop(t + d + 0.02);
+  noise(t, 0, 'highpass', 5000, 0.7, 0.02 * k, 0.003, 0.04);   // a bit of floor scuff
+}
+function sfx(k) {
+  if (!sndOk()) return;
+  const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
+  if (k === 'cord' || k === 'net') {   // net cord: short high "tick"; net body: soft low thud
+    o.type = k === 'cord' ? 'triangle' : 'sine';
+    o.frequency.setValueAtTime(k === 'cord' ? 1400 : 150, t); o.frequency.exponentialRampToValueAtTime(k === 'cord' ? 700 : 60, t + 0.1);
+    g.gain.setValueAtTime(k === 'cord' ? 0.12 : 0.2, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+    o.connect(g).connect(mg); o.start(t); o.stop(t + 0.2); return;
+  }
+  if (k === 'hit' || k === 'smash') { hitSound(k === 'smash' ? 1 : 0.55, false); return; }
+  if (k === 'emo') {   // quick message: soft "pop"
+    o.type = 'sine'; o.frequency.setValueAtTime(520, t); o.frequency.exponentialRampToValueAtTime(1040, t + 0.07);
+    g.gain.setValueAtTime(0.06, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+    o.connect(g).connect(mg); o.start(t); o.stop(t + 0.13); return;
+  }
+  o.type = 'triangle';   // 'pt': point chime
+  o.frequency.setValueAtTime(660, t); o.frequency.exponentialRampToValueAtTime(880, t + 0.12);
+  g.gain.setValueAtTime(0.09, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+  o.connect(g).connect(mg); o.start(t); o.stop(t + 0.16);
+}
+$('muteBtn').onclick = e => { e.stopPropagation(); unlockAudio(); muted = !muted; if (!muted && !vol) vol = 0.8; setVol(); };
+$('bMute').onclick = () => { unlockAudio(); muted = !muted; setVol(); };
+$('inVol').oninput = e => { unlockAudio(); vol = e.target.value / 100; if (vol > 0) muted = false; setVol(); };
+setVol();
+
+// =====================================================================
+// 10. MENU, ROOM
+// =====================================================================
+function show(id) { for (const o of ['menu', 'room', 'over']) $(o).classList.toggle('show', o === id); paused = !!id && mode === 'practice' || mode === 'none'; }
+let toastT = 0;
+function toast(t) { const el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(() => el.style.display = 'none', 2600); }
+function selGroup(attr, val) { for (const b of document.querySelectorAll('[' + attr + ']')) b.classList.toggle('sel', b.getAttribute(attr) === String(val)); }
+for (const b of document.querySelectorAll('[data-md]')) b.onclick = () => { practiceMd = +b.dataset.md; selGroup('data-md', practiceMd); };
+for (const b of document.querySelectorAll('[data-df]')) b.onclick = () => { diff = +b.dataset.df; selGroup('data-df', diff); };
+for (const b of document.querySelectorAll('[data-rt]')) b.onclick = () => {
+  viewLeft = b.dataset.rt === '1'; selGroup('data-rt', viewLeft ? 1 : 0);
+  try { localStorage.setItem('laczViewLeft', viewLeft ? '1' : '0'); } catch (_) {}
+};
+selGroup('data-rt', viewLeft ? 1 : 0);
+for (const b of document.querySelectorAll('[data-rm]')) b.onclick = () => {
+  if (mode !== 'host' || S.ph !== 'lobby') return;
+  roomMd = +b.dataset.rm; selGroup('data-rm', roomMd); fitRoster();
+  const mid = S.mid; S = newState(roomMd, roster.map(r => r === 'H' ? 'me' : r ? 'net' : 'bot')); S.ph = 'lobby'; S.mid = mid;
+  renderRoom();
+};
+$('bPractice').onclick = () => {
+  unlockAudio(); leaveOnline();
+  mode = 'practice'; mySlot = 0; bub.length = 0; rollBots();
+  S = newState(practiceMd, practiceMd === 1 ? ['me', 'bot'] : ['me', 'bot', 'bot', 'bot']);
+  newMatch(); show(null); paused = false; $('bResume').style.display = '';
+};
+// player name + random name button
+$('inName').value = myName;
+function showChar() { for (const b of document.querySelectorAll('[data-ch]')) b.classList.toggle('sel', +b.dataset.ch === myChar); }
+for (const b of document.querySelectorAll('[data-ch]')) b.onclick = () => {
+  myChar = cleanCh(b.dataset.ch); showChar(); try { localStorage.setItem('laczChar', String(myChar)); } catch (_) {}
+  if (mode === 'host') { metaChanged(); renderRoom(); }
+  if (mode === 'guest') G2.nAt = 0;   // send it right away
+};
+showChar();
+function saveName(v) {
+  myName = cleanName(v) || randName(); try { localStorage.setItem('laczName', myName); } catch (_) {}
+  if (mode === 'host') { metaChanged(); renderRoom(); }
+  if (mode === 'guest') G2.nAt = 0;   // send the new name right away
+}
+$('inName').addEventListener('input', () => { const c = cleanName($('inName').value); if (c) saveName(c); });
+$('inName').addEventListener('change', () => { saveName($('inName').value); $('inName').value = myName; });
+$('inName').addEventListener('keydown', e => { if (e.key === 'Enter') $('inName').blur(); });
+$('bDice').onclick = () => { let n = randName(); while (n === myName) n = randName(); $('inName').value = n; saveName(n); };
+// quick message buttons (in game, in the room and on the end screen)
+for (const el of [$('emoBar'), ...document.querySelectorAll('.emoRow')])
+  el.innerHTML = EMOTES.map((t, i) => '<button data-emo="' + i + '" title="Key ' + (i + 1) + '">' + t + '</button>').join('');
+for (const b of document.querySelectorAll('[data-emo]')) b.onclick = () => { unlockAudio(); sendEmote(+b.dataset.emo); };
+$('emoBtn').onclick = () => $('emoBar').classList.toggle('show');
+$('bResume').onclick = () => { if (mode === 'practice' && S && S.ph !== 'over') { show(null); paused = false; } };
+$('menuBtn').onclick = () => {
+  if (mode === 'host' || mode === 'guest') { show('room'); renderRoom(); }
+  else { show('menu'); paused = true; }
+};
+function genCode() { const a = 'ABCDEFGHJKMNPQRSTUVWXYZ'; let s = ''; for (let i = 0; i < 4; i++) s += a[Math.floor(Math.random() * a.length)]; return s; }
+$('bCreate').onclick = async () => {
+  unlockAudio(); leaveOnline();
+  $('menuSt').textContent = 'Creating room…'; $('menuSt').classList.remove('err');
+  for (let i = 0; i < 3; i++) {
+    const code = genCode();
+    try { await netHost(code); mode = 'host'; hostSetup(); $('roomCode').textContent = code; selGroup('data-rm', roomMd); $('menuSt').textContent = ''; show('room'); renderRoom(); setHash(code); return; }
+    catch (e) { if (e !== 'taken') { netErr(e); return; } }
+  }
+  netErr('neterr');
+};
+$('bJoin').onclick = () => joinCode($('inCode').value);
+$('inCode').addEventListener('keydown', e => { if (e.key === 'Enter') joinCode($('inCode').value); });
+async function joinCode(v) {
+  const code = (v || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
+  if (code.length !== 4) { $('menuSt').textContent = 'Room codes have 4 letters.'; $('menuSt').classList.add('err'); return; }
+  unlockAudio(); leaveOnline();
+  $('menuSt').textContent = 'Joining room ' + code + '…'; $('menuSt').classList.remove('err');
+  try { await netJoin(code); mode = 'guest'; guestSetup(); $('roomCode').textContent = code; $('menuSt').textContent = ''; show('room'); renderRoom(); setHash(code); }
+  catch (e) { netErr(e); }
+}
+function netErr(e) {
+  Net.close();
+  $('menuSt').classList.add('err');
+  $('menuSt').textContent = e === 'nohost' ? 'Room not found. Check the code, and make sure the host has the game open.'
+    : 'Could not connect. Try another network (for example 4G instead of school Wi-Fi) and try again.';
+}
+function leaveOnline(reason) {
+  if (mode === 'host' || mode === 'guest') {
+    Net.close(); mode = 'none'; mySlot = 0; setHash('');
+    G2.meta = null; G2.last = null; roomKey = ''; bub.length = 0; hostEmo.length = 0; $('emoBar').classList.remove('show');
+    S = newState(1, ['bot', 'bot']); newMatch();   // bots rally behind the menu again
+    show('menu'); $('bResume').style.display = 'none';
+    if (reason) { $('menuSt').textContent = reason; $('menuSt').classList.add('err'); }
+  }
+}
+$('bLeave').onclick = () => leaveOnline();
+$('bStart').onclick = () => {
+  if (mode !== 'host') return;
+  if (S.ph === 'lobby') {
+    fitRoster(false);
+    if (!allReady()) { toast('Waiting for everyone to press Ready'); return; }
+    const old = S.mid || 0;
+    S = newState(roomMd, roster.map(r => r === 'H' ? 'me' : r ? 'net' : 'bot'));
+    S.mid = old; newMatch(); metaChanged();
+  }
+  show(null); paused = false;
+};
+$('bReady').onclick = () => {
+  if (mode !== 'guest' || !G2.meta) return;
+  G2.ready = G2.ready === G2.meta.re ? 0 : G2.meta.re; renderRoom(true);
+};
+$('bShuffle').onclick = shuffleTeams;
+function startRematch() {   // same teams, new match; the series score goes on
+  newMatch(); if (mode !== 'guest') show(null); paused = false;
+}
+$('bAgain').onclick = () => {
+  if (mode === 'practice') { startRematch(); return; }
+  if (mode === 'host') hostRm = S.mid;
+  if (mode === 'guest') G2.rm = S.mid;
+  updOver();
+};
+$('bToRoom').onclick = () => {
+  if (mode !== 'host') return;
+  S.ph = 'lobby'; S.se = [0, 0]; readyEp++; fitRoster(); show('room'); renderRoom();   // back in the lobby: everyone presses Ready again
+};
+$('bToMenu').onclick = () => { if (mode === 'practice') { show('menu'); paused = true; $('bResume').style.display = 'none'; } else leaveOnline(); };
+function inviteLink(code) {
+  try { if (/^https?:/.test(location.protocol) && !/claude|anthropic/.test(location.hostname)) return location.origin + location.pathname + '#r-' + code; } catch (_) {}
+  return '';
+}
+function setHash(code) { try { history.replaceState(null, '', code ? '#r-' + code : location.pathname); } catch (_) {} }
+async function copy(t, ok) { try { await navigator.clipboard.writeText(t); toast(ok); } catch (_) { toast('Could not copy. Please copy it by hand: ' + t); } }
+$('bCopyCode').onclick = () => copy(Net.code, 'Room code copied');
+$('bCopyLink').onclick = () => { const l = inviteLink(Net.code); if (l) copy(l, 'Invite link copied'); };
+let roomKey = '';
+function renderRoom(force) {
+  const host = mode === 'host';
+  if (mode !== 'host' && mode !== 'guest') return;
+  let ro, md, ph, nm, rd, sp, ch;
+  const mt = G2.meta;
+  if (host) { const hm = hostMeta(); ro = roster; md = roomMd; ph = S.ph; nm = hm.nm; rd = hm.rd; sp = hm.sp; ch = hm.ch; }
+  else { ro = mt ? mt.ro : []; md = mt ? mt.md : 1; ph = G2.last ? G2.last.ph : 'lobby'; nm = mt ? mt.nm : []; rd = mt ? mt.rd : []; sp = mt ? mt.sp : []; ch = (mt && mt.ch) || []; }
+  const mine = host ? roster.indexOf('H') : ro.indexOf(Net.myId);
+  const lobby = ph === 'lobby', now = performance.now();
+  const bubs = ro.map((_, i) => bub[i] && bub[i].u > now ? bub[i].t : '');
+  const key = JSON.stringify([mode, ro, md, ph, nm, rd, sp, ch, mine, bubs, Net.code, !!G2.last, G2.ready, viewLeft]);
+  if (key === roomKey && !force) return;   // nothing changed: do not rebuild the page (fast, and buttons keep working)
+  roomKey = key;
+  $('roomTitle').textContent = host ? 'Your room' : 'Joined room';
+  $('hostMode').style.display = host ? '' : 'none';
+  $('bShuffle').style.display = host && lobby ? '' : 'none';
+  for (const b of document.querySelectorAll('[data-rm]')) b.disabled = !lobby;
+  const link = inviteLink(Net.code);
+  $('bCopyLink').style.display = link && host ? '' : 'none';
+  $('bCopyCode').style.display = host ? '' : 'none';
+  $('roomHow').textContent = !host ? '' : Net.kind === 'room'
+    ? 'Friends open this game (share it with the Share button), press Join and enter the code. Up to 4 players.'
+    : 'Send the code or invite link to your friends. Up to 4 players.';
+  // slots: my team in the left column when "Always play on the left" is on
+  const swap = viewLeft && mine >= 0 && team(mine) === 1;
+  const order = []; for (let r = 0; r < ro.length / 2; r++) { const a = r * 2, b = a + 1; order.push(swap ? b : a, swap ? a : b); }
+  const box = $('slots'); box.textContent = '';
+  for (const i of order) {
+    const r = ro[i], bot = !r, me = i === mine, t = team(i);
+    const side = mine < 0 ? (t === 0 ? 'Left' : 'Right') : t === team(mine) ? 'Your team' : 'Opponent';
+    const pos = md === 2 ? (i < 2 ? ' · Back' : ' · Front') : '';
+    const el = document.createElement('div');
+    el.className = 'slot t' + (swap ? 1 - t : t) + (me ? ' me' : '') + (bot && lobby ? ' open' : '');
+    const d1 = document.createElement('div'); d1.className = 'spos'; d1.textContent = side + pos; el.appendChild(d1);
+    const d2 = document.createElement('div'); d2.className = 'snm'; d2.textContent = bot ? 'Bot' : (nm[i] || 'Player') + (me ? ' (you)' : ''); el.appendChild(d2);
+    const d3 = document.createElement('div'); d3.className = 'ssub';
+    const cn = CHARS[cleanCh(ch[i])].short + ' · ';
+    if (bot) d3.textContent = lobby ? 'Empty · click to sit here' : cn + 'Bot';
+    else if (r === 'H') d3.textContent = cn + 'Host';
+    else { d3.textContent = cn; const sp2 = document.createElement('span'); sp2.className = rd[i] ? 'ok' : 'no'; sp2.textContent = rd[i] ? 'Ready ✓' : 'Not ready'; d3.appendChild(sp2); }
+    el.appendChild(d3);
+    if (bubs[i]) { const bb = document.createElement('span'); bb.className = 'sbub'; bb.textContent = bubs[i]; el.appendChild(bb); }
+    if (host && r && r !== 'H') {
+      const k = document.createElement('button'); k.className = 'kick'; k.textContent = '✕'; k.title = 'Remove from room'; k.setAttribute('aria-label', 'Remove ' + (nm[i] || 'player'));
+      k.onclick = e => { e.stopPropagation(); kick(r); }; el.appendChild(k);
+    }
+    if (bot && lobby) el.onclick = () => { if (host) hostMove(i); else guestWant(i); };
+    box.appendChild(el);
+  }
+  $('slotHelp').style.display = lobby ? '' : 'none';
+  $('specs').textContent = sp && sp.length ? 'Watching: ' + sp.join(', ') : '';
+  // status + buttons
+  const spect = !host && G2.last && mt && mine < 0;
+  const iAmReady = mt && G2.ready === mt.re;
+  const hum = ro.filter(x => x), nr = rd.filter((v, i) => ro[i] && v).length;
+  $('roomSt').textContent = host
+    ? (lobby ? (joinOrder.length ? (allReady() ? 'Everyone is ready. Press Start!' : 'Waiting for Ready: ' + nr + '/' + hum.length + ' ready.') + (sp.length ? ' The room is full, extra people watch.' : '') : 'Waiting for friends… Empty slots are played by bots.') : 'Match in progress.')
+    : (!G2.last || !mt ? 'Connecting…' : spect ? (lobby ? 'You are watching. Click an empty slot to play.' : 'You are watching.') : lobby ? (iAmReady ? 'You are ready. Waiting for the host to start…' : 'Press Ready when you are set.') : 'Match in progress.');
+  $('bReady').style.display = !host && lobby && mt && mine >= 0 ? '' : 'none';
+  $('bReady').textContent = iAmReady ? 'Not ready' : 'Ready';
+  $('bReady').classList.toggle('main', !iAmReady);
+  $('bStart').style.display = host ? '' : (!lobby ? '' : 'none');
+  $('bStart').textContent = host ? (lobby ? 'Start' : 'Back to match') : 'Back to match';
+  $('bStart').classList.toggle('wait', host && lobby && !allReady());
+}
+// guest: "Back to match" button
+$('bStart').addEventListener('click', () => { if (mode === 'guest' && G2.last && G2.last.ph !== 'lobby') show(null); });
+function syncOverlays() {
+  if (!S) return;
+  if (mode === 'guest') {
+    if (S.ph === 'lobby') { if (!$('room').classList.contains('show')) show('room'); renderRoom(); return; }
+    if (S.ph === 'over') { showOver(); return; }
+    if ($('over').classList.contains('show')) show(null);
+    return;
+  }
+  if (S.ph === 'over') showOver();
+}
+function showOver() {
+  if ($('over').classList.contains('show')) return;
+  const myTeam = mySlot >= 0 ? team(mySlot) : -1;
+  $('overTitle').textContent = myTeam < 0 ? (S.w === 0 ? 'Left side wins' : 'Right side wins') : S.w === myTeam ? 'You win!' : 'You lose';
+  const se = S.se || [0, 0], mt = myTeam < 0 ? 0 : myTeam;
+  $('overSub').textContent = 'Final score ' + S.sc[mt] + ' – ' + S.sc[1 - mt] + (se[0] + se[1] > 1 ? ' · Series ' + se[mt] + ' – ' + se[1 - mt] : '') + (myTeam >= 0 ? ' (your team first)' : '');
+  // stats table: smashes, winners, errors, sweet-spot hits; MVP = best mix of them
+  const st = S.stats || [], sc = i => { const a = st[i]; return a ? a.wn * 3 + (a.sm + a.sw) * 0.5 - a.er * 2 + (team(i) === S.w ? 2 : 0) : -99; };
+  let mvp = -1; S.players.forEach((p, i) => { if (st[i] && (mvp < 0 || sc(i) > sc(mvp))) mvp = i; });
+  const box = $('overStats'); box.textContent = '';
+  if (st.length) {
+    const tb = document.createElement('table'); tb.className = 'stats';
+    tb.innerHTML = '<tr><th>Player</th><th>Smashes</th><th>Winners</th><th>Errors</th><th>Sweet</th></tr>';
+    const rows = S.players.map((p, i) => i).sort((a, b) => (team(a) === mt ? 0 : 1) - (team(b) === mt ? 0 : 1) || a - b);
+    for (const i of rows) {
+      const a = st[i], tr = document.createElement('tr'); tr.className = 't' + team(i);
+      const cells = [nameOf(i) + (i === mySlot ? ' (you)' : '') + (i === mvp ? '  ★ MVP' : ''), a.sm, a.wn, a.er, a.sw];
+      cells.forEach((v, k) => { const td = document.createElement('td'); td.textContent = v; if (k === 0 && i === mvp) td.className = 'mvp'; tr.appendChild(td); });
+      tb.appendChild(tr);
+    }
+    box.appendChild(tb);
+    const lr = document.createElement('div'); lr.className = 'help'; lr.style.marginTop = '2px';
+    lr.textContent = 'Longest rally: ' + (S.lr || 0) + ' hits'; box.appendChild(lr);
+  }
+  $('bAgain').style.display = mySlot >= 0 || mode !== 'guest' ? '' : 'none';
+  $('bToRoom').style.display = mode === 'host' ? '' : 'none';
+  updOver(true);
+  show('over');
+}
+function updOver(force) {   // rematch votes on the end screen
+  if (!S || S.ph !== 'over') return;
+  let txt = '', voted = false;
+  if (mode === 'host') { const [v, n] = rematchVotes(); voted = hostRm === S.mid; txt = n > 1 ? 'Rematch: ' + v + '/' + n + ' players ready' : ''; }
+  else if (mode === 'guest') { const rv = G2.rv || [0, 0]; voted = G2.rm === S.mid; txt = 'Rematch: ' + rv[0] + '/' + rv[1] + ' players ready'; }
+  const b = $('bAgain'), lbl = voted ? 'Waiting…' : 'Rematch';
+  if (b.textContent !== lbl || force) { b.textContent = lbl; b.disabled = voted; }
+  if ($('overVotes').textContent !== txt) $('overVotes').textContent = txt;
+}
+// when the match starts while a guest is in the lobby, go to the court
+{ let prevPh = 'lobby';
+  setInterval(() => { if (mode === 'guest' && G2.last) { const ph = G2.last.ph; if (prevPh === 'lobby' && ph !== 'lobby') { show(null); } if (prevPh === 'over' && ph !== 'over') show(null); prevPh = ph; } }, 100); }
+
+// opening an invite link #r-ABCD fills in the code
+{ const m = /^#r-([A-Za-z]{4})$/.exec(location.hash || ''); if (m) { $('inCode').value = m[1].toUpperCase(); $('menuSt').textContent = 'You were invited to room ' + m[1].toUpperCase() + '. Press Join.'; } }
+
+// attract mode behind the menu: two bots rally
+mode = 'none';
+S = newState(1, ['bot', 'bot']); newMatch();
+resize();
+requestAnimationFrame(loop);
+window.__clh = { get S() { return S; }, get slot() { return mySlot; }, get mode() { return mode; } }; // test hook
+}
+</script>
+</body>
+</html>
