@@ -260,12 +260,17 @@ const JS_SWEET_K = 0.95;   // v4.8: the jump smash sweet spot is 5% smaller than
 const SMALL_FX = 'A';      // v4.8 sweet-spot effect for other shots: A double clear ring, B + light rays, C + flash at the hit point (v5.0: Khoi picked A)
 const SMALL_FX_ALPHA = 0.65; // v5.0: small sweet effect a bit more faded (1 = v4.8 strength)
 const OTHER_SWEET_K = 0.94; // v5.0: sweet spot of all shots except the jump smash is 6% smaller
+// v5.1 (Khoi chose B): sweet zone size per shot (1 = ACC.sweet). Attacking shots are harder to hit sweet, defensive ones easier.
+const SWEET_K = { js: JS_SWEET_K, s: 0.90, c: OTHER_SWEET_K, d: 1.0, low: 1.05 };
+// v5.1 (Khoi chose D): how often bots hit the sweet spot (Easy / Medium / Hard), for a clear; other shots scale with SWEET_K.
+const BOT_SWEET = [0.18, 0.27, 0.36];
+const SWEET_ALL = 0.9;      // v5.1 (Khoi): every sweet zone 10% smaller on top of SWEET_K (bots follow too)
 const JS_SWEET_FAST = 1.1;   // v2.8: a jump smash in the sweet spot flies 10% faster
 const SHOT_PHYS = { s: { k: 1.33 } };   // v3.0: ground drop back to normal physics (as in v2.6)
 const JDROP_FAST = 1.1;   // v3.0: a jump drop flies 10% faster than a ground drop
 // v3.0: online, a jump smash flies longer by half the ping (max LAG_MAX s), because lag compensation pushes the shuttle ahead by about that much.
 const LAG_MAX = 0.15;
-const VERSION = '5.0';                       // shown small in the top-left corner of the game screen
+const VERSION = '5.1';                       // shown small in the top-left corner of the game screen
 const WIN = 11, CAP = 15;
 // Court lines, measured from the net. Half court = 462px = 6.7m, so 1m is about 69px.
 const HALF = NETX - COURT_L;                   // back boundary line (singles and doubles)
@@ -545,7 +550,7 @@ function hitFx(bx, by, power, sweet) {   // ring burst only on a sweet-spot hit;
       jsTrail = 0.7;
       if (mode !== 'none') hitStop = Math.max(hitStop, HITSTOP.smash);
     } else if (sweet) rings.push({ x: bx, y: by, l: 0.4, L: 0.4, big: false, small: SMALL_FX, a0: Math.random() * 6.28 });   // other sweet hits: small clear effect (v4.8)
-    else rings.push({ x: bx, y: by, l: 0.18, L: 0.18, big: false, c: '#ffffff' });
+    // v5.1: no ring at all when the sweet spot is missed (Khoi)
   }
   hitSound(power, sweet);
 }
@@ -617,9 +622,14 @@ function isSweet(p, kind, air, ad, q) {   // undo spread() to get back the timin
   const m2 = ((q + 0.5) / (k * (ad > 0 ? ACC.deep : 1) * tired) - ACC.base) / ACC.timing;
   return m2 <= ACC.sweetFx * ACC.sweetFx;
 }
+function sweetK(p, kind, air, b) {   // v5.1: sweet zone size for this shot (see SWEET_K)
+  if (air && kind === 's') return SWEET_K.js * SWEET_ALL;
+  if (!air && b.y > p.y - 95) return SWEET_K.low * SWEET_ALL;   // low shots (lifts, net shots)
+  return (SWEET_K[kind] || OTHER_SWEET_K) * SWEET_ALL;
+}
 function timingMiss(p, b) {   // 0 = shuttle in the middle of the sweet spot, 1 = far from it (see SWEET_OFF)
   const c = sweetC(p, b);
-  const dist = Math.hypot(b.x - c.x, b.y - c.y) / (p.air && p.shot === 's' ? JS_SWEET_K : OTHER_SWEET_K);   // jump smash 5% smaller zone, other shots 6% smaller (v5.0)
+  const dist = Math.hypot(b.x - c.x, b.y - c.y) / sweetK(p, p.shot, p.air, b);   // zone size per shot (v5.1)
   return Math.max(0, Math.min(1, (dist - ACC.sweet) / (REACH - ACC.sweet)));
 }
 function tryHit(p) {
@@ -748,7 +758,7 @@ function bot(p, dt) {
       if (h.kind === 'd') ad = z === 2 ? -1 : 0; else if (h.kind === 'c') ad = z === 0 ? 1 : ad;
     }
     const bm = rnd(0, bv('miss', d));
-    doHit(p.slot, h.kind, h.x, h.y, h.r1, h.r2, h.a, ad, spread(p, h.kind, ad, bm, h.a) + Math.round(rnd(0, bv('xerr', d))), bm <= ACC.sweetFx * 0.6 * (h.kind === 's' && h.a ? JS_SWEET_K : OTHER_SWEET_K));
+    doHit(p.slot, h.kind, h.x, h.y, h.r1, h.r2, h.a, ad, spread(p, h.kind, ad, bm, h.a) + Math.round(rnd(0, bv('xerr', d))), bm <= bv('miss', d) * Math.min(1, BOT_SWEET[d] * sweetK(p, h.kind, h.a, h) / OTHER_SWEET_K));   // v5.1: bot sweet chance BOT_SWEET
   }
 }
 
