@@ -250,13 +250,17 @@ const G = 1150, DRAG = 1.1;                    // shuttle (gravity, air drag)
 const STA = { run: 9, jump: 7, jsmash: 10, smash: 3, swing: 1.5, regen: 15, rest: 30, low: 50, minSpd: 0.6 };
 const SHUTTLE_SIZE = 0.75;                     // drawing scale of the shuttle (1 = original size)
 const SWING = 0.26, COOLDOWN = 0.36, REACH = 70;
-const SMASH_T = 0.39, CLEAR_T = 1.3, DROP_T = 0.65;  // flight times (v2.2 smash 0.36 -> 0.39; v2.7 drop 0.8 -> 0.65)
+const SMASH_T = 0.39, CLEAR_T = 1.3, DROP_T = 0.8;   // flight times (v2.2 smash 0.36 -> 0.39; v3.0 drop back to 0.8 like v2.6)
 // Flight physics per shot (v2.7). k = air drag: more drag = the shuttle leaves the racket faster and slows down more, like a real shuttle.
 // g = gravity for this shot: more gravity = the shuttle drops faster once it is over the net.
 // Smash: about 5% faster off the racket, then slows down more (about 6% slower at the end), same flight time.
 // Drop: about 20% faster to the floor and a bit steeper.
-const SHOT_PHYS = { s: { k: 1.33 }, d: { k: 1.4, g: 1800 } };
-const VERSION = '2.7';                       // shown small in the top-left corner of the game screen
+const JS_SWEET_FAST = 1.1;   // v2.8: a jump smash in the sweet spot flies 10% faster
+const SHOT_PHYS = { s: { k: 1.33 } };   // v3.0: ground drop back to normal physics (as in v2.6)
+const JDROP_FAST = 1.1;   // v3.0: a jump drop flies 10% faster than a ground drop
+// v3.0: online, a jump smash flies longer by half the ping (max LAG_MAX s), because lag compensation pushes the shuttle ahead by about that much.
+const LAG_MAX = 0.15;
+const VERSION = '3.1';                       // shown small in the top-left corner of the game screen
 const WIN = 11, CAP = 15;
 // Court lines, measured from the net. Half court = 462px = 6.7m, so 1m is about 69px.
 const HALF = NETX - COURT_L;                   // back boundary line (singles and doubles)
@@ -267,7 +271,7 @@ const AIM = {
   c:   [[300, 360], [355, 420], [405, 448]],   // clear
   s:   [[150, 230], [225, 320], [315, 405]],   // smash (shuttle above the net)
   dv:  [[190, 260], [250, 340], [330, 405]],   // flat drive (smash button below the net)
-  d:   [[30, 75],   [55, 110],  [100, 165]],   // drop (v2.7: lands a bit closer to the net)
+  d:   [[35, 85],   [65, 125],  [115, 185]],   // drop (v3.0: back to v2.6)
   ss:  [[142, 160], [150, 175], [165, 195]],   // short serve
   sh1: [[370, 420], [395, 435], [425, 455]],   // long serve, singles
   sh2: [[330, 370], [355, 390], [378, 404]],   // long serve, doubles
@@ -276,8 +280,9 @@ const AIM = {
 // spread = (base + timing * miss^2) * shot factor * (deep ? deep : 1) * (tired ? up to 1 + tired : 1)
 // miss = 0 when the shuttle is in the racket's sweet spot, 1 at the edge of reach.
 // v2.7: sweet spot 5% bigger (sweet 18 -> 18.9 px with no timing error, sweetFx 0.25 -> 0.2625).
+// v2.8: sweet spot 10% bigger again (sweet 18.9 -> 20.8 px, sweetFx 0.2625 -> 0.289).
 // sweetFx: a rally hit with miss below this counts as a SWEET SPOT hit (ring burst + crisper sound). Bots use 60% of it.
-const ACC = { sweetFx: 0.2625, base: 12, timing: 80, sweet: 18.9, deep: 1.6, tired: 1.5, c: 1, s: 1.3, js: 1.5, d: 0.8, serve: 0.9 };
+const ACC = { sweetFx: 0.289, base: 12, timing: 80, sweet: 20.8, deep: 1.6, tired: 1.5, c: 1, s: 1.3, js: 1.5, d: 0.8, serve: 0.9 };
 // Net: the shuttle is a small ball (radius R). Touching the top band of the net (the white cord) is a "net cord":
 // the shuttle slows down and either rolls over (rally goes on) or falls back on the hitter's side.
 // over = chance to roll over: base + top * (how close to the very top) + slow * (how slow the shuttle is).
@@ -443,7 +448,15 @@ function stepB(b, dt) {
 // Find the velocity so the shuttle lands at tx after T seconds and still clears the net.
 // ad = aim depth (-1 short, 0 normal, +1 deep), q = error spread in px (see ACC).
 // The landing spot is NOT forced inside the court: a big error can land out or hit the net.
-function aim(kind, t, bx, by, r1, r2, air, ad, q) {
+// fast: speed factor (sweet-spot jump smash JS_SWEET_FAST, jump drop JDROP_FAST). lx: extra seconds for an online jump smash (lag).
+// T0: optional start time (only for the fast search below).
+function aim(kind, t, bx, by, r1, r2, air, ad, q, fast, T0, lx) {
+  if (!T0 && (fast > 1 || lx > 0)) {   // find the normal arc first, then the same shot 'fast' times faster and/or lx s longer (small search steps)
+    const n = aim(kind, t, bx, by, r1, r2, air, ad, q);
+    if (!n.ok || !n.T) return n;
+    const f = aim(kind, t, bx, by, r1, r2, air, ad, q, 0, n.T / (fast > 1 ? fast : 1) + (lx || 0));
+    return f.ok ? f : n;
+  }
   const d = dirOf(t), q0 = q || 0;
   let key = kind, T;
   if (kind === 's') key = by < NET_TOP - 25 ? 's' : 'dv';
@@ -452,6 +465,7 @@ function aim(kind, t, bx, by, r1, r2, air, ad, q) {
   else if (key === 'd' || key === 'ss') T = DROP_T;
   else if (key === 's') T = SMASH_T * (air ? 0.85 : 1);
   else T = 0.68;
+  if (T0) T = T0;
   const [lo, hi] = AIM[key][Math.max(-1, Math.min(1, ad | 0)) + 1];
   const dist = lo + r1 * (hi - lo) + (r2 - 0.5) * 2 * (q || 0);
   const tx = NETX + d * dist;
@@ -460,8 +474,8 @@ function aim(kind, t, bx, by, r1, r2, air, ad, q) {
   const gap = 12 - (key === 'd' || key === 'ss' || key === 'dv' ? q0 * NETP.hErr * hu * hu : 0);
   const ph = SHOT_PHYS[key] || {}, k = ph.k || DRAG, g = ph.g || G;
   let last = null;
-  const dT = key === 'd' ? 0.03 : 0.08;   // drops search in small steps for the fastest arc that still clears the net
-  for (let i = 0; i < (key === 'd' ? 36 : 14); i++, T += dT) {
+  const dT = T0 ? 0.01 : 0.08;
+  for (let i = 0; i < (T0 ? 40 : 14); i++, T += dT) {
     const q = 1 - Math.exp(-k * T), vt = g / k;
     const vx = (tx - bx) * k / q;
     const vy = ((FLOOR - by) - vt * T) * k / q + vt;
@@ -471,7 +485,7 @@ function aim(kind, t, bx, by, r1, r2, air, ad, q) {
       if ((px - NETX) * (s.x - NETX) <= 0 && px !== s.x) { ok = s.y < NET_TOP - gap; break; }
       if (s.y > FLOOR) break;
     }
-    if (ok) return { vx, vy, k, g };
+    if (ok) return { vx, vy, k, g, T, ok };
     last = { vx, vy, k, g };
   }
   return last;   // no arc clears the net (aimed too short): the shuttle goes into the net
@@ -481,17 +495,27 @@ function stepB2(b, dt) { // no net check, only for prediction
   b.x += b.vx * (1 - e) / k; b.vx *= e;
   b.y += (b.vy - vt) * (1 - e) / k + vt * dt; b.vy = (b.vy - vt) * e + vt;
 }
-function doHit(slot, kind, bx, by, r1, r2, air, ad, q, sw) {   // sw: sweet spot (bots pass it; otherwise worked out from q)
-  const t = team(slot), v = aim(kind, t, bx, by, r1, r2, air, ad, q);
+// Online lag extra for jump smashes: half the ping. Guest: its own ping. Host: the biggest guest ping (the receiver may be any guest).
+function lagExtra() {
+  if (mode === 'guest') return G2.last && G2.last.pg ? (G2.last.pg[mySlot] || 0) / 2000 : 0;
+  if (mode === 'host') { let m = 0; for (const gi of gInfo.values()) m = Math.max(m, gi.ping || 0); return m / 2000; }
+  return 0;
+}
+function doHit(slot, kind, bx, by, r1, r2, air, ad, q, sw, lx) {   // sw: sweet spot (bots pass it; otherwise worked out from q); lx: online lag extra (s)
+  const t = team(slot), pl = S.players[slot];
+  // Sweet spot: from q (the shot's error spread), so host and guest agree on a guest's own hit; the host sends the result for all other hits.
+  const sweet = sw === undefined ? isSweet(pl, kind, air, ad, q) : !!sw;
+  if (lx === undefined) lx = lagExtra();
+  lx = Math.max(0, Math.min(LAG_MAX, +lx || 0));
+  const fast = kind === 's' && air && sweet ? JS_SWEET_FAST : kind === 'd' && air ? JDROP_FAST : 0;
+  const v = aim(kind, t, bx, by, r1, r2, air, ad, q, fast, 0, kind === 's' && air ? lx : 0);
   S.srv = kind === 'sh' || kind === 'ss';   // true until someone returns the serve
   Object.assign(S.b, { x: bx, y: by, vx: v.vx, vy: v.vy, k: v.k, g: v.g, held: 0, ns: frac(r1 * 9301.7 + r2 * 49297.3), ev: null });
   delete S.b.tx; delete S.b.ty;   // forget the guest's old smoothing target (it was making guest serves fly off)
   S.lh = t; S.lhs = slot; S.hs++; S.ph = 'rally'; S.msg = ''; S.rc++;
   longPop(S.rc);
   for (const p of S.players) p.ai.jumped = false;
-  const pl = S.players[slot]; if (pl) pl.hitDone = true;
-  // Sweet spot: from q (the shot's error spread), so host and guest agree on a guest's own hit; the host sends the result for all other hits.
-  const sweet = sw === undefined ? isSweet(pl, kind, air, ad, q) : !!sw;
+  if (pl) pl.hitDone = true;
   const power = kind === 's' ? (air ? 1 : 0.8) : kind === 'd' || kind === 'sh' ? 0.25 : 0.55;
   S.hx = [++hxN, slot, Math.round(bx), Math.round(by), power, sweet ? 1 : 0];
   const st = S.stats[slot];
@@ -507,12 +531,12 @@ function longPop(rc) {   // "LONG RALLY!" at 12 hits, 22, 32, ...
 }
 function hitFx(bx, by, power, sweet) {   // ring burst only on a sweet-spot hit; a small flash otherwise
   if (typeof rings !== 'undefined') {
-    if (sweet) {   // v2.7: brighter sweet spot: glowing double ring (cream core + logo orange), star sparks, short hit-stop
-      rings.push({ x: bx, y: by, l: 0.6, L: 0.6, big: true, c: '#ffd27a' });
-      burst(bx, by, '#fff3b0', power > 0.7 ? 18 : 10);
-      stars(bx, by, power > 0.7 ? 9 : 6);
-      if (mode !== 'none') hitStop = Math.max(hitStop, power > 0.7 ? HITSTOP.smash : HITSTOP.base);
-    }
+    if (sweet && power >= 1) {   // v2.8: sweet-spot JUMP SMASH only: big clear glassy ripple rings, small stars, bright trail, hit-stop
+      rings.push({ x: bx, y: by, l: 0.5, L: 0.5, big: true });
+      stars(bx, by, 6);
+      jsTrail = 0.7;
+      if (mode !== 'none') hitStop = Math.max(hitStop, HITSTOP.smash);
+    } else if (sweet) rings.push({ x: bx, y: by, l: 0.3, L: 0.3, big: false, small: true });   // other sweet hits: one small clear ring
     else rings.push({ x: bx, y: by, l: 0.18, L: 0.18, big: false, c: '#ffffff' });
   }
   hitSound(power, sweet);
@@ -577,8 +601,12 @@ function isSweet(p, kind, air, ad, q) {   // undo spread() to get back the timin
   const m2 = ((q + 0.5) / (k * (ad > 0 ? ACC.deep : 1) * tired) - ACC.base) / ACC.timing;
   return m2 <= ACC.sweetFx * ACC.sweetFx;
 }
+// v3.0: the jump smash sweet spot is high and in front (hit the shuttle at the highest point, arm up, in front of the body).
+const JS_SWEET_OFF = { x: 14, y: -26 };
 function timingMiss(p, b) {   // 0 = perfect contact, 1 = edge of reach
-  const c = contact(p), dist = Math.hypot(b.x - c.x, b.y - c.y);
+  const c = contact(p);
+  if (p.air && p.shot === 's') { c.x += p.f * JS_SWEET_OFF.x; c.y += JS_SWEET_OFF.y; }
+  const dist = Math.hypot(b.x - c.x, b.y - c.y);
   return Math.max(0, Math.min(1, (dist - ACC.sweet) / (REACH - ACC.sweet)));
 }
 function tryHit(p) {
@@ -602,16 +630,71 @@ function predict(t) {   // where the shuttle comes down to racket height on team
   }
   return s.x;
 }
+// v3.1 SMART bot (singles, Hard only). A: reads your swing and runs early to where it guesses the shuttle will go
+// (right SMART.read of the time). B: remembers your last SMART.mem shots from each court zone (front/middle/back) and waits
+// where you usually hit from there; a wrong guess follows your habit. C: hits to the open court (drop when you are back,
+// deep clear when you are at the net). SMART.slow of the time it reacts late (SMART.slowT seconds).
+const SMART = { read: 0.7, slow: 0.25, slowT: [0.14, 0.22], mem: 6, lean: 0.35 };
+const isSmart = () => S.md === 1 && diff === 2;
+const zoneOf = x => { const d = Math.abs(x - NETX); return d < 170 ? 0 : d < 320 ? 1 : 2; };   // 0 front, 1 middle, 2 back
+function shotSpot(kind, airTall, team) {   // rough landing spot (x) of a shot hit by 'team', middle of the AIM range
+  const key = kind === 's' ? (airTall ? 's' : 'dv') : kind === 'd' ? 'd' : 'c';
+  const [lo, hi] = AIM[key][1];
+  return NETX + dirOf(team) * (lo + hi) / 2;
+}
+function habit(ai, zone) {   // the shot you hit most from this zone (null if no memory yet)
+  const m = (ai.mem || [])[zone]; if (!m || !m.length) return null;
+  const n = {}; for (const k of m) n[k] = (n[k] || 0) + 1;
+  return Object.keys(n).sort((a, b) => n[b] - n[a])[0];
+}
+function smartBot(p, dt) {   // runs before the normal bot logic; may change ai.tx and ai.t
+  const ai = p.ai, o = S.players.find(q => q.team !== p.team); if (!o) return;
+  ai.mem = ai.mem || [[], [], []];
+  if (S.hs !== ai.seenHs) {   // a new hit happened
+    ai.seenHs = S.hs;
+    if (S.lhs === o.slot) {   // the opponent hit: remember it (B), react normally or late
+      const z = zoneOf(o.x), m = ai.mem[z]; m.push(o.shot || 'c'); while (m.length > SMART.mem) m.shift();
+      ai.t = Math.random() < SMART.slow ? rnd(SMART.slowT[0], SMART.slowT[1]) : rnd(0, bv('react', 2));
+      ai.hold = true;   // keep running to the guessed spot until the reaction time is over
+    } else ai.hold = false;
+    ai.guess = null;
+  }
+  if (S.lh === p.team) {   // waiting for the opponent's shot
+    // A: read the swing once, as soon as the opponent starts it
+    if (o.sw > 0 && !o.hitDone && ai.guess == null && ownSide(o, S.b.x)) {
+      let k = o.shot || 'c';
+      if (Math.random() >= SMART.read) {   // wrong guess: follow the habit if it is different, else any other shot
+        const h = habit(ai, zoneOf(o.x));
+        const others = ['c', 's', 'd'].filter(q => q !== k);
+        k = h && h !== k ? h : others[Math.floor(Math.random() * others.length)];
+      }
+      ai.guess = shotSpot(k, o.air || S.b.y < NET_TOP - 25, o.team);
+    }
+    // B: before the swing, lean toward where the opponent usually hits from this zone
+    const h = habit(ai, zoneOf(o.x));
+    const home = startPos(p.slot, 1), lean = h ? home + (shotSpot(h, o.air, o.team) - home) * SMART.lean : home;
+    ai.smartTx = ai.guess != null ? ai.guess - p.f * 16 : lean;
+  } else if (ai.hold && ai.t > 0 && ai.guess != null) ai.smartTx = ai.guess - p.f * 16;   // still reacting: keep the guess
+  else ai.smartTx = null;
+}
+function smartShot(p, o) {   // C: pick the shot by where the opponent stands
+  const z = zoneOf(o.x), high = S.b.y < NET_TOP - 25, r = Math.random();
+  if (z === 2) return high && r < 0.45 ? 'k' : r < 0.8 ? 'd' : 'j';   // you are at the back: drop (or smash)
+  if (z === 0) return high && r < 0.35 ? 'k' : 'j';                   // you are at the net: clear deep behind you
+  return high && r < 0.6 ? 'k' : r < 0.5 ? 'd' : 'j';
+}
 function bot(p, dt) {
   const ai = p.ai, d = diff;
   p.in.l = p.in.r = 0;
+  const smart = isSmart() && S.ph === 'rally';
+  if (smart) smartBot(p, dt);
   if (S.ph === 'serve') {
     if (S.sv === p.slot) { ai.serveT += dt; if (ai.serveT > 0.9) { const k = Math.random() < 0.35 ? 'ss' : 'sh'; doHit(p.slot, k, S.b.x, S.b.y, Math.random(), Math.random(), 0, 0, spread(p, k, 0, 0, 0) + bv('xerr', d) * 0.4); } }
     ai.tx = servePos(p.slot);
   } else if (S.ph === 'rally') {
     ai.t -= dt;
     if (ai.t <= 0) {
-      ai.t = bv('react', d);
+      ai.t = bv('react', d); ai.hold = false;
       ai.tx = startPos(p.slot, S.md);
       if (S.lh !== p.team) {
         if (ai.hs !== S.hs) { ai.hs = S.hs; ai.whiff = Math.random() < bv('whiff', d); }   // decide once per incoming shot
@@ -626,6 +709,7 @@ function bot(p, dt) {
         if (mine) ai.tx = px - p.f * 16 + rnd(-1, 1) * bv('err', d) * 0.3;
       }
     }
+    if (smart && ai.smartTx != null) ai.tx = ai.smartTx;   // smart bot: early guess / habit position
     // jump smash
     const c = contact(p);
     if (!ai.jumped && !p.air && S.lh !== p.team && S.b.vy > 0 && S.b.y < FLOOR - 160 && S.b.y > FLOOR - 270 &&
@@ -635,7 +719,8 @@ function bot(p, dt) {
     // swing
     if (p.cd <= 0 && S.lh !== p.team && inReach(p, S.b) && ownSide(p, S.b.x) && Math.hypot(S.b.x - c.x, S.b.y - c.y) < REACH - 8) {
       const r = Math.random();
-      press(p, S.b.y < NET_TOP - 25 && r < bv('smash', d) ? 'k' : r < 0.65 ? 'j' : 'd');
+      const o = smart && S.players.find(q => q.team !== p.team);
+      press(p, o ? smartShot(p, o) : S.b.y < NET_TOP - 25 && r < bv('smash', d) ? 'k' : r < 0.65 ? 'j' : 'd');
     }
   }
   const dx = ai.tx - p.x;
@@ -643,7 +728,11 @@ function bot(p, dt) {
   movePlayer(p, dt, bv('spd', d));
   const h = ai.whiff && ai.hs === S.hs ? null : tryHit(p);   // a whiff: the bot swings but the racket misses the shuttle
   if (h) {   // bots pick their own aim depth; weaker bots miss the sweet spot more
-    const r = Math.random(), ad = r < bv('deep', d) ? 1 : r < bv('deep', d) + 0.2 ? -1 : 0;
+    const r = Math.random(); let ad = r < bv('deep', d) ? 1 : r < bv('deep', d) + 0.2 ? -1 : 0;
+    if (isSmart()) {   // C: aim away from the opponent (short drops when you are back, deep clears when you are at the net)
+      const o = S.players.find(q => q.team !== p.team), z = o ? zoneOf(o.x) : 1;
+      if (h.kind === 'd') ad = z === 2 ? -1 : 0; else if (h.kind === 'c') ad = z === 0 ? 1 : ad;
+    }
     const bm = rnd(0, bv('miss', d));
     doHit(p.slot, h.kind, h.x, h.y, h.r1, h.r2, h.a, ad, spread(p, h.kind, ad, bm, h.a) + Math.round(rnd(0, bv('xerr', d))), bm <= ACC.sweetFx * 0.6);
   }
@@ -949,7 +1038,7 @@ function hostSetup() {
         // Lag compensation: the guest saw the shuttle at (h.x,h.y) when hitting. The host rewinds the shuttle there and hits it,
         // then moves it forward by half the ping to catch up with real time.
         const ox = S.b.x, oy = S.b.y;
-        doHit(slot, h.k, h.x, h.y, h.r1, h.r2, h.a, h.d | 0, Math.min(200, +h.q || 0));
+        doHit(slot, h.k, h.x, h.y, h.r1, h.r2, h.a, h.d | 0, Math.min(200, +h.q || 0), undefined, +h.lx || 0);
         const ahead = Math.min(0.25, gi.ping / 2000);
         for (let t = 0; t < ahead; t += 1 / 120) stepB(S.b, 1 / 120);
         smoothJump(ox, oy);
@@ -1129,11 +1218,16 @@ function guestUpdate(dt, me) {
   if (S.ph === 'lobby') return;
   if (me) {
     movePlayer(me, dt);
-    const h = tryHit(me);
+    // One touch per side, in turns (v3.0): after my own hit, my team may not touch the shuttle again until the host shows a newer hit
+    // (the other team's) or a new point. Even if the host did not accept my hit (lag), I do not get a second touch.
+    const locked = G2.lock && G2.lock.pt === G2.pt && G2.lock.mid === S.mid && S.hs <= G2.lock.hs;
+    const h = locked ? null : tryHit(me);
     if (h) {  // hit locally right away, then tell the host
-      G2.hc++; G2.h = { k: h.kind, x: Math.round(h.x), y: Math.round(h.y), r1: h.r1, r2: h.r2, a: h.a, d: h.ad, q: h.q };
+      const lx = +lagExtra().toFixed(3);
+      G2.hc++; G2.h = { k: h.kind, x: Math.round(h.x), y: Math.round(h.y), r1: h.r1, r2: h.r2, a: h.a, d: h.ad, q: h.q, lx };
       G2.expectHs = S.hs + 1; G2.expectAt = performance.now();
-      doHit(mySlot, h.kind, G2.h.x, G2.h.y, h.r1, h.r2, h.a, h.ad, h.q);
+      G2.lock = { pt: G2.pt, mid: S.mid, hs: S.hs + 1 };
+      doHit(mySlot, h.kind, G2.h.x, G2.h.y, h.r1, h.r2, h.a, h.ad, h.q, undefined, lx);
     }
   }
   for (const p of S.players) if (p.slot !== mySlot) { const q = bufSample(p.buf); if (q) { p.x = q.x; p.y = q.y; } }   // other players: smooth
@@ -1318,13 +1412,12 @@ const SPR = { ready: false, img: {}, tint: [],
 const CHSPR = [
   { dir: 'sprites/', fr: SPR.fr, src: 'b', hues: [null, 0, 172, 28], base: 215, map: {} },
   { dir: 'sprites/qin/recolor/', src: 'r', hues: [null, 215, 172, 28], base: 0,
-    fr: Object.assign({}, SPR.fr, { jump1: [0.432, 338, 'sprites/qin/'], jump2: [0.472, 338, 'sprites/qin/'], jump3: [0.55, 338, 'sprites/qin/'],
-      swing: [0.404, 338, 'sprites/qin/'], land: [0.328, 338, 'sprites/qin/'], ready: [0.422, 458, 'sprites/qin/'],
-      run1: [0.40, 280, 'sprites/qin/'], run2: [0.36, 280, 'sprites/qin/'], run3: [0.40, 280, 'sprites/qin/'], run4: [0.36, 280, 'sprites/qin/'],
-      clear1: [0.44, 425, 'sprites/qin/'], clear2: [0.535, 425, 'sprites/qin/'], clear3: [0.504, 425, 'sprites/qin/'], clear4: [0.395, 425, 'sprites/qin/'],
-      serve: [0.412, 428, 'sprites/qin/'], lunge: [0.449, 428, 'sprites/qin/'], lift: [0.391, 428, 'sprites/qin/'], cheer: [0.576, 428, 'sprites/qin/'],
-      step: [0.48, 458, 'sprites/qin/'], airswing: [0.37, 458, 'sprites/qin/'] }),
-    map: { idle: 'ready', sj1: 'jump1', sj2: 'jump2', sj3: 'jump2', sj4: 'jump3', r1: 'run1', r2: 'run2', r3: 'run3', r4: 'run4', cl0: 'clear1', cl1: 'clear2', cl2: 'clear3', cl3: 'clear4', low: 'serve', run2: 'lift', sj0: 'step', sj5: 'swing' } },
+    fr: Object.assign({}, SPR.fr, { run1: [0.496, 565, 'sprites/qin/'], run2: [0.397, 565, 'sprites/qin/'], run3: [0.496, 565, 'sprites/qin/'], run4: [0.498, 565, 'sprites/qin/'],
+      jump1: [0.407, 355, 'sprites/qin/'], jump2: [0.47, 355, 'sprites/qin/'], jump3: [0.513, 355, 'sprites/qin/'], swing: [0.32, 355, 'sprites/qin/'],
+      land: [0.424, 355, 'sprites/qin/'], ready: [0.424, 573, 'sprites/qin/'], step: [0.502, 573, 'sprites/qin/'], airswing: [0.313, 573, 'sprites/qin/'],
+      serve: [0.427, 485, 'sprites/qin/'], lunge: [0.419, 485, 'sprites/qin/'], lift: [0.427, 485, 'sprites/qin/'], cheer: [0.527, 485, 'sprites/qin/'],
+      clear1: [0.436, 460, 'sprites/qin/'], clear2: [0.578, 460, 'sprites/qin/'], clear3: [0.539, 460, 'sprites/qin/'], clear4: [0.394, 460, 'sprites/qin/'] }),
+    map: { idle: 'ready', sj1: 'jump1', sj2: 'jump2', sj3: 'jump2', sj4: 'jump3', r1: 'run1', r2: 'run2', r3: 'run3', r4: 'run4', cl0: 'clear1', cl1: 'clear2', cl2: 'clear3', cl3: 'clear4', low: 'serve', run2: 'lift', sj0: 'step', sj5: 'airswing' } },
 ];
 // Recolor the jersey to another hue. src 'b' = blue jersey (classic), 'r' = red jersey (Qin).
 function tintSprite(img, hue, src) {
@@ -1574,29 +1667,32 @@ function shade(hex) { const n = parseInt(hex.slice(1), 16); const m = v => Math.
 function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
 // Shuttle: round white cork + feather cone skirt, with a light trail while flying.
 const trail = []; let rings = [];
+let jsTrail = 0;   // seconds left of the bright clear trail after a sweet-spot jump smash (v2.8)
 function drawTrail(b, dt) {
   const flying = !b.held && b.y < FLOOR - 4 && S.ph === 'rally';
   if (!flying) { trail.length = 0; return; }
-  trail.push({ x: b.x, y: b.y, l: 0.2 });
+  trail.push({ x: b.x, y: b.y, l: jsTrail > 0 ? 0.32 : 0.2 });
   for (const q of trail) q.l -= dt;
   while (trail.length && trail[0].l <= 0) trail.shift();
   if (trail.length < 2) return;
   const sp = Math.hypot(b.vx, b.vy), fast = sp > 650;
+  if (jsTrail > 0) jsTrail -= dt;
+  const js = jsTrail > 0 && fast;   // sweet-spot jump smash: longer, brighter, clear-white trail
   const n = trail.length, L = [], Rr = [];
   for (let i = 0; i < n; i++) {
     const a = trail[Math.max(0, i - 1)], c = trail[Math.min(n - 1, i + 1)];
     let nx = -(c.y - a.y), ny = c.x - a.x; const d = Math.hypot(nx, ny) || 1; nx /= d; ny /= d;
-    const w = (fast ? 7.5 : 5) * (i / (n - 1));
+    const w = (js ? 9 : fast ? 7.5 : 5) * (i / (n - 1));
     L.push([trail[i].x + nx * w, trail[i].y + ny * w]); Rr.push([trail[i].x - nx * w, trail[i].y - ny * w]);
   }
   const t0 = trail[0], g = ctx.createLinearGradient(t0.x, t0.y, b.x, b.y);
-  g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, fast ? 'rgba(255,250,215,0.75)' : 'rgba(255,255,255,0.45)');
+  g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, js ? 'rgba(235,250,255,0.9)' : fast ? 'rgba(255,250,215,0.75)' : 'rgba(255,255,255,0.45)');
   ctx.fillStyle = g; ctx.beginPath();
   L.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
   for (let i = n - 1; i >= 0; i--) ctx.lineTo(Rr[i][0], Rr[i][1]);
   ctx.closePath(); ctx.fill();
   if (fast) {   // soft outer glow on smashes
-    ctx.globalAlpha = 0.25; ctx.lineCap = 'round'; ctx.strokeStyle = '#fff6c8'; ctx.lineWidth = 20;
+    ctx.globalAlpha = js ? 0.35 : 0.25; ctx.lineCap = 'round'; ctx.strokeStyle = js ? '#e6f7ff' : '#fff6c8'; ctx.lineWidth = js ? 26 : 20;
     ctx.beginPath(); ctx.moveTo(trail[Math.floor(n / 2)].x, trail[Math.floor(n / 2)].y); ctx.lineTo(b.x, b.y); ctx.stroke();
     ctx.globalAlpha = 1; ctx.lineCap = 'butt';
   }
@@ -1631,18 +1727,22 @@ function drawRings(dt) {   // light ring when the shuttle is hit
   rings = rings.filter(r => (r.l -= dt) > 0);
   for (const r of rings) {
     const k = 1 - r.l / r.L;
-    if (r.big) {   // sweet spot: glowing orange outer ring + bright cream inner ring + white flash core
-      const e = 1 - (1 - k) * (1 - k);   // fast start, slows down
+    if (r.big) {   // sweet-spot jump smash: 3 thin clear "glass" ripples, no fill (v2.8)
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
-      ctx.globalAlpha = (1 - k) * 0.35; ctx.fillStyle = '#f5a04a';
-      ctx.beginPath(); ctx.arc(r.x, r.y, 10 + e * 34, 0, 7); ctx.fill();                                   // soft glow
-      ctx.globalAlpha = (1 - k); ctx.strokeStyle = '#f5a04a'; ctx.lineWidth = 7 * (1 - k) + 2;
-      ctx.beginPath(); ctx.arc(r.x, r.y, 8 + e * 62, 0, 7); ctx.stroke();                                  // outer ring
-      ctx.strokeStyle = '#fff6d8'; ctx.lineWidth = 4 * (1 - k) + 1.5;
-      ctx.beginPath(); ctx.arc(r.x, r.y, 6 + e * 38, 0, 7); ctx.stroke();                                  // inner ring
-      ctx.globalAlpha = Math.max(0, 1 - k * 2.5); ctx.fillStyle = '#ffffff';
-      ctx.beginPath(); ctx.arc(r.x, r.y, 18 * (1 - k) + 5, 0, 7); ctx.fill();                              // white flash
+      for (let i = 0; i < 3; i++) {
+        const ki = Math.max(0, Math.min(1, (k - i * 0.12) / (1 - i * 0.12)));
+        if (ki <= 0 || ki >= 1) continue;
+        const e = 1 - (1 - ki) * (1 - ki);
+        ctx.globalAlpha = (1 - ki) * (0.55 - i * 0.12); ctx.strokeStyle = i === 1 ? '#cfefff' : '#ffffff';
+        ctx.lineWidth = 3 * (1 - ki) + 1; ctx.beginPath(); ctx.arc(r.x, r.y, 6 + e * (64 - i * 12), 0, 7); ctx.stroke();
+      }
+      ctx.globalAlpha = Math.max(0, 0.35 - k); ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(r.x, r.y, 10 * (1 - k) + 3, 0, 7); ctx.fill();   // tiny clear flash
       ctx.restore(); continue;
+    }
+    if (r.small) {   // other sweet-spot hits: one small clear ring
+      ctx.globalAlpha = (1 - k) * 0.5; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(r.x, r.y, 5 + k * 18, 0, 7); ctx.stroke(); continue;
     }
     ctx.globalAlpha = (1 - k) * 0.9; ctx.strokeStyle = r.c; ctx.lineWidth = r.big ? 4 : 2.5;
     ctx.beginPath(); ctx.arc(r.x, r.y, 6 + k * (r.big ? 46 : 26), 0, 7); ctx.stroke();
@@ -1730,7 +1830,7 @@ function drawHud(dt) {
 function stars(x, y, n) {
   for (let i = 0; i < n; i++) {
     const a = (i / n) * Math.PI * 2 + rnd(-0.3, 0.3), v = rnd(160, 300);
-    fx.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, l: rnd(0.35, 0.55), c: i % 2 ? '#f5a04a' : '#fff3b0', star: rnd(5, 8), rot: rnd(0, 3) });
+    fx.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, l: rnd(0.3, 0.45), c: i % 2 ? '#dff4ff' : '#ffffff', star: rnd(3.5, 5.5), rot: rnd(0, 3) });
   }
 }
 function drawStar(q) {
@@ -1810,7 +1910,7 @@ function draw(dt) {
 let last = performance.now(), acc = 0;
 // Hit-stop (v2.7): the picture freezes for a moment on a sweet-spot hit, so it feels powerful.
 // Practice: the whole game pauses for that moment. Online: only the picture freezes, the game keeps running (no desync).
-const HITSTOP = { base: 0.04, smash: 0.06 };
+const HITSTOP = { smash: 0.06 };   // v2.8: only on a sweet-spot jump smash
 let hitStop = 0;
 let fpsT = 0, fpsN = 0, lowFx = false;
 function step() {
