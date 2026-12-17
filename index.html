@@ -255,12 +255,17 @@ const SMASH_T = 0.39, CLEAR_T = 1.3, DROP_T = 0.8;   // flight times (v2.2 smash
 // g = gravity for this shot: more gravity = the shuttle drops faster once it is over the net.
 // Smash: about 5% faster off the racket, then slows down more (about 6% slower at the end), same flight time.
 // Drop: about 20% faster to the floor and a bit steeper.
+const SWEET_BONUS = { c: 15, d: 12 };   // v4.8: sweet-spot clear lands deeper, sweet-spot drop lands closer to the net (px)
+const JS_SWEET_K = 0.95;   // v4.8: the jump smash sweet spot is 5% smaller than for other shots
+const SMALL_FX = 'A';      // v4.8 sweet-spot effect for other shots: A double clear ring, B + light rays, C + flash at the hit point (v5.0: Khoi picked A)
+const SMALL_FX_ALPHA = 0.65; // v5.0: small sweet effect a bit more faded (1 = v4.8 strength)
+const OTHER_SWEET_K = 0.94; // v5.0: sweet spot of all shots except the jump smash is 6% smaller
 const JS_SWEET_FAST = 1.1;   // v2.8: a jump smash in the sweet spot flies 10% faster
 const SHOT_PHYS = { s: { k: 1.33 } };   // v3.0: ground drop back to normal physics (as in v2.6)
 const JDROP_FAST = 1.1;   // v3.0: a jump drop flies 10% faster than a ground drop
 // v3.0: online, a jump smash flies longer by half the ping (max LAG_MAX s), because lag compensation pushes the shuttle ahead by about that much.
 const LAG_MAX = 0.15;
-const VERSION = '4.6';                       // shown small in the top-left corner of the game screen
+const VERSION = '5.0';                       // shown small in the top-left corner of the game screen
 const WIN = 11, CAP = 15;
 // Court lines, measured from the net. Half court = 462px = 6.7m, so 1m is about 69px.
 const HALF = NETX - COURT_L;                   // back boundary line (singles and doubles)
@@ -450,11 +455,12 @@ function stepB(b, dt) {
 // The landing spot is NOT forced inside the court: a big error can land out or hit the net.
 // fast: speed factor (sweet-spot jump smash JS_SWEET_FAST, jump drop JDROP_FAST). lx: extra seconds for an online jump smash (lag).
 // T0: optional start time (only for the fast search below).
-function aim(kind, t, bx, by, r1, r2, air, ad, q, fast, T0, lx) {
+// sb: sweet-spot hit (v4.8): a clear lands SWEET_BONUS.c px deeper, a drop SWEET_BONUS.d px closer to the net (never pushed out or into the net).
+function aim(kind, t, bx, by, r1, r2, air, ad, q, fast, T0, lx, sb) {
   if (!T0 && (fast > 1 || lx > 0)) {   // find the normal arc first, then the same shot 'fast' times faster and/or lx s longer (small search steps)
-    const n = aim(kind, t, bx, by, r1, r2, air, ad, q);
+    const n = aim(kind, t, bx, by, r1, r2, air, ad, q, 0, 0, 0, sb);
     if (!n.ok || !n.T) return n;
-    const f = aim(kind, t, bx, by, r1, r2, air, ad, q, 0, n.T / (fast > 1 ? fast : 1) + (lx || 0));
+    const f = aim(kind, t, bx, by, r1, r2, air, ad, q, 0, n.T / (fast > 1 ? fast : 1) + (lx || 0), 0, sb);
     return f.ok ? f : n;
   }
   const d = dirOf(t), q0 = q || 0;
@@ -467,7 +473,9 @@ function aim(kind, t, bx, by, r1, r2, air, ad, q, fast, T0, lx) {
   else T = 0.68;
   if (T0) T = T0;
   const [lo, hi] = AIM[key][Math.max(-1, Math.min(1, ad | 0)) + 1];
-  const dist = lo + r1 * (hi - lo) + (r2 - 0.5) * 2 * (q || 0);
+  let dist = lo + r1 * (hi - lo) + (r2 - 0.5) * 2 * (q || 0);
+  if (sb && key === 'c') dist = Math.min(dist + SWEET_BONUS.c, Math.max(dist, HALF - 8));   // deeper, but stays in if it was in
+  if (sb && key === 'd') dist = Math.max(dist - SWEET_BONUS.d, Math.min(dist, 40));        // tighter to the net
   const tx = NETX + d * dist;
   // Height error (drops, short serves, flat drives): a bad hit flies lower and can touch the net. 12 = normal safety gap.
   const hu = frac(Math.sin(r1 * 12.9898 + r2 * 78.233) * 43758.5453);
@@ -508,7 +516,7 @@ function doHit(slot, kind, bx, by, r1, r2, air, ad, q, sw, lx) {   // sw: sweet 
   if (lx === undefined) lx = lagExtra();
   lx = Math.max(0, Math.min(LAG_MAX, +lx || 0));
   const fast = kind === 's' && air && sweet ? JS_SWEET_FAST : kind === 'd' && air ? JDROP_FAST : 0;
-  const v = aim(kind, t, bx, by, r1, r2, air, ad, q, fast, 0, kind === 's' && air ? lx : 0);
+  const v = aim(kind, t, bx, by, r1, r2, air, ad, q, fast, 0, kind === 's' && air ? lx : 0, sweet);
   S.srv = kind === 'sh' || kind === 'ss';   // true until someone returns the serve
   Object.assign(S.b, { x: bx, y: by, vx: v.vx, vy: v.vy, k: v.k, g: v.g, held: 0, ns: frac(r1 * 9301.7 + r2 * 49297.3), ev: null });
   delete S.b.tx; delete S.b.ty;   // forget the guest's old smoothing target (it was making guest serves fly off)
@@ -536,7 +544,7 @@ function hitFx(bx, by, power, sweet) {   // ring burst only on a sweet-spot hit;
       stars(bx, by, 6);
       jsTrail = 0.7;
       if (mode !== 'none') hitStop = Math.max(hitStop, HITSTOP.smash);
-    } else if (sweet) rings.push({ x: bx, y: by, l: 0.3, L: 0.3, big: false, small: true });   // other sweet hits: one small clear ring
+    } else if (sweet) rings.push({ x: bx, y: by, l: 0.4, L: 0.4, big: false, small: SMALL_FX, a0: Math.random() * 6.28 });   // other sweet hits: small clear effect (v4.8)
     else rings.push({ x: bx, y: by, l: 0.18, L: 0.18, big: false, c: '#ffffff' });
   }
   hitSound(power, sweet);
@@ -550,9 +558,17 @@ function contact(p) { return { x: p.x + p.f * 16, y: p.y - 98 }; }
 const ownSide = (p, x) => (x - NETX) * p.f < 0;
 // v2.7: once the shuttle has flown behind the player's head, it can no longer be hit (too late: you must move back in time).
 // "Behind the head" = more than BEHIND.x px behind the body (away from the net) and higher than the shoulders.
-const BEHIND = { x: 12, y: 110 };
+const BEHIND = { x: 26, y: 110 };   // v4.9: Khoi moved the line back (12 -> 26 px behind the body)
 const behindHead = (p, b) => (b.x - p.x) * p.f < -BEHIND.x && b.y < p.y - BEHIND.y;
-function inReach(p, b) { const c = contact(p); return Math.hypot(b.x - c.x, b.y - c.y) < REACH && !behindHead(p, b); }
+// v4.7: the sweet spot sits on / in front of the racket face (same for every character, Khoi's pick from the preview pictures).
+// Offsets from contact(): x = forward (toward the net), y = down (+) / up (-). 'air' = any shot in the air (jump smash, jump clear/drop),
+// 'oh' = overhead on the ground, 'low' = low lift (shuttle below the chest). The racket reach circle moves REACH_K of the way toward it.
+const SWEET_OFF = { air: { x: 30, y: -82 }, oh: { x: 34, y: -88 }, low: { x: 67, y: 36 } };
+const REACH_K = 0.6;
+const hitZone = (p, b) => SWEET_OFF[p.air ? 'air' : b.y > p.y - 95 ? 'low' : 'oh'];
+function sweetC(p, b, k) { const c = contact(p), o = hitZone(p, b); return { x: c.x + p.f * o.x * (k || 1), y: c.y + o.y * (k || 1) }; }
+const reachC = (p, b) => sweetC(p, b, REACH_K);
+function inReach(p, b) { const c = reachC(p, b); return Math.hypot(b.x - c.x, b.y - c.y) < REACH && !behindHead(p, b); }
 
 // =====================================================================
 // 4. PLAYERS + BOTS
@@ -601,12 +617,9 @@ function isSweet(p, kind, air, ad, q) {   // undo spread() to get back the timin
   const m2 = ((q + 0.5) / (k * (ad > 0 ? ACC.deep : 1) * tired) - ACC.base) / ACC.timing;
   return m2 <= ACC.sweetFx * ACC.sweetFx;
 }
-// v3.0: the jump smash sweet spot is high and in front (hit the shuttle at the highest point, arm up, in front of the body).
-const JS_SWEET_OFF = { x: 14, y: -26 };
-function timingMiss(p, b) {   // 0 = perfect contact, 1 = edge of reach
-  const c = contact(p);
-  if (p.air && p.shot === 's') { c.x += p.f * JS_SWEET_OFF.x; c.y += JS_SWEET_OFF.y; }
-  const dist = Math.hypot(b.x - c.x, b.y - c.y);
+function timingMiss(p, b) {   // 0 = shuttle in the middle of the sweet spot, 1 = far from it (see SWEET_OFF)
+  const c = sweetC(p, b);
+  const dist = Math.hypot(b.x - c.x, b.y - c.y) / (p.air && p.shot === 's' ? JS_SWEET_K : OTHER_SWEET_K);   // jump smash 5% smaller zone, other shots 6% smaller (v5.0)
   return Math.max(0, Math.min(1, (dist - ACC.sweet) / (REACH - ACC.sweet)));
 }
 function tryHit(p) {
@@ -673,8 +686,8 @@ function smartBot(p, dt) {   // runs before the normal bot logic; may change ai.
     // B: before the swing, lean toward where the opponent usually hits from this zone
     const h = habit(ai, zoneOf(o.x));
     const home = startPos(p.slot, 1), lean = h ? home + (shotSpot(h, o.air, o.team) - home) * SMART.lean : home;
-    ai.smartTx = ai.guess != null ? ai.guess - p.f * 16 : lean;
-  } else if (ai.hold && ai.t > 0 && ai.guess != null) ai.smartTx = ai.guess - p.f * 16;   // still reacting: keep the guess
+    ai.smartTx = ai.guess != null ? ai.guess - p.f * (16 + SWEET_OFF.oh.x * REACH_K) : lean;
+  } else if (ai.hold && ai.t > 0 && ai.guess != null) ai.smartTx = ai.guess - p.f * (16 + SWEET_OFF.oh.x * REACH_K);   // still reacting: keep the guess
   else ai.smartTx = null;
 }
 function smartShot(p, o) {   // C: pick the shot by where the opponent stands
@@ -706,7 +719,7 @@ function bot(p, dt) {
           const near = Math.abs(px - NETX) < 190;
           mine = front === near;
         }
-        if (mine) ai.tx = px - p.f * 16 + rnd(-1, 1) * bv('err', d) * 0.3;
+        if (mine) ai.tx = px - p.f * (16 + SWEET_OFF.oh.x * REACH_K) + rnd(-1, 1) * bv('err', d) * 0.3;   // stand so the racket meets it
       }
     }
     if (smart && ai.smartTx != null) ai.tx = ai.smartTx;   // smart bot: early guess / habit position
@@ -717,7 +730,8 @@ function bot(p, dt) {
       ai.jumped = true; if (Math.random() < bv('jump', d)) press(p, 'w');
     }
     // swing
-    if (p.cd <= 0 && S.lh !== p.team && inReach(p, S.b) && ownSide(p, S.b.x) && Math.hypot(S.b.x - c.x, S.b.y - c.y) < REACH - 8) {
+    const rc = reachC(p, S.b);
+    if (p.cd <= 0 && S.lh !== p.team && inReach(p, S.b) && ownSide(p, S.b.x) && Math.hypot(S.b.x - rc.x, S.b.y - rc.y) < REACH - 8) {
       const r = Math.random();
       const o = smart && S.players.find(q => q.team !== p.team);
       press(p, o ? smartShot(p, o) : S.b.y < NET_TOP - 25 && r < bv('smash', d) ? 'k' : r < 0.65 ? 'j' : 'd');
@@ -734,7 +748,7 @@ function bot(p, dt) {
       if (h.kind === 'd') ad = z === 2 ? -1 : 0; else if (h.kind === 'c') ad = z === 0 ? 1 : ad;
     }
     const bm = rnd(0, bv('miss', d));
-    doHit(p.slot, h.kind, h.x, h.y, h.r1, h.r2, h.a, ad, spread(p, h.kind, ad, bm, h.a) + Math.round(rnd(0, bv('xerr', d))), bm <= ACC.sweetFx * 0.6);
+    doHit(p.slot, h.kind, h.x, h.y, h.r1, h.r2, h.a, ad, spread(p, h.kind, ad, bm, h.a) + Math.round(rnd(0, bv('xerr', d))), bm <= ACC.sweetFx * 0.6 * (h.kind === 's' && h.a ? JS_SWEET_K : OTHER_SWEET_K));
   }
 }
 
@@ -1763,9 +1777,23 @@ function drawRings(dt) {   // light ring when the shuttle is hit
       ctx.beginPath(); ctx.arc(r.x, r.y, 10 * (1 - k) + 3, 0, 7); ctx.fill();   // tiny clear flash
       ctx.restore(); continue;
     }
-    if (r.small) {   // other sweet-spot hits: one small clear ring
-      ctx.globalAlpha = (1 - k) * 0.5; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.arc(r.x, r.y, 5 + k * 18, 0, 7); ctx.stroke(); continue;
+    if (r.small) {   // other sweet-spot hits (v4.8): clear double ring with a soft glow; B adds short light rays, C a flash at the hit point
+      const e = 1 - (1 - k) * (1 - k);
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.shadowColor = '#bfe8ff'; ctx.shadowBlur = 6;
+      ctx.strokeStyle = '#e8f7ff'; const fa = SMALL_FX_ALPHA;
+      ctx.globalAlpha = (1 - k) * 0.7 * fa; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(r.x, r.y, 6 + e * 34, 0, 7); ctx.stroke();
+      ctx.globalAlpha = (1 - k) * 0.45 * fa; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(r.x, r.y, 4 + e * 20, 0, 7); ctx.stroke();
+      if (r.small === 'B') {   // 4 short light rays
+        ctx.globalAlpha = (1 - k) * 0.8; ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.beginPath();
+        for (let i = 0; i < 4; i++) { const a = r.a0 + i * Math.PI / 2, r0 = 10 + e * 30, r1 = r0 + 9 * (1 - k) + 3;
+          ctx.moveTo(r.x + Math.cos(a) * r0, r.y + Math.sin(a) * r0); ctx.lineTo(r.x + Math.cos(a) * r1, r.y + Math.sin(a) * r1); }
+        ctx.stroke();
+      }
+      if (r.small === 'C') {   // small soft flash where the racket met the shuttle
+        ctx.globalAlpha = Math.max(0, 0.8 - k * 2); ctx.fillStyle = '#ffffff'; ctx.shadowBlur = 14;
+        ctx.beginPath(); ctx.arc(r.x, r.y, 9 * (1 - k) + 2, 0, 7); ctx.fill();
+      }
+      ctx.restore(); continue;
     }
     ctx.globalAlpha = (1 - k) * 0.9; ctx.strokeStyle = r.c; ctx.lineWidth = r.big ? 4 : 2.5;
     ctx.beginPath(); ctx.arc(r.x, r.y, 6 + k * (r.big ? 46 : 26), 0, 7); ctx.stroke();
