@@ -260,7 +260,7 @@ const SHOT_PHYS = { s: { k: 1.33 } };   // v3.0: ground drop back to normal phys
 const JDROP_FAST = 1.1;   // v3.0: a jump drop flies 10% faster than a ground drop
 // v3.0: online, a jump smash flies longer by half the ping (max LAG_MAX s), because lag compensation pushes the shuttle ahead by about that much.
 const LAG_MAX = 0.15;
-const VERSION = '3.2';                       // shown small in the top-left corner of the game screen
+const VERSION = '3.4';                       // shown small in the top-left corner of the game screen
 const WIN = 11, CAP = 15;
 // Court lines, measured from the net. Half court = 462px = 6.7m, so 1m is about 69px.
 const HALF = NETX - COURT_L;                   // back boundary line (singles and doubles)
@@ -1412,11 +1412,11 @@ const SPR = { ready: false, img: {}, tint: [],
 const CHSPR = [
   { dir: 'sprites/', fr: SPR.fr, src: 'b', hues: [null, 0, 172, 28], base: 215, map: {} },
   { dir: 'sprites/qin/recolor/', src: 'r', hues: [null, 215, 172, 28], base: 0,
-    fr: Object.assign({}, SPR.fr, { run1: [0.496, 565, 'sprites/qin/'], run2: [0.397, 565, 'sprites/qin/'], run3: [0.496, 565, 'sprites/qin/'], run4: [0.498, 565, 'sprites/qin/'],
-      jump1: [0.407, 355, 'sprites/qin/'], jump2: [0.47, 355, 'sprites/qin/'], jump3: [0.513, 355, 'sprites/qin/'], swing: [0.32, 355, 'sprites/qin/'],
-      land: [0.424, 355, 'sprites/qin/'], ready: [0.424, 573, 'sprites/qin/'], step: [0.502, 573, 'sprites/qin/'], airswing: [0.313, 573, 'sprites/qin/'],
-      serve: [0.427, 485, 'sprites/qin/'], lunge: [0.419, 485, 'sprites/qin/'], lift: [0.427, 485, 'sprites/qin/'], cheer: [0.527, 485, 'sprites/qin/'],
-      clear1: [0.436, 460, 'sprites/qin/'], clear2: [0.578, 460, 'sprites/qin/'], clear3: [0.539, 460, 'sprites/qin/'], clear4: [0.394, 460, 'sprites/qin/'] }),
+    fr: Object.assign({}, SPR.fr, { run1: [0.496, 523, 'sprites/qin/'], run2: [0.397, 523, 'sprites/qin/'], run3: [0.496, 523, 'sprites/qin/'], run4: [0.498, 523, 'sprites/qin/'],
+      jump1: [0.407, 321, 'sprites/qin/'], jump2: [0.47, 321, 'sprites/qin/'], jump3: [0.513, 321, 'sprites/qin/'], swing: [0.32, 321, 'sprites/qin/'],
+      land: [0.424, 321, 'sprites/qin/'], ready: [0.424, 543, 'sprites/qin/'], step: [0.502, 543, 'sprites/qin/'], airswing: [0.313, 543, 'sprites/qin/'],
+      serve: [0.427, 468, 'sprites/qin/'], lunge: [0.419, 468, 'sprites/qin/'], lift: [0.427, 468, 'sprites/qin/'], cheer: [0.527, 468, 'sprites/qin/'],
+      clear1: [0.436, 413, 'sprites/qin/'], clear2: [0.578, 413, 'sprites/qin/'], clear3: [0.539, 413, 'sprites/qin/'], clear4: [0.394, 413, 'sprites/qin/'] }),
     map: { idle: 'ready', sj1: 'jump1', sj2: 'jump2', sj3: 'jump2', sj4: 'jump3', r1: 'run1', r2: 'run2', r3: 'run3', r4: 'run4', cl0: 'clear1', cl1: 'clear2', cl2: 'clear3', cl3: 'clear4', low: 'serve', run2: 'lift', sj0: 'step', sj5: 'airswing' } },
 ];
 // Recolor the jersey to another hue. src 'b' = blue jersey (classic), 'r' = red jersey (Qin).
