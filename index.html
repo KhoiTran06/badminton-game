@@ -467,7 +467,7 @@ const SHOT_PHYS = { s: { k: 1.33 } };   // v3.0: ground drop back to normal phys
 const JDROP_FAST = 1.1;   // v3.0: a jump drop flies 10% faster than a ground drop
 // v3.0: online, a jump smash flies longer by half the ping (max LAG_MAX s), because lag compensation pushes the shuttle ahead by about that much.
 const LAG_MAX = 0.15;
-const VERSION = '6.7';                       // shown small in the top-left corner of the game screen
+const VERSION = '6.8';                       // shown small in the top-left corner of the game screen
 const WIN = 11, CAP = 15;
 // v5.3 SKILLS. In skill mode every player gets one random skill when a match starts.
 // Press S (or the SKILL button) to get it ready; it fires on your next fitting shot. After it fires, it recharges for SKILL_CD points.
@@ -485,7 +485,7 @@ const THUNDER = { fast: 1.272, err: 0.7, botWhiff: 0.15 };   // speed x1.272 (v6
 // v5.5 Fake Shot (Khoi picked C): 3 shuttles fly the SAME path, stacked one above the other; the gap grows along the path
 // (k px per px flown, at most max px). The real one is randomly the top, middle or bottom one.
 // The 2 fakes fade out after the net: fully gone at 'fade' of the way from the net to where the real one lands.
-const FAKE = { max: 50, fade: 0.8, grow: 140 };   // max gap between the shuttles (px); fakes vanish at 80% of net -> landing
+const FAKE = { fade: 0.8, alpha: 0.4 };   // fakes vanish at 80% of their net -> landing way; drawn at 40% opacity (v6.8, Khoi: more see-through)
 // Bots: chance to use the skill when it fits [Easy, Medium, Hard]; chance to chase a fake shuttle (2 of 3 are fake, so random = 0.67)
 const BOT_SKILL = { thunder: [0.35, 0.55, 0.75], fake: [0.12, 0.2, 0.3], fooled: [0.67, 0.6, 0.5],
   tele: [0.3, 0.5, 0.7], feather: [0.3, 0.5, 0.7], windSt: [25, 35, 45] };   // v6.1: tele = chance on a far incoming shot; windSt = stamina at which bots use Second Wind
@@ -798,25 +798,46 @@ function featherAim(t, bx, by, r1) {
   }
   return best && bd < NETP.R ? best : last;
 }
-// Fake Shot: S.fk = { id: hit number, r: where the real one is (0 top, 1 middle, 2 bottom), x0, y0: hit spot, lx: landing x }.
-// The fakes are drawn from the real shuttle's position, so host and guests always agree and nothing extra flies.
+// Fake Shot v6.8 (Khoi: "3 shuttles fly different ways, only mine is real, fakes more see-through"):
+// S.fk = { id: hit number, x0, y0: hit spot, k, g: flight drag/gravity, rvx: real start vx, lx: real landing x,
+//          f: [{ vx, vy, lx }, { vx, vy, lx }] = the 2 fakes, each flying its own arc to another spot }.
+// A fake's position comes from the time since the hit, and that time is read from the REAL shuttle's x
+// (closed-form drag flight), so host, guests and slow motion always agree and nothing extra is simulated.
 function makeFake(bx, by, r1) {
-  const s0 = { x: S.b.x, y: S.b.y, vx: S.b.vx, vy: S.b.vy, k: S.b.k, g: S.b.g };
-  for (let i = 0; i < 600 && s0.y < FLOOR; i++) stepB2(s0, 1 / 120);   // where the real shuttle lands
-  S.fk = { id: S.hs, r: Math.floor(frac(r1 * 7.77) * 3), x0: bx, y0: by, lx: s0.x, sp: +(0.15 + 0.35 * frac(r1 * 3.91)).toFixed(3) };
+  const k = S.b.k || DRAG, g = S.b.g || G, x0 = S.b.x, y0 = S.b.y;
+  const s0 = { x: x0, y: y0, vx: S.b.vx, vy: S.b.vy, k, g }; let T = 0;
+  for (let i = 0; i < 600 && s0.y < FLOOR; i++) { stepB2(s0, 1 / 120); T += 1 / 120; }   // where and when the real shuttle lands
+  const side = Math.sign(s0.x - NETX) || (x0 < NETX ? 1 : -1), back = side > 0 ? COURT_R - 30 : COURT_L + 30;
+  const spots = [NETX + side * 95, NETX + side * 230, NETX + side * 360, back].filter(x => Math.abs(x - s0.x) > 70);
+  const i0 = Math.floor(frac(r1 * 7.77) * spots.length), pick = [spots[i0], spots[(i0 + 1 + Math.floor(frac(r1 * 3.91) * (spots.length - 1))) % spots.length]];
+  const f = pick.map(tx => fakeArc(x0, y0, tx, k, g, T));
+  S.fk = { id: S.hs, x0, y0, k, g, rvx: S.b.vx, lx: s0.x, f };
 }
-const fakeOn = () => S.fk && S.fk.id === S.hs && S.ph === 'rally';
-// v6.0 (Khoi: F2 + F3): the 3 shuttles fly stacked as one until a random split point after the net (fk.sp of the way
-// from the net to the landing spot), then fan out; the fakes vanish in a purple "poof" at FAKE.fade of the way.
-function fakeGap(fk, x) {   // v6.2 (Khoi): the shuttles split right from the racket and fan out over FAKE.grow px
-  return FAKE.max * Math.min(1, Math.abs(x - fk.x0) / FAKE.grow);
+function fakeArc(x0, y0, tx, k, g, T0) {   // a flight from (x0, y0) to the floor at tx that clears the net, with a time close to the real one
+  let best = null, bd = 1e9;
+  for (let T = 0.35; T < 2.2; T += 0.05) {
+    const q = 1 - Math.exp(-k * T), vt = g / k, vx = (tx - x0) * k / q, vy = ((FLOOR - y0) - vt * T) * k / q + vt;
+    const tn = fakeTAt(x0, vx, k, NETX), yn = tn === null ? -1e9 : fakeY(y0, vy, k, g, tn);
+    let top = y0; for (let t = 0; t < T; t += 0.05) top = Math.min(top, fakeY(y0, vy, k, g, t));
+    if (yn > NET_TOP - 18 || top < 30) continue;   // must clear the net and stay on screen
+    const d = Math.abs(T - T0); if (d < bd) { bd = d; best = { vx: +vx.toFixed(1), vy: +vy.toFixed(1), lx: Math.round(tx) }; }
+  }
+  return best;
 }
-function fakeAlpha(fk, x) {   // 1 until FAKE.fade of the way from the net to the landing spot, then 0 (gone in a poof)
-  const side = Math.sign(fk.lx - NETX) || 1, d = (x - NETX) * side, D = Math.max(20, Math.abs(fk.lx - NETX));
-  return d < D * FAKE.fade ? 1 : 0;
+const fakeX = (x0, vx, k, t) => x0 + vx * (1 - Math.exp(-k * t)) / k;
+const fakeY = (y0, vy, k, g, t) => { const vt = g / k; return y0 + (vy - vt) * (1 - Math.exp(-k * t)) / k + vt * t; };
+function fakeTAt(x0, vx, k, x) {   // time when a flight starting at x0 with vx reaches x (null if never)
+  const u = 1 - (x - x0) * k / vx; return u > 0 && u <= 1 ? -Math.log(u) / k : null;
 }
-const fakeOffs = fk => [0, 1, 2].filter(i => i !== fk.r).map(i => i - fk.r);   // stack steps of the 2 fakes (-2..2, minus = higher)
-
+const fakeOn = () => S.fk && S.fk.id === S.hs && S.ph === 'rally' && S.fk.f;
+// time since the hit, read from the real shuttle's x
+function fakeT(fk, x) { const t = fakeTAt(fk.x0, fk.rvx, fk.k, x); return t === null ? 0 : t; }
+// a fake's state at time t: { x, y, vx, vy, a } (a = 0 once it is 80% of the way from the net to its landing spot)
+function fakeState(fk, o, t) {
+  const e = Math.exp(-fk.k * t), vt = fk.g / fk.k, x = fakeX(fk.x0, o.vx, fk.k, t), y = Math.min(FLOOR - 3, fakeY(fk.y0, o.vy, fk.k, fk.g, t));
+  const side = Math.sign(o.lx - NETX) || 1, D = Math.max(20, Math.abs(o.lx - NETX));
+  return { x, y, vx: o.vx * e, vy: (o.vy - vt) * e + vt, a: (x - NETX) * side < D * FAKE.fade && y < FLOOR - 5 ? 1 : 0 };
+}
 // Teleport slow-down factor: TELE.slow at first, then eases back to 1 over the last TELE.ease part of S.slo
 function sloF() {
   if (!S || !(S.slo > 0)) return 1;
@@ -1134,16 +1155,9 @@ function fakeTx(p) {
   if (!fakeOn() || S.lh === p.team) return null;
   if (ai.fkFor !== S.hs) {   // pick once: a fake (fooled) or the real one; a fake comes down to racket height at another spot
     ai.fkFor = S.hs; ai.fkX = null;
-    if (Math.random() < BOT_SKILL.fooled[diff]) {
-      const o = fakeOffs(S.fk)[Math.random() < 0.5 ? 0 : 1], s0 = { x: S.b.x, y: S.b.y, vx: S.b.vx, vy: S.b.vy, k: S.b.k, g: S.b.g };
-      for (let i = 0; i < 600; i++) {
-        stepB2(s0, 1 / 120);
-        const y = s0.y + o * fakeGap(S.fk, s0.x), own = p.team === 0 ? s0.x < NETX : s0.x > NETX;
-        if ((own && s0.vy > 0 && y > FLOOR - 110) || s0.y > FLOOR) { ai.fkX = s0.x; break; }
-      }
-    }
+    if (Math.random() < BOT_SKILL.fooled[diff]) { const fs = S.fk.f.filter(Boolean); if (fs.length) { ai.fkO = fs[Math.random() < 0.5 ? 0 : fs.length - 1]; ai.fkX = ai.fkO.lx; } }
   }
-  if (ai.fkX === null || fakeAlpha(S.fk, S.b.x) <= 0) return null;   // once the fakes are gone the bot sees the real one
+  if (ai.fkX === null || !fakeState(S.fk, ai.fkO, fakeT(S.fk, S.b.x)).a) return null;   // once that fake is gone the bot sees the real one
   return ai.fkX - p.f * (16 + SWEET_OFF.oh.x * REACH_K);
 }
 function feeder(p, dt) {   // v6.2 training machine: stands still at the back and launches a shuttle every point
@@ -1573,7 +1587,7 @@ function hostSnapshot() {
     b: [r(S.b.x), r(S.b.y), r(S.b.vx), r(S.b.vy), S.b.held, S.b.ns === undefined ? 0.5 : +S.b.ns.toFixed(5), +(S.b.k || DRAG).toFixed(3), S.b.g || G, S.b.th ? 1 : 0, S.b.ft ? 1 : 0], nf: S.nf || 0, nk: S.nk || '',
     skm: S.skm, wn: S.win, bo: S.bo, gw: S.gw, sk: S.sk.map(k => k ? [k.i, k.cd, k.arm] : 0),
     ue: S.ue || 0,
-    fk: S.fk ? [S.fk.id, S.fk.r, r(S.fk.x0), r(S.fk.y0), r(S.fk.lx), S.fk.sp] : 0,
+    fk: S.fk && S.fk.f ? [S.fk.id, r(S.fk.x0), r(S.fk.y0), +S.fk.k.toFixed(3), S.fk.g, r(S.fk.rvx), r(S.fk.lx), S.fk.f.map(q => q ? [q.vx, q.vy, q.lx] : 0)] : 0,
     p: S.players.map(p => [r(p.x), r(p.y), +p.sw.toFixed(2), +p.run.toFixed(2), p.air, p.shot, Math.round(p.st)])
   };
   // Room info (slots, names, ready) changes rarely: send it for a short time after a change, and once a second.
@@ -1620,7 +1634,7 @@ function onSnapshot(m) {
     if (mine && performance.now() < G2.skHold) S.sk[mySlot] = mine;
   }
   if (m.fk && m.fk[0] !== G2.fkId) {   // a Fake Shot by another player (my own is already set up)
-    G2.fkId = m.fk[0]; S.fk = { id: m.fk[0], r: m.fk[1], x0: m.fk[2], y0: m.fk[3], lx: m.fk[4], sp: m.fk[5] };
+    G2.fkId = m.fk[0]; S.fk = { id: m.fk[0], x0: m.fk[1], y0: m.fk[2], k: m.fk[3], g: m.fk[4], rvx: m.fk[5], lx: m.fk[6], f: (m.fk[7] || []).map(q => q ? { vx: q[0], vy: q[1], lx: q[2] } : null) };
   }
   if (!predicting) { S.ph = m.ph; S.lh = m.lh; S.hs = m.hs; S.rc = m.rc | 0; longPop(S.rc); }
   if (m.st) { S.stats = m.st.map(a => ({ sm: a[0], wn: a[1], er: a[2], sw: a[3] })); S.lr = m.lr | 0; G2.rv = m.rv; }
@@ -2648,17 +2662,19 @@ function draw(dt) {
   ctx.fillStyle = '#0004'; ctx.beginPath(); ctx.ellipse(db.x, FLOOR + 3, 6, 2, 0, 0, 7); ctx.fill();
   drawTrail(db, dt);
   drawThunder(db, dt, !db.held && db.y < FLOOR - 4 && S.ph === 'rally');
-  if (fakeOn()) {   // v6.0 Fake Shot: 2 copies of the real shuttle (and its trail); stacked, then split, then "poof"
-    const fk = S.fk, al = fakeAlpha(fk, db.x);
-    for (const o of fakeOffs(fk)) {
-      const fb = Object.assign({}, db, { y: Math.min(FLOOR - 3, db.y + o * fakeGap(fk, db.x)), th: 0 });
-      if (al > 0) {
-        const tr = mainTrail.map(q => ({ x: q.x, y: Math.min(FLOOR - 3, q.y + o * fakeGap(fk, q.x)), l: q.l }));
+  if (fakeOn()) {   // v6.8 Fake Shot: 2 see-through fakes, each on its own arc; "poof" when each one is 80% of the way down
+    const fk = S.fk, t = fakeT(fk, S.b.x); fk.pf = fk.pf || [0, 0];
+    fk.f.forEach((o, j) => {
+      if (!o) return;
+      const fs = fakeState(fk, o, t);
+      if (fs.a && !fk.pf[j]) {
+        const tr = []; for (let i = 8; i >= 1; i--) { const q = fakeState(fk, o, Math.max(0, t - i * 0.025)); tr.push({ x: q.x, y: q.y, l: 0.2 * (1 - i / 9) + 0.001 }); }
+        const fb = Object.assign({}, db, { x: fs.x, y: fs.y, vx: fs.vx, vy: fs.vy, th: 0 });
+        ctx.save(); ctx.globalAlpha = FAKE.alpha;
         ctx.fillStyle = '#0004'; ctx.beginPath(); ctx.ellipse(fb.x, FLOOR + 3, 6, 2, 0, 0, 7); ctx.fill();
-        drawTrail(fb, 0, tr, true); drawShuttle(fb);
-      } else if (!fk.pf) puffAt(fb.x, fb.y);
-    }
-    if (al <= 0 && !fk.pf) { fk.pf = 1; sfx('poof'); }
+        drawTrail(fb, 0, tr, true); drawShuttle(fb); ctx.restore();
+      } else if (!fk.pf[j] && t > 0.05) { fk.pf[j] = 1; puffAt(fs.x, fs.y); sfx('poof'); }
+    });
   }
   drawPuffs(dt);
   drawUseFx(dt); drawFeathers(dt); drawMarker();
