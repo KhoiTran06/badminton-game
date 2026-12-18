@@ -467,12 +467,12 @@ const SHOT_PHYS = { s: { k: 1.33 } };   // v3.0: ground drop back to normal phys
 const JDROP_FAST = 1.1;   // v3.0: a jump drop flies 10% faster than a ground drop
 // v3.0: online, a jump smash flies longer by half the ping (max LAG_MAX s), because lag compensation pushes the shuttle ahead by about that much.
 const LAG_MAX = 0.15;
-const VERSION = '6.4';                       // shown small in the top-left corner of the game screen
+const VERSION = '6.7';                       // shown small in the top-left corner of the game screen
 const WIN = 11, CAP = 15;
 // v5.3 SKILLS. In skill mode every player gets one random skill when a match starts.
 // Press S (or the SKILL button) to get it ready; it fires on your next fitting shot. After it fires, it recharges for SKILL_CD points.
 const SKILLS = [
-  { id: 'thunder', name: 'Thunder Smash', short: 'THUNDER', col: '#ffd84d', info: 'Your next smash flies 20% faster, with less error.' },
+  { id: 'thunder', name: 'Thunder Smash', short: 'THUNDER', col: '#ffd84d', info: 'Your next smash flies 27% faster, with less error.' },
   { id: 'fake', name: 'Fake Shot', short: 'FAKE SHOT', col: '#c39bff', info: 'Your next shot splits into 3 shuttles on the same path: 1 real, 2 fakes.' },
   // v6.1 (Khoi: 1A 2A 3A)
   { id: 'tele', name: 'Teleport', short: 'TELEPORT', col: '#4fc3ff', cd: 4, info: 'Press it while the shuttle is on your side: you blink right to the shuttle (in the air for a jump smash if it is high) and time slows down for a moment.' },
@@ -481,7 +481,7 @@ const SKILLS = [
 ];
 const skCd = k => SKILLS[k.i].cd || SKILL_CD;   // points to recharge for this player's skill
 const SKILL_CD = 3;                                  // points to recharge after a skill was used
-const THUNDER = { fast: 1.2, err: 0.7, botWhiff: 0.15 };   // speed x1.2, error spread x0.7, bots miss it 15% more often
+const THUNDER = { fast: 1.272, err: 0.7, botWhiff: 0.15 };   // speed x1.272 (v6.6, Khoi: 6% faster than x1.2), error spread x0.7, bots miss it 15% more often
 // v5.5 Fake Shot (Khoi picked C): 3 shuttles fly the SAME path, stacked one above the other; the gap grows along the path
 // (k px per px flown, at most max px). The real one is randomly the top, middle or bottom one.
 // The 2 fakes fade out after the net: fully gone at 'fade' of the way from the net to where the real one lands.
@@ -490,7 +490,7 @@ const FAKE = { max: 50, fade: 0.8, grow: 140 };   // max gap between the shuttle
 const BOT_SKILL = { thunder: [0.35, 0.55, 0.75], fake: [0.12, 0.2, 0.3], fooled: [0.67, 0.6, 0.5],
   tele: [0.3, 0.5, 0.7], feather: [0.3, 0.5, 0.7], windSt: [25, 35, 45] };   // v6.1: tele = chance on a far incoming shot; windSt = stamina at which bots use Second Wind
 const WIND = { spd: 1.15, t: 3 };
-const TELE = { ahead: 0.12, slow: 0.35, slowT: 0.55, ease: 0.35 };   // Teleport: aim at where the shuttle is in 0.12 s; then everyone runs at 0.35x for 0.55 game-seconds (~1.4 s real), easing back to normal over the last 35% (v6.4, Khoi: longer slow-mo)
+const TELE = { ahead: 0.12, slow: 0.35, slowT: 0.55, ease: 0.35, cut: 0.08 };   // Teleport: aim at where the shuttle is in 0.12 s; then everyone runs at 0.35x for 0.55 game-seconds (~1.4 s real), easing back to normal over the last 35% (v6.4, Khoi: longer slow-mo)
 // v6.2 TRAINING (Khoi: A + B, all tools, M1): practice with no score against a shuttle machine (feed) or a bot (rally).
 const TRAIN_FEED = { delay: [1.4, 0.9, 0.5], muzzle: [845, 300], mix: ['c', 'c', 's', 'd'] };   // delay before each feed (s) by speed
 let TR = null;   // training settings while training is on (practice only)
@@ -634,7 +634,8 @@ function resetPoint() {
   S.ph = 'serve'; S.lh = -1; S.lhs = -1; S.rc = 0; S.pw = -1; S.pt++; S.timer = 0; S.msg = '';
   S.fk = null; S.b.th = 0;
   for (const k of S.sk) if (k && k.cd > 0) k.cd--;   // skills recharge one step per point
-  for (const p of S.players) { p.x = servePos(p.slot); p.y = FLOOR; p.vy = 0; p.sw = 0; p.cd = 0; p.air = 0; p.ai.serveT = 0; p.ai.jumped = false; }
+  for (const p of S.players) { if (!trOn() || p.slot === S.sv) p.x = servePos(p.slot);   // v6.7 (Khoi): in training only the server moves back; everyone else stays where they are
+    p.y = FLOOR; p.vy = 0; p.sw = 0; p.cd = 0; p.air = 0; p.ai.serveT = 0; p.ai.jumped = false; }
   S.b.held = 1; S.b.vx = 0; S.b.vy = 0; placeHeld();
 }
 function placeHeld() {
@@ -718,7 +719,7 @@ function selfSkill(p) {
 function skUsed(p, id, ox) {   // a self skill fired: recharge, effects, tell the others
   const k = S.sk[p.slot]; k.arm = 0; k.cd = skCd(k);
   useFx(p.slot, id, ox, p.x); skillPop(id);
-  if (id === 'tele') S.slo = TELE.slowT;
+  if (id === 'tele') { S.slo = TELE.slowT; S.sloHs = S.hs; }
   if (mode === 'guest' && p.slot === mySlot) { G2.ue = [(G2.ue ? G2.ue[0] : 0) + 1, id, Math.round(ox)]; G2.skHold = performance.now() + 900; }
   else if (mode === 'host') S.ue = [++ueN, p.slot, id, Math.round(ox), Math.round(p.x)];
 }
@@ -1510,7 +1511,7 @@ function hostSetup() {
       gi.ue = m.ue[0]; const k = S.sk[slot];
       if (k) { k.arm = 0; k.cd = skCd(k); }
       const pp = S.players[slot];
-      if (pp && m.p) { useFx(slot, m.ue[1], m.ue[2], m.p[0]); skillPop(m.ue[1]); if (m.ue[1] === 'tele') S.slo = TELE.slowT; S.ue = [++ueN, slot, m.ue[1], m.ue[2], m.p[0]]; }
+      if (pp && m.p) { useFx(slot, m.ue[1], m.ue[2], m.p[0]); skillPop(m.ue[1]); if (m.ue[1] === 'tele') { S.slo = TELE.slowT; S.sloHs = S.hs; } S.ue = [++ueN, slot, m.ue[1], m.ue[2], m.p[0]]; }
     }
     const p = S.players[slot]; if (!p || !m.p) return;
     // Guests move their own player locally (no delay); the host draws it smoothly from the received positions.
@@ -1652,7 +1653,7 @@ function onSnapshot(m) {
     }
     else { S.b.tx = tb.x; S.b.ty = tb.y; S.b.vx = tb.vx; S.b.vy = tb.vy; S.b.ns = tb.ns; S.b.k = tb.k; S.b.g = tb.g; }
   }
-  if (m.ue && m.ue[0] !== G2.ueN) { if (G2.ueN !== undefined && m.ue[1] !== mySlot) { useFx(m.ue[1], m.ue[2], m.ue[3], m.ue[4]); skillPop(m.ue[2]); if (m.ue[2] === 'tele') S.slo = TELE.slowT; } G2.ueN = m.ue[0]; }
+  if (m.ue && m.ue[0] !== G2.ueN) { if (G2.ueN !== undefined && m.ue[1] !== mySlot) { useFx(m.ue[1], m.ue[2], m.ue[3], m.ue[4]); skillPop(m.ue[2]); if (m.ue[2] === 'tele') { S.slo = TELE.slowT; S.sloHs = S.hs; } } G2.ueN = m.ue[0]; }
   if (m.hx && m.hx[0] !== G2.hx) { if (G2.hx !== undefined && m.hx[1] !== mySlot) { hitFx(m.hx[2], m.hx[3], m.hx[4], m.hx[5]); if (m.hx[6]) skillPop(m.hx[6]); } G2.hx = m.hx[0]; }   // hit ring + sound for other players' hits
   if (m.nf !== G2.nf) { if (G2.nf !== undefined && m.nf > G2.nf) netFx(m.nk); G2.nf = m.nf; }   // net touch effects from the host
   if (wasLobby !== (m.ph === 'lobby')) renderRoom();
@@ -1674,7 +1675,7 @@ function guestWant(slot) { if (mode !== 'guest') return; G2.ws++; G2.want = slot
 // =====================================================================
 function update(dt) {
   if (!S || paused) { queue = []; return; }
-  if (S.slo > 0) S.slo -= dt;
+  if (S.slo > 0) { if (S.hs !== S.sloHs) S.slo = Math.min(S.slo, TELE.cut); S.slo -= dt; }   // v6.5: once the shuttle is hit after a Teleport, the slow-mo ends quickly
   const me = S.players[mySlot];
   if (me) { const m = mirrored(); me.in.l = m ? keys.r : keys.l; me.in.r = m ? keys.l : keys.r; }   // screen direction, not world direction
   // button presses
