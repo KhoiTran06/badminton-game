@@ -467,7 +467,7 @@ const SHOT_PHYS = { s: { k: 1.33 } };   // v3.0: ground drop back to normal phys
 const JDROP_FAST = 1.1;   // v3.0: a jump drop flies 10% faster than a ground drop
 // v3.0: online, a jump smash flies longer by half the ping (max LAG_MAX s), because lag compensation pushes the shuttle ahead by about that much.
 const LAG_MAX = 0.15;
-const VERSION = '6.9';                       // shown small in the top-left corner of the game screen
+const VERSION = '7.1';                       // shown small in the top-left corner of the game screen
 const WIN = 11, CAP = 15;
 // v5.3 SKILLS. In skill mode every player gets one random skill when a match starts.
 // Press S (or the SKILL button) to get it ready; it fires on your next fitting shot. After it fires, it recharges for SKILL_CD points.
@@ -541,6 +541,10 @@ const BOT = { spd:[0.68,0.8,0.92], react:[0.36,0.27,0.16], err:[78,50,18], miss:
 const BOT1 = { spd:[0.74,0.87,0.94], react:[0.3,0.22,0.14], err:[60,38,12], miss:[0.75,0.55,0.32], whiff:[0.08,0.06,0.03], xerr:[52,44,20], defW:[0,0,0.12],
   deep:[0.25,0.4,0.55], smash:[0.3,0.6,0.8], jump:[0.2,0.5,0.8] };
 const bv = (key, d) => (S.md === 1 ? BOT1 : BOT)[key][d];   // bot value for the current mode
+// v7.0 (Khoi: doubles bots too good, the net player reacts too fast): in doubles every bot waits a moment after the other
+// team hits before it moves or swings (netReact for the front player, backReact for the back one), and a shuttle that
+// crosses low and tight over the tape (within netZone px of the net, below NET_TOP - 30) is missed netWhiff of the time.
+const DBL = { on: 1, netReact: [0.32, 0.26, 0.2], backReact: [0.1, 0.07, 0.05], netWhiff: [0.5, 0.4, 0.3], netZone: 70, late: 0.2, lateT: 0.15, upAt: 200, backAt: 280 };
 const COLORS = ['#ff5a5f', '#2bb5a8', '#ff9f43', '#6c8cff'];   // jersey colors P1..P4
 const TEAM_COL = ['#f5a04a', '#f6f2e2'];   // logo colors: orange left, cream right
 
@@ -607,6 +611,18 @@ function startPos(slot, md) {
   if (md === 1) return slot === 0 ? 180 : 780;
   return [140, 820, 330, 630][slot];
 }
+// v7.0 doubles rotation (Khoi): a bot whose partner is a person takes the other role. When the partner comes up to the
+// net the bot drops back, when the partner goes deep the bot moves up (hysteresis: DBL.upAt / DBL.backAt px from the net).
+function dblRole(p) {
+  const ai = p.ai, mate = S.players[(p.slot + 2) % 4];
+  if (!ai.role || S.ph !== 'rally') ai.role = p.slot >= 2 ? 'f' : 'b';
+  if (mate && mate.ctrl !== 'bot' && S.ph === 'rally') {
+    const md = Math.abs(mate.x - NETX);
+    if (ai.role === 'f' && md < DBL.upAt) ai.role = 'b'; else if (ai.role === 'b' && md > DBL.backAt) ai.role = 'f';
+  }
+  return ai.role;
+}
+const dblHome = p => startPos(p.team === 0 ? (dblRole(p) === 'f' ? 2 : 0) : (dblRole(p) === 'f' ? 3 : 1), 2);
 function mkPlayer(slot, md, ctrl) {
   return { slot, team: team(slot), f: dirOf(team(slot)), x: startPos(slot, md), y: FLOOR, vy: 0, vx: 0,
     sw: 0, cd: 0, shot: 'c', run: 0, air: 0, st: 100, hitDone: true, ctrl, in: { l: 0, r: 0 },
@@ -1188,16 +1204,23 @@ function bot(p, dt) {
     ai.tx = servePos(p.slot);
   } else if (S.ph === 'rally') {
     ai.t -= dt;
+    if (S.md === 2 && DBL.on && S.lh !== p.team && ai.dHs !== S.hs) {   // v7.0: doubles reaction delay after each opponent hit
+      ai.dHs = S.hs; const mate = S.players[(p.slot + 2) % 4];
+      ai.front = !mate || Math.abs(p.x - NETX) < Math.abs(mate.x - NETX);
+      ai.wait = (ai.front ? DBL.netReact : DBL.backReact)[d] * rnd(0.7, 1.3) + (Math.random() < DBL.late ? DBL.lateT * rnd(0.7, 1.3) : 0);   // sometimes a late read, like a person ai.netW = mate && mate.ai.dHs === S.hs ? mate.ai.netW : Math.random() < DBL.netWhiff[d];   // one roll per team and shot
+    }
+    if (ai.wait > 0) ai.wait -= dt;
+    if (ai.wait > 0 && S.lh !== p.team) { p.in.l = p.in.r = 0; movePlayer(p, dt, bv('spd', d)); return; }   // still reading the shot
     if (ai.t <= 0) {
       ai.t = bv('react', d); ai.hold = false;
-      ai.tx = startPos(p.slot, S.md);
+      ai.tx = S.md === 2 ? dblHome(p) : startPos(p.slot, S.md);
       if (S.lh !== p.team) {
         if (ai.hs !== S.hs) { ai.hs = S.hs; ai.whiff = Math.random() < bv('whiff', d) + (S.b.k === SHOT_PHYS.s.k ? bv('defW', d) : 0) + (S.b.th ? THUNDER.botWhiff : 0) + (S.b.ft ? FEATHER.botWhiff : 0); }   // decide once per incoming shot; v5.2 defW = extra miss chance vs a smash (weaker Hard defense)
         const px = predict(p.team);
         let mine = true;
         if (S.md === 2) {
           const mate = S.players[(p.slot + 2) % 4];
-          const front = Math.abs(startPos(p.slot, 2) - NETX) < Math.abs(startPos(mate.slot, 2) - NETX);
+          const front = mate.ctrl === 'bot' ? Math.abs(startPos(p.slot, 2) - NETX) < Math.abs(startPos(mate.slot, 2) - NETX) : dblRole(p) === 'f';
           const near = Math.abs(px - NETX) < 190;
           mine = front === near;
         }
@@ -1228,7 +1251,8 @@ function bot(p, dt) {
   const dx = ai.tx - p.x;
   if (dx > 8) p.in.r = 1; else if (dx < -8) p.in.l = 1;
   movePlayer(p, dt, bv('spd', d));
-  const h = ai.whiff && ai.hs === S.hs ? null : tryHit(p);   // a whiff: the bot swings but the racket misses the shuttle
+  const tight = S.md === 2 && DBL.on && ai.netW && ai.dHs === S.hs && Math.abs(S.b.x - NETX) < DBL.netZone && S.b.y > NET_TOP - 30;   // v7.0: tight net shot missed
+  const h = (ai.whiff && ai.hs === S.hs) || tight ? null : tryHit(p);   // a whiff: the bot swings but the racket misses the shuttle
   if (h) {   // bots pick their own aim depth; weaker bots miss the sweet spot more
     const r = Math.random(); let ad = r < bv('deep', d) ? 1 : r < bv('deep', d) + 0.2 ? -1 : 0;
     if (isSmart()) {   // C: aim away from the opponent (short drops when you are back, deep clears when you are at the net)
@@ -2074,6 +2098,11 @@ function drawSprite(p, st) {
     sy -= an.land * 0.4; sx += an.land * 0.25; }
   if (cheer) dy = -Math.max(0, Math.sin(an.t * 9)) * 10;
   ctx.fillStyle = '#0004'; ctx.beginPath(); ctx.ellipse(p.x, FLOOR + 3, 32 - (FLOOR - p.y) * 0.06, 7, 0, 0, 7); ctx.fill();
+  if (S && S.md === 2 && p.slot === mySlot) {   // v7.1 (Khoi picked A, only for me): orange ring under my own player in doubles
+    ctx.save(); ctx.globalAlpha = 0.95; ctx.strokeStyle = '#f5a04a'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.ellipse(p.x, FLOOR + 3, 36, 9, 0, 0, 7); ctx.stroke();
+    ctx.globalAlpha = 0.18; ctx.fillStyle = '#f5a04a'; ctx.fill(); ctx.restore();
+  }
   ctx.save(); ctx.translate(p.x, p.y + dy + oy); ctx.rotate(rot); ctx.scale(f * K * sx, K * sy);
   ctx.drawImage(im, -ax * im.ow, -im.oh + 4, im.ow, im.oh);   // im is shrunk to screen size; draw it at source size
   ctx.restore();
