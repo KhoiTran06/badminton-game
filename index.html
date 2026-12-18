@@ -275,7 +275,7 @@ input{background:#1a191e;border:1px solid var(--line);border-radius:10px;padding
         <p class="mp">Play right now against bots.</p>
         <div class="opts"><button class="chip sel" data-md="1">1v1</button><button class="chip" data-md="2">2v2</button></div>
         <div class="opts"><button class="chip" data-df="0">Easy</button><button class="chip sel" data-df="1">Medium</button><button class="chip" data-df="2">Hard</button></div>
-        <img class="art" id="artPractice" src="sprites/sj3.png" alt="">
+        <img class="art" id="artPractice" src="sprites/art/classic_js.png" alt="">
         <div class="cta"><button class="btn main big" id="bPractice">Play ▶</button><button class="btn" id="bResume" style="display:none">Resume</button></div>
       </div>
       <div class="mcard">
@@ -322,7 +322,7 @@ input{background:#1a191e;border:1px solid var(--line);border-radius:10px;padding
       <div class="dhead"><h2>Controls</h2><button class="pillb" data-close="helpPanel">✕ Close</button></div>
       <div class="help" id="helpKeys"><b>A D</b> run · <b>W</b> jump · <b>J</b> clear · <b>K</b> smash · <b>L</b> drop · <b>S</b> skill · <b>Esc</b> pause · hold <b>A</b>/<b>D</b> while hitting: toward the net = short, away = deep (riskier) · <b>1</b>–<b>4</b> quick messages</div>
       <div class="help" id="helpTouch" style="display:none">Turn your phone sideways. <b>◀ ▶</b> run · <b>Jump</b> · <b>Clear</b> high and deep · <b>Smash</b> when the shuttle is above the net · <b>Drop</b> short shot · <b>Skill</b> (in skill mode) · hold <b>◀</b> or <b>▶</b> while hitting: toward the net = short, away = deep (riskier)</div>
-      <div class="help">Skills: <b>Thunder Smash</b> your next smash is 20% faster with a lightning trail · <b>Fake Shot</b> your next shot flies as 3 shuttles, only one is real. A used skill comes back after 3 points.</div>
+      <div class="help">Skills: press <b>S</b> (or <b>Skill</b>) to use yours. <b>Thunder Smash</b> faster smash · <b>Fake Shot</b> 3 shuttles, 1 real · <b>Teleport</b> blink to the shuttle · <b>Second Wind</b> full stamina + speed · <b>Feather Touch</b> perfect net drop. A used skill comes back after 3 points (Teleport 4).</div>
     </div>
   </div>
 </div>
@@ -435,22 +435,30 @@ const SHOT_PHYS = { s: { k: 1.33 } };   // v3.0: ground drop back to normal phys
 const JDROP_FAST = 1.1;   // v3.0: a jump drop flies 10% faster than a ground drop
 // v3.0: online, a jump smash flies longer by half the ping (max LAG_MAX s), because lag compensation pushes the shuttle ahead by about that much.
 const LAG_MAX = 0.15;
-const VERSION = '5.8';                       // shown small in the top-left corner of the game screen
+const VERSION = '6.1';                       // shown small in the top-left corner of the game screen
 const WIN = 11, CAP = 15;
 // v5.3 SKILLS. In skill mode every player gets one random skill when a match starts.
 // Press S (or the SKILL button) to get it ready; it fires on your next fitting shot. After it fires, it recharges for SKILL_CD points.
 const SKILLS = [
   { id: 'thunder', name: 'Thunder Smash', short: 'THUNDER', col: '#ffd84d', info: 'Your next smash flies 20% faster, with less error.' },
   { id: 'fake', name: 'Fake Shot', short: 'FAKE SHOT', col: '#c39bff', info: 'Your next shot splits into 3 shuttles on the same path: 1 real, 2 fakes.' },
+  // v6.1 (Khoi: 1A 2A 3A)
+  { id: 'tele', name: 'Teleport', short: 'TELEPORT', col: '#4fc3ff', cd: 4, info: 'When the next shuttle comes to your side, you blink straight to the best spot to hit it.' },
+  { id: 'wind', name: 'Second Wind', short: 'SECOND WIND', col: '#6fe08a', info: 'Instantly refills your stamina and you run 15% faster for 3 seconds.' },
+  { id: 'feather', name: 'Feather Touch', short: 'FEATHER', col: '#e8e2ff', info: 'Your next drop is a perfect net shot: it just clears the net and falls almost straight down.' },
 ];
+const skCd = k => SKILLS[k.i].cd || SKILL_CD;   // points to recharge for this player's skill
 const SKILL_CD = 3;                                  // points to recharge after a skill was used
 const THUNDER = { fast: 1.2, err: 0.7, botWhiff: 0.15 };   // speed x1.2, error spread x0.7, bots miss it 15% more often
 // v5.5 Fake Shot (Khoi picked C): 3 shuttles fly the SAME path, stacked one above the other; the gap grows along the path
 // (k px per px flown, at most max px). The real one is randomly the top, middle or bottom one.
 // The 2 fakes fade out after the net: fully gone at 'fade' of the way from the net to where the real one lands.
-const FAKE = { k: 0.16, max: 50, fade: 0.8 };
+const FAKE = { max: 50, fade: 0.8 };   // max gap between the shuttles (px); fakes vanish at 80% of net -> landing
 // Bots: chance to use the skill when it fits [Easy, Medium, Hard]; chance to chase a fake shuttle (2 of 3 are fake, so random = 0.67)
-const BOT_SKILL = { thunder: [0.35, 0.55, 0.75], fake: [0.12, 0.2, 0.3], fooled: [0.67, 0.6, 0.5] };
+const BOT_SKILL = { thunder: [0.35, 0.55, 0.75], fake: [0.12, 0.2, 0.3], fooled: [0.67, 0.6, 0.5],
+  tele: [0.3, 0.5, 0.7], feather: [0.3, 0.5, 0.7], windSt: [25, 35, 45] };   // v6.1: tele = chance on a far incoming shot; windSt = stamina at which bots use Second Wind
+const WIND = { spd: 1.15, t: 3 };                     // Second Wind: run speed x1.15 for 3 s
+const FEATHER = { k: 2.2, g: 1500, d: [45, 75], gap: 4, err: 1.25, botWhiff: 0.05 };   // Feather Touch flight; the return is 40% less accurate
 // v5.3 TOURNAMENT: singles knockout, 4 or 8 players, empty places are bots. Games are shorter (first to TOUR_WIN).
 const TOUR_WIN = 11, TOUR_CAP = 15;   // v5.4 (Khoi): tournament games to 11
 const TOUR_FINAL_BO = 3;               // v5.4 (Khoi): the final is best of 3 games (first to win 2)
@@ -639,7 +647,9 @@ function takeSkill(slot, kind) {
   const id = SKILLS[k.i].id;
   if (kind === 'sh' || kind === 'ss') return '';      // never on a serve
   if (id === 'thunder' && kind !== 's') return '';    // Thunder Smash waits for a smash
-  k.arm = 0; k.cd = SKILL_CD;
+  if (id === 'feather' && kind !== 'd') return '';    // Feather Touch waits for a drop
+  if (id === 'tele' || id === 'wind') return '';      // these fire by themselves (selfSkill), not on a hit
+  k.arm = 0; k.cd = skCd(k);
   return id;
 }
 function skillPop(id) {   // big name of the skill above the net + sound
@@ -647,18 +657,98 @@ function skillPop(id) {   // big name of the skill above the net + sound
   popTxt = k.name.toUpperCase() + '!'; popT = 1.1; popCol = k.col;
   sfx(id);
 }
+// v6.1 skills that fire by themselves, run by whoever moves the player (host/practice: own player + bots; guest: own player).
+// Second Wind fires as soon as it is armed. Teleport waits until the other team hits the shuttle toward this player.
+let ueN = 0;
+function teleTarget(p) {
+  const x = predict(p.team) - p.f * (16 + SWEET_OFF.oh.x * REACH_K);
+  const lo = p.team === 0 ? 10 : NETX + 26, hi = p.team === 0 ? NETX - 26 : W - 10;
+  return Math.max(lo, Math.min(hi, x));
+}
+function selfSkill(p) {
+  const k = S.sk && S.sk[p.slot]; if (!k || !k.arm || !S.players[p.slot]) return;
+  const id = SKILLS[k.i].id; let ox = p.x;
+  if (id === 'wind') { p.st = 100; p.boost = WIND.t; }
+  else if (id === 'tele') {
+    if (S.ph !== 'rally' || S.b.held || S.lh < 0 || S.lh === p.team) return;
+    if (S.md === 2) {   // doubles: only the partner nearer to where it comes down teleports
+      const mate = S.players[(p.slot + 2) % 4], px = predict(p.team);
+      if (mate && Math.abs(mate.x - px) < Math.abs(p.x - px) - 20) return;
+    }
+    const tx = teleTarget(p); if (Math.abs(tx - p.x) < 40) return;   // already close: keep it for a later shot
+    p.x = tx; p.vx = 0;
+  } else return;
+  k.arm = 0; k.cd = skCd(k);
+  useFx(p.slot, id, ox, p.x); skillPop(id);
+  if (mode === 'guest' && p.slot === mySlot) { G2.ue = [(G2.ue ? G2.ue[0] : 0) + 1, id, Math.round(ox)]; G2.skHold = performance.now() + 900; }
+  else if (mode === 'host') S.ue = [++ueN, p.slot, id, Math.round(ox), Math.round(p.x)];
+}
+const uFx = [];   // effects of Teleport / Second Wind: { slot, id, ox, nx, t }
+function useFx(slot, id, ox, nx) { uFx.push({ slot, id, ox, nx, t: 0 }); }
+function drawUseFx(dt) {
+  for (let i = uFx.length - 1; i >= 0; i--) {
+    const f = uFx[i]; f.t += dt; const T = f.id === 'wind' ? 1.3 : 0.6, u = f.t / T;
+    if (u >= 1) { uFx.splice(i, 1); continue; }
+    const p = S.players[f.slot]; if (!p) continue;
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    if (f.id === 'tele') {
+      const A = 1 - u, c = '#4fc3ff';
+      for (const [x, big] of [[f.ox, 0], [p.x, 1]]) {
+        const g = ctx.createRadialGradient(x, FLOOR - 85, 0, x, FLOOR - 85, 90);
+        g.addColorStop(0, '#e6f8ffaa'); g.addColorStop(0.4, '#4fc3ff66'); g.addColorStop(1, '#4fc3ff00');
+        ctx.globalAlpha = A * (big ? 0.9 : 0.6); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, FLOOR - 85, 90, 0, 7); ctx.fill();
+        ctx.globalAlpha = A; ctx.strokeStyle = c; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(x, FLOOR + 3, 30 + 40 * u, (30 + 40 * u) * 0.22, 0, 0, 7); ctx.stroke();
+      }
+      ctx.fillStyle = '#bfeaff';   // sparks rising from the old spot
+      for (let q = 0; q < 24; q++) { const h = (q * 37 % 100) / 100, w = ((q * 53) % 100) / 100 - 0.5; ctx.globalAlpha = A * (0.5 + 0.5 * h); ctx.fillRect(f.ox + w * 60, FLOOR - 20 - h * 170 - u * 60, 3, 3); }
+      ctx.globalAlpha = A * 0.8; ctx.strokeStyle = '#a8e6ff'; ctx.lineWidth = 2.5; ctx.setLineDash([2, 10]); ctx.beginPath();
+      ctx.moveTo(f.ox, FLOOR - 100); ctx.quadraticCurveTo((f.ox + p.x) / 2, FLOOR - 190, p.x, FLOOR - 110); ctx.stroke(); ctx.setLineDash([]);
+    } else if (f.id === 'wind') {
+      const A = u < 0.8 ? 1 : (1 - u) / 0.2, x = p.x, y = p.y;
+      const g = ctx.createRadialGradient(x, y - 85, 0, x, y - 85, 95);
+      g.addColorStop(0, '#d6ffd988'); g.addColorStop(0.4, '#6fe08a55'); g.addColorStop(1, '#6fe08a00');
+      ctx.globalAlpha = A; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y - 85, 95, 0, 7); ctx.fill();
+      for (let k = 0; k < 3; k++) {
+        ctx.globalAlpha = A * (0.8 - k * 0.2); ctx.strokeStyle = k ? '#b6ffc4' : '#6fe08a'; ctx.lineWidth = 3 - k * 0.7; ctx.beginPath();
+        for (let t = 0; t <= 1.001; t += 0.04) { const a = t * 10 + k * 2.1 + f.t * 9, yy = y - 10 - t * 190, rx = 46 - t * 12; const xx = x + Math.cos(a) * rx; t ? ctx.lineTo(xx, yy + Math.sin(a) * 9) : ctx.moveTo(xx, yy + Math.sin(a) * 9); }
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#d6ffd9';
+      for (let q = 0; q < 16; q++) { const h = frac(q * 0.37 + f.t * 0.9), w = ((q * 53) % 100) / 100 - 0.5; ctx.globalAlpha = A * (1 - h); ctx.fillRect(x + w * 90, y - h * 210, 3, 7); }
+    }
+    ctx.restore();
+  }
+}
+// Feather Touch flight: lands just behind the net (FEATHER.d px), heavy drag so it falls almost straight down. No aim error.
+function featherAim(t, bx, by, r1) {
+  const tx = NETX + dirOf(t) * (FEATHER.d[0] + r1 * (FEATHER.d[1] - FEATHER.d[0])), k = FEATHER.k, g = FEATHER.g;
+  let last = null;
+  for (let T = 0.45; T < 1.6; T += 0.05) {
+    const q = 1 - Math.exp(-k * T), vt = g / k, vx = (tx - bx) * k / q, vy = ((FLOOR - by) - vt * T) * k / q + vt;
+    const sm = { x: bx, y: by, vx, vy, k, g }; let ok = true;
+    for (let i = 0; i < 400; i++) { const px = sm.x; stepB2(sm, 1 / 120); if ((px - NETX) * (sm.x - NETX) <= 0 && px !== sm.x) { ok = sm.y < NET_TOP - NETP.R - FEATHER.gap; break; } if (sm.y > FLOOR) break; }
+    if (ok) return { vx, vy, k, g }; last = { vx, vy, k, g };
+  }
+  return last;
+}
 // Fake Shot: S.fk = { id: hit number, r: where the real one is (0 top, 1 middle, 2 bottom), x0, y0: hit spot, lx: landing x }.
 // The fakes are drawn from the real shuttle's position, so host and guests always agree and nothing extra flies.
 function makeFake(bx, by, r1) {
   const s0 = { x: S.b.x, y: S.b.y, vx: S.b.vx, vy: S.b.vy, k: S.b.k, g: S.b.g };
   for (let i = 0; i < 600 && s0.y < FLOOR; i++) stepB2(s0, 1 / 120);   // where the real shuttle lands
-  S.fk = { id: S.hs, r: Math.floor(frac(r1 * 7.77) * 3), x0: bx, y0: by, lx: s0.x };
+  S.fk = { id: S.hs, r: Math.floor(frac(r1 * 7.77) * 3), x0: bx, y0: by, lx: s0.x, sp: +(0.15 + 0.35 * frac(r1 * 3.91)).toFixed(3) };
 }
 const fakeOn = () => S.fk && S.fk.id === S.hs && S.ph === 'rally';
-const fakeGap = (fk, x, y) => Math.min(FAKE.max, Math.hypot(x - fk.x0, y - fk.y0) * FAKE.k);
-function fakeAlpha(fk, x) {   // 1 before the net, then fades to 0 at FAKE.fade of the way from the net to the landing spot
-  const side = Math.sign(fk.lx - NETX), d = (x - NETX) * side, D = Math.abs(fk.lx - NETX) * FAKE.fade;
-  return d <= 0 ? 1 : Math.max(0, 1 - d / Math.max(20, D));
+// v6.0 (Khoi: F2 + F3): the 3 shuttles fly stacked as one until a random split point after the net (fk.sp of the way
+// from the net to the landing spot), then fan out; the fakes vanish in a purple "poof" at FAKE.fade of the way.
+function fakeGap(fk, x) {
+  const side = Math.sign(fk.lx - NETX) || 1, d = (x - NETX) * side, D = Math.max(20, Math.abs(fk.lx - NETX));
+  const sp = fk.sp === undefined ? 0.3 : fk.sp, past = d - sp * D, grow = Math.max(10, (FAKE.fade - sp) * D * 0.5);
+  return past <= 0 ? 0 : FAKE.max * Math.min(1, past / grow);
+}
+function fakeAlpha(fk, x) {   // 1 until FAKE.fade of the way from the net to the landing spot, then 0 (gone in a poof)
+  const side = Math.sign(fk.lx - NETX) || 1, d = (x - NETX) * side, D = Math.max(20, Math.abs(fk.lx - NETX));
+  return d < D * FAKE.fade ? 1 : 0;
 }
 const fakeOffs = fk => [0, 1, 2].filter(i => i !== fk.r).map(i => i - fk.r);   // stack steps of the 2 fakes (-2..2, minus = higher)
 
@@ -763,18 +853,19 @@ function doHit(slot, kind, bx, by, r1, r2, air, ad, q, sw, lx, sk) {   // sw: sw
   let fast = kind === 's' && air && sweet ? JS_SWEET_FAST : kind === 'd' && air ? JDROP_FAST : 0;
   const th = sk === 'thunder' && kind === 's';
   if (th) { fast = (fast || 1) * THUNDER.fast; q = Math.round(q * THUNDER.err); }   // Thunder Smash: faster and more accurate
-  const v = aim(kind, t, bx, by, r1, r2, air, ad, q, fast, 0, kind === 's' && air ? lx : 0, sweet);
+  if (S.b.ft) q = Math.round(q * FEATHER.err);   // returning a Feather Touch is harder
+  const ft = sk === 'feather' && kind === 'd';
+  const v = ft ? featherAim(t, bx, by, r1) : aim(kind, t, bx, by, r1, r2, air, ad, q, fast, 0, kind === 's' && air ? lx : 0, sweet);
   S.srv = kind === 'sh' || kind === 'ss';   // true until someone returns the serve
   Object.assign(S.b, { x: bx, y: by, vx: v.vx, vy: v.vy, k: v.k, g: v.g, held: 0, ns: frac(r1 * 9301.7 + r2 * 49297.3), ev: null });
   delete S.b.tx; delete S.b.ty;   // forget the guest's old smoothing target (it was making guest serves fly off)
-  S.b.th = th ? 1 : 0; S.fk = null;
+  S.b.th = th ? 1 : 0; S.b.ft = ft ? 1 : 0; S.fk = null;
   S.lh = t; S.lhs = slot; S.hs++; S.ph = 'rally'; S.msg = ''; S.rc++;
   longPop(S.rc);
   for (const p of S.players) p.ai.jumped = false;
   if (pl) pl.hitDone = true;
   const power = kind === 's' ? (air ? 1 : 0.8) : kind === 'd' || kind === 'sh' ? 0.25 : 0.55;
   if (sk === 'fake') makeFake(bx, by, r1);
-  if (th) thPath.length = 0;
   S.hx = [++hxN, slot, Math.round(bx), Math.round(by), power, sweet ? 1 : 0, sk || ''];
   if (sk) skillPop(sk);
   const st = S.stats[slot];
@@ -825,7 +916,8 @@ function inReach(p, b) { const c = reachC(p, b); return Math.hypot(b.x - c.x, b.
 // 4. PLAYERS + BOTS
 // =====================================================================
 function movePlayer(p, dt, spd) {
-  p.vx = (p.in.r - p.in.l) * RUN * (spd || 1) * staFac(p);
+  if (p.boost > 0) p.boost -= dt;
+  p.vx = (p.in.r - p.in.l) * RUN * (spd || 1) * staFac(p) * (p.boost > 0 ? WIND.spd : 1);
   const moving = p.vx !== 0;
   if (moving) p.st -= STA.run * dt;
   else if (!p.air) p.st += (S.ph === 'rally' ? STA.regen : STA.rest) * dt;
@@ -963,7 +1055,7 @@ function fakeTx(p) {
       const o = fakeOffs(S.fk)[Math.random() < 0.5 ? 0 : 1], s0 = { x: S.b.x, y: S.b.y, vx: S.b.vx, vy: S.b.vy, k: S.b.k, g: S.b.g };
       for (let i = 0; i < 600; i++) {
         stepB2(s0, 1 / 120);
-        const y = s0.y + o * fakeGap(S.fk, s0.x, s0.y), own = p.team === 0 ? s0.x < NETX : s0.x > NETX;
+        const y = s0.y + o * fakeGap(S.fk, s0.x), own = p.team === 0 ? s0.x < NETX : s0.x > NETX;
         if ((own && s0.vy > 0 && y > FLOOR - 110) || s0.y > FLOOR) { ai.fkX = s0.x; break; }
       }
     }
@@ -974,6 +1066,14 @@ function fakeTx(p) {
 function bot(p, dt) {
   const ai = p.ai, d = diff;
   p.in.l = p.in.r = 0;
+  if (skReady(p.slot) && S.ph === 'rally') {   // v6.1: Second Wind when tired; Teleport on a far incoming shot
+    const id = SKILLS[S.sk[p.slot].i].id;
+    if (id === 'wind' && p.st < BOT_SKILL.windSt[d]) armSkill(p.slot);
+    if (id === 'tele' && S.lh >= 0 && S.lh !== p.team && !S.b.held && ai.tkFor !== S.hs) {
+      ai.tkFor = S.hs; if (Math.abs(teleTarget(p) - p.x) > 150 && Math.random() < BOT_SKILL.tele[d]) armSkill(p.slot);
+    }
+  }
+  selfSkill(p);
   const smart = isSmart() && S.ph === 'rally';
   if (smart) smartBot(p, dt);
   if (S.ph === 'serve') {
@@ -985,7 +1085,7 @@ function bot(p, dt) {
       ai.t = bv('react', d); ai.hold = false;
       ai.tx = startPos(p.slot, S.md);
       if (S.lh !== p.team) {
-        if (ai.hs !== S.hs) { ai.hs = S.hs; ai.whiff = Math.random() < bv('whiff', d) + (S.b.k === SHOT_PHYS.s.k ? bv('defW', d) : 0) + (S.b.th ? THUNDER.botWhiff : 0); }   // decide once per incoming shot; v5.2 defW = extra miss chance vs a smash (weaker Hard defense)
+        if (ai.hs !== S.hs) { ai.hs = S.hs; ai.whiff = Math.random() < bv('whiff', d) + (S.b.k === SHOT_PHYS.s.k ? bv('defW', d) : 0) + (S.b.th ? THUNDER.botWhiff : 0) + (S.b.ft ? FEATHER.botWhiff : 0); }   // decide once per incoming shot; v5.2 defW = extra miss chance vs a smash (weaker Hard defense)
         const px = predict(p.team);
         let mine = true;
         if (S.md === 2) {
@@ -1013,7 +1113,7 @@ function bot(p, dt) {
       const key = o ? smartShot(p, o) : S.b.y < NET_TOP - 25 && r < bv('smash', d) ? 'k' : r < 0.65 ? 'j' : 'd';
       if (skReady(p.slot)) {   // v5.3: bots use their skill sometimes (Thunder only on a smash)
         const id = SKILLS[S.sk[p.slot].i].id;
-        if (id === 'thunder' ? key === 'k' && Math.random() < BOT_SKILL.thunder[d] : Math.random() < BOT_SKILL.fake[d]) armSkill(p.slot);
+        if (id === 'thunder' ? key === 'k' && Math.random() < BOT_SKILL.thunder[d] : id === 'feather' ? key === 'd' && Math.random() < BOT_SKILL.feather[d] : id === 'fake' && Math.random() < BOT_SKILL.fake[d]) armSkill(p.slot);
       }
       press(p, key);
     }
@@ -1314,6 +1414,12 @@ function hostSetup() {
     gi.rm = m.rm;
     if (slot < 0 || S.ph === 'lobby') return;
     if ((m.ka | 0) > (gi.ka | 0)) { gi.ka = m.ka | 0; armSkill(slot); }   // v5.3: the guest pressed its skill key
+    if (m.ue && m.ue[0] > (gi.ue | 0)) {   // v6.1: the guest used Teleport / Second Wind on its own player
+      gi.ue = m.ue[0]; const k = S.sk[slot];
+      if (k) { k.arm = 0; k.cd = skCd(k); }
+      const pp = S.players[slot];
+      if (pp && m.p) { useFx(slot, m.ue[1], m.ue[2], m.p[0]); skillPop(m.ue[1]); S.ue = [++ueN, slot, m.ue[1], m.ue[2], m.p[0]]; }
+    }
     const p = S.players[slot]; if (!p || !m.p) return;
     // Guests move their own player locally (no delay); the host draws it smoothly from the received positions.
     bufPush(gi.buf, m.gt, m.p[0], m.p[1]);
@@ -1371,9 +1477,10 @@ function hostSnapshot() {
     t: now, ph: S.ph, sv: S.sv, sc: S.sc, lh: S.lh, hs: S.hs, hx: S.hx, pt: S.pt, mid: S.mid, md: S.md, w: S.w, msg: S.msg, pw: S.pw,
     rc: S.rc, se: S.se, eo: S.players.map((_, i) => hostEmo[i] || 0),
     pg: roster.map(id => (gInfo.get(id) || {}).ping || 0),
-    b: [r(S.b.x), r(S.b.y), r(S.b.vx), r(S.b.vy), S.b.held, S.b.ns === undefined ? 0.5 : +S.b.ns.toFixed(5), +(S.b.k || DRAG).toFixed(3), S.b.g || G, S.b.th ? 1 : 0], nf: S.nf || 0, nk: S.nk || '',
+    b: [r(S.b.x), r(S.b.y), r(S.b.vx), r(S.b.vy), S.b.held, S.b.ns === undefined ? 0.5 : +S.b.ns.toFixed(5), +(S.b.k || DRAG).toFixed(3), S.b.g || G, S.b.th ? 1 : 0, S.b.ft ? 1 : 0], nf: S.nf || 0, nk: S.nk || '',
     skm: S.skm, wn: S.win, bo: S.bo, gw: S.gw, sk: S.sk.map(k => k ? [k.i, k.cd, k.arm] : 0),
-    fk: S.fk ? [S.fk.id, S.fk.r, r(S.fk.x0), r(S.fk.y0), r(S.fk.lx)] : 0,
+    ue: S.ue || 0,
+    fk: S.fk ? [S.fk.id, S.fk.r, r(S.fk.x0), r(S.fk.y0), r(S.fk.lx), S.fk.sp] : 0,
     p: S.players.map(p => [r(p.x), r(p.y), +p.sw.toFixed(2), +p.run.toFixed(2), p.air, p.shot, Math.round(p.st)])
   };
   // Room info (slots, names, ready) changes rarely: send it for a short time after a change, and once a second.
@@ -1390,7 +1497,7 @@ function rematchVotes() {   // [players who pressed Rematch, players needed] (bo
 const G2 = { last: null, lastAt: 0, hc: 0, h: null, expectHs: -1, expectAt: 0, mid: -1, pt: -1, meta: null, ws: 0, want: -1, ready: 0, em: null, rm: -1, nAt: 0, eo: [], ka: 0, skHold: 0, fkId: -1 };
 function guestSetup() {
   S = newState(1, ['net', 'net']); S.ph = 'lobby'; mySlot = -1;
-  Object.assign(G2, { last: null, lastAt: performance.now(), hc: 0, h: null, expectHs: -1, mid: -1, pt: -1, meta: null, ws: 0, want: -1, ready: 0, em: null, rm: -1, nAt: 0, eo: [], ka: 0, skHold: 0, fkId: -1 });
+  Object.assign(G2, { last: null, lastAt: performance.now(), hc: 0, h: null, expectHs: -1, mid: -1, pt: -1, meta: null, ws: 0, want: -1, ready: 0, em: null, rm: -1, nAt: 0, eo: [], ka: 0, skHold: 0, fkId: -1, ue: null });
   Net.onState = m => onSnapshot(m);
   Net.onLeave = () => { leaveOnline('The host left.'); };
   Net.make = () => S && mode === 'guest' ? guestMsg() : null;
@@ -1420,7 +1527,7 @@ function onSnapshot(m) {
     if (mine && performance.now() < G2.skHold) S.sk[mySlot] = mine;
   }
   if (m.fk && m.fk[0] !== G2.fkId) {   // a Fake Shot by another player (my own is already set up)
-    G2.fkId = m.fk[0]; S.fk = { id: m.fk[0], r: m.fk[1], x0: m.fk[2], y0: m.fk[3], lx: m.fk[4] };
+    G2.fkId = m.fk[0]; S.fk = { id: m.fk[0], r: m.fk[1], x0: m.fk[2], y0: m.fk[3], lx: m.fk[4], sp: m.fk[5] };
   }
   if (!predicting) { S.ph = m.ph; S.lh = m.lh; S.hs = m.hs; S.rc = m.rc | 0; longPop(S.rc); }
   if (m.st) { S.stats = m.st.map(a => ({ sm: a[0], wn: a[1], er: a[2], sw: a[3] })); S.lr = m.lr | 0; G2.rv = m.rv; }
@@ -1443,7 +1550,7 @@ function onSnapshot(m) {
     const ahead = Math.min(0.25, (m.pg[mySlot] || 0) / 2000);
     if (!m.b[4] && m.ph === 'rally') for (let t = 0; t < ahead; t += 1 / 120) { stepB(tb, 1 / 120); if (tb.y >= FLOOR - 3) { tb.y = FLOOR - 3; break; } }   // never push it into the floor
     S.b.held = m.b[4];
-    tb.ev = null; S.b.th = m.b[8] | 0;
+    tb.ev = null; S.b.th = m.b[8] | 0; S.b.ft = m.b[9] | 0;
     const dist = Math.hypot(tb.x - S.b.x, tb.y - S.b.y);
     // Different sides of the net, both low: never slide through the net, jump straight to the host's shuttle.
     const across = (tb.x - NETX) * (S.b.x - NETX) < 0 && Math.min(tb.y, S.b.y) > NET_TOP - NETP.R;
@@ -1453,6 +1560,7 @@ function onSnapshot(m) {
     }
     else { S.b.tx = tb.x; S.b.ty = tb.y; S.b.vx = tb.vx; S.b.vy = tb.vy; S.b.ns = tb.ns; S.b.k = tb.k; S.b.g = tb.g; }
   }
+  if (m.ue && m.ue[0] !== G2.ueN) { if (G2.ueN !== undefined && m.ue[1] !== mySlot) { useFx(m.ue[1], m.ue[2], m.ue[3], m.ue[4]); skillPop(m.ue[2]); } G2.ueN = m.ue[0]; }
   if (m.hx && m.hx[0] !== G2.hx) { if (G2.hx !== undefined && m.hx[1] !== mySlot) { hitFx(m.hx[2], m.hx[3], m.hx[4], m.hx[5]); if (m.hx[6]) skillPop(m.hx[6]); } G2.hx = m.hx[0]; }   // hit ring + sound for other players' hits
   if (m.nf !== G2.nf) { if (G2.nf !== undefined && m.nf > G2.nf) netFx(m.nk); G2.nf = m.nf; }   // net touch effects from the host
   if (wasLobby !== (m.ph === 'lobby')) renderRoom();
@@ -1462,7 +1570,7 @@ function onSnapshot(m) {
 function guestMsg() {
   const me = S.players[mySlot], now = performance.now();
   const m = { e: G2.last ? G2.last.t : 0, gt: now, mid: S.mid, hc: G2.hc, h: G2.h,
-    w: [G2.ws, G2.want], r: G2.ready, em: G2.em || [0, 0], rm: G2.rm, ka: G2.ka,
+    w: [G2.ws, G2.want], r: G2.ready, em: G2.em || [0, 0], rm: G2.rm, ka: G2.ka, ue: G2.ue,
     p: me ? [Math.round(me.x), Math.round(me.y), +me.sw.toFixed(2), +me.run.toFixed(2), me.air, Math.round(me.st)] : null, s: me ? me.shot : 'c' };
   if (now - G2.nAt > 1000) { m.n = myName; m.c = myChar; G2.nAt = now; }   // name + character: once a second is enough
   return m;
@@ -1495,7 +1603,7 @@ function update(dt) {
   // --- authority (practice or host) simulates everything ---
   if (S.ph === 'lobby') return;   // (the host's messages are built by Net.make, SEND_HZ times per second)
   for (const p of S.players) {
-    if (p.ctrl === 'me') { movePlayer(p, dt); const h = tryHit(p); if (h) doHit(p.slot, h.kind, h.x, h.y, h.r1, h.r2, h.a, h.ad, h.q, undefined, undefined, takeSkill(p.slot, h.kind)); }
+    if (p.ctrl === 'me') { selfSkill(p); movePlayer(p, dt); const h = tryHit(p); if (h) doHit(p.slot, h.kind, h.x, h.y, h.r1, h.r2, h.a, h.ad, h.q, undefined, undefined, takeSkill(p.slot, h.kind)); }
     else if (p.ctrl === 'bot') bot(p, dt);
     else if (mode === 'host') { const q = bufSample((gInfo.get(roster[p.slot]) || {}).buf); if (q) { p.x = q.x; p.y = q.y; } }   // guest: smooth
   }
@@ -1531,6 +1639,7 @@ function guestUpdate(dt, me) {
   if (performance.now() - G2.lastAt > 8000) return leaveOnline('Lost connection to the host.');
   if (S.ph === 'lobby') return;
   if (me) {
+    selfSkill(me);
     movePlayer(me, dt);
     // One touch per side, in turns (v3.0): after my own hit, my team may not touch the shuttle again until the host shows a newer hit
     // (the other team's) or a new point. Even if the host did not accept my hit (lag), I do not get a second touch.
@@ -2041,38 +2150,121 @@ function drawTrail(b, dt, trail = mainTrail, fake = false) {   // fake: trail of
     ctx.globalAlpha = 1; ctx.lineCap = 'butt';
   }
 }
-// v5.5 Thunder Smash (Khoi picked B + C): a glowing electric band along the WHOLE flight path with a crackling bolt
-// inside and sparks (B), plus a hot glow and little bolts around the shuttle (C). The band fades out after the shuttle lands.
-const thPath = []; let thFade = 0;
-const TH_FADE = 0.45;
-function drawThunder(b, dt, flying) {
-  if (b.th && flying) {
-    const l = thPath[thPath.length - 1]; if (!l || Math.hypot(l.x - b.x, l.y - b.y) > 3) thPath.push({ x: b.x, y: b.y });
-    thFade = TH_FADE;
-  } else { thFade -= dt; if (thFade <= 0) { thPath.length = 0; return; } }
-  const P = thPath, n = P.length; if (n < 2) return;
-  const live = b.th && flying, A = live ? 1 : Math.max(0, thFade / TH_FADE);
-  const nrm = i => { const a = P[Math.max(0, i - 1)], c = P[Math.min(n - 1, i + 1)]; let nx = -(c.y - a.y), ny = c.x - a.x; const d = Math.hypot(nx, ny) || 1; return [nx / d, ny / d]; };
-  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  for (let i = 1; i < n; i++) {   // B: band, thin and faint at the racket, thick and bright near the shuttle
-    const k = i / n; ctx.globalAlpha = (0.14 + 0.28 * k) * A; ctx.strokeStyle = '#ffcf3a'; ctx.lineWidth = 4 + 10 * k;
-    ctx.beginPath(); ctx.moveTo(P[i - 1].x, P[i - 1].y); ctx.lineTo(P[i].x, P[i].y); ctx.stroke();
+// v6.0 Thunder Smash, style T1 (Khoi's pick): lightning strikes the hitter at the hit (with a short white flash),
+// the shuttle flies as an electric ball with a short zigzag tail, and lightning strikes the landing spot (floor crack + rings).
+const thPath = []; const thFx = []; let thLive = false;
+const TH_HIT_T = 0.32, TH_LAND_T = 0.6;
+function thBolt(pts, jit, w) {   // glowing jagged line through pts (new shape every frame = flicker)
+  const P = pts.map((q, i) => i && i < pts.length - 1 ? { x: q.x + (Math.random() - 0.5) * jit, y: q.y + (Math.random() - 0.5) * jit } : q);
+  for (const [lw, col, al] of [[18 * w, '#ffcf3a', 0.18], [8 * w, '#ffe680', 0.5], [2.4 * w, '#ffffff', 1]]) {
+    ctx.globalAlpha *= al; ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath();
+    P.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.stroke(); ctx.globalAlpha /= al;
   }
-  ctx.globalAlpha = 0.95 * A; ctx.strokeStyle = '#fffbe6'; ctx.lineWidth = 1.6; ctx.beginPath();   // crackling core (new shape every frame)
-  for (let i = 0; i < n; i += 2) { const [nx, ny] = nrm(i), o = (Math.random() - 0.5) * 8; i ? ctx.lineTo(P[i].x + nx * o, P[i].y + ny * o) : ctx.moveTo(P[i].x, P[i].y); }
-  if (live) ctx.lineTo(b.x, b.y); ctx.stroke();
-  ctx.fillStyle = '#fff6b0';   // sparks
-  for (let q = 0; q < 10; q++) { const i = Math.floor(Math.random() * n); ctx.globalAlpha = 0.85 * A; ctx.fillRect(P[i].x + (Math.random() - 0.5) * 22, P[i].y + (Math.random() - 0.5) * 22, 2.5, 2.5); }
-  if (live) {   // C: hot glow + small bolts around the shuttle
-    ctx.globalAlpha = 0.3; ctx.fillStyle = '#ffd84d'; ctx.beginPath(); ctx.arc(b.x, b.y, 18, 0, 7); ctx.fill();
-    ctx.strokeStyle = '#fffbe6'; ctx.lineWidth = 1.4; ctx.globalAlpha = 0.9;
-    for (let q = 0; q < 4; q++) {
-      const a = Math.random() * 6.28; let x = b.x, y = b.y; ctx.beginPath(); ctx.moveTo(x, y);
-      for (let j = 0; j < 3; j++) { x += Math.cos(a) * 8 + (Math.random() - 0.5) * 8; y += Math.sin(a) * 8 + (Math.random() - 0.5) * 8; ctx.lineTo(x, y); }
-      ctx.stroke();
+}
+function thSky(x, y, w) {   // bolt from above the screen down to (x, y), with a side branch
+  const pts = [], top = -60, n = 8, x0 = x - 30 + Math.random() * 20;
+  for (let i = 0; i <= n; i++) pts.push({ x: x0 + (x - x0) * i / n, y: top + (y - top) * i / n });
+  thBolt(pts, 34, w);
+  const k = 3 + Math.floor(Math.random() * 3), bx = pts[k].x, by = pts[k].y, br = [];
+  for (let i = 0; i <= 3; i++) br.push({ x: bx + i * 18, y: by + i * 26 });
+  thBolt(br, 14, w * 0.45);
+}
+function thArcs(x, y, n, len) {
+  ctx.strokeStyle = '#fffbe6'; ctx.lineWidth = 1.5;
+  for (let q = 0; q < n; q++) {
+    const a = Math.random() * 6.28; let px = x, py = y; ctx.beginPath(); ctx.moveTo(px, py);
+    for (let j = 0; j < 3; j++) { px += Math.cos(a) * len / 3 + (Math.random() - 0.5) * 8; py += Math.sin(a) * len / 3 + (Math.random() - 0.5) * 8; ctx.lineTo(px, py); }
+    ctx.stroke();
+  }
+}
+function thGlow(x, y, r) {
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, '#ffffffee'); g.addColorStop(0.3, '#ffd84dcc'); g.addColorStop(1, '#ffd84d00');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+}
+function thRing(x, rx, a) { ctx.globalAlpha = a; ctx.strokeStyle = '#ffd84d'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(x, FLOOR + 3, rx, rx * 0.22, 0, 0, 7); ctx.stroke(); }
+function drawThunder(b, dt, flying) {
+  const live = !!(b.th && flying);
+  if (live) {
+    if (!thLive) {   // a new Thunder flight just started: strike the hitter
+      thPath.length = 0;
+      let fx = b.x, d = 1e9; for (const p of S.players) { const e = Math.abs(p.x - b.x); if (e < d) { d = e; fx = p.x; } }
+      thFx.push({ k: 'hit', x: b.x, y: b.y, fx, t: 0, T: TH_HIT_T });
+    }
+    const l = thPath[thPath.length - 1]; if (!l || Math.hypot(l.x - b.x, l.y - b.y) > 3) thPath.push({ x: b.x, y: b.y });
+  } else if (thLive) {   // the flight ended: strike the landing spot if it came down (not when it was returned)
+    const l = thPath[thPath.length - 1];
+    if (l && l.y > FLOOR - 40) { thFx.push({ k: 'land', x: l.x, y: FLOOR - 2, t: 0, T: TH_LAND_T }); sfx('thunder'); }
+    thPath.length = 0;
+  }
+  thLive = live;
+  if (!live && !thFx.length) return;
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  if (live) {   // electric ball + short zigzag tail
+    const P = thPath, n = P.length, tail = [];
+    for (let i = Math.max(0, n - 40); i < n; i += 5) tail.push(P[i]);
+    tail.push({ x: b.x, y: b.y });
+    if (tail.length > 2) { ctx.globalAlpha = 0.85; thBolt(tail, 16, 0.75); }
+    ctx.globalAlpha = 1; thGlow(b.x, b.y, 24);
+    ctx.globalAlpha = 0.9; thArcs(b.x, b.y, 3, 20);
+  }
+  for (let i = thFx.length - 1; i >= 0; i--) {
+    const f = thFx[i]; f.t += dt; const u = f.t / f.T; if (u >= 1) { thFx.splice(i, 1); continue; }
+    const A = u < 0.15 ? 1 : 1 - (u - 0.15) / 0.85;
+    if (f.k === 'hit') {
+      ctx.globalAlpha = A; if (u < 0.55) thSky(f.x, f.y, 1.1);
+      ctx.globalAlpha = A; thGlow(f.x, f.y, 30); thArcs(f.x, f.y, 5, 26);
+      thRing(f.fx, 30 + 30 * u, 0.7 * A);
+      if (u < 0.3) { ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 0.2 * (1 - u / 0.3); ctx.fillStyle = '#fffbe0'; ctx.fillRect(-300, -300, W + 600, H + 600); ctx.globalCompositeOperation = 'lighter'; }
+    } else {
+      ctx.globalAlpha = A; if (u < 0.35) thSky(f.x, f.y, 0.8);
+      ctx.globalAlpha = A; thGlow(f.x, f.y, 34);
+      for (let q = 0; q < 7; q++) {   // floor crack
+        const a = (q / 7) * 6.28 + 0.3; const pts = [{ x: f.x, y: FLOOR + 3 }];
+        let px = f.x, py = FLOOR + 3; for (let j = 0; j < 4; j++) { px += Math.cos(a) * 14; py += Math.sin(a) * 3.2; pts.push({ x: px, y: py }); }
+        ctx.globalAlpha = A; thBolt(pts, 5, 0.42);
+      }
+      thRing(f.x, 26 + 50 * u, 0.9 * A); thRing(f.x, 14 + 28 * u, 0.6 * A);
+      ctx.fillStyle = '#fff6b0';
+      for (let q = 0; q < 14; q++) { ctx.globalAlpha = A * Math.random(); ctx.fillRect(f.x + (Math.random() - 0.5) * 90 * (0.4 + u), FLOOR - Math.random() * 50 * (0.3 + u), 3, 3); }
     }
   }
   ctx.restore();
+}
+// v6.0 purple smoke "poof" where a fake shuttle vanishes
+const puffs = [];
+function puffAt(x, y) {
+  for (let i = 0; i < 9; i++) { const a = Math.random() * 6.28, v = 20 + Math.random() * 40; puffs.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 15, r: 6 + Math.random() * 6, l: 0.5, L: 0.5, sm: 1 }); }
+  for (let i = 0; i < 10; i++) { const a = Math.random() * 6.28, v = 60 + Math.random() * 90; puffs.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: 1.6, l: 0.35, L: 0.35, sm: 0 }); }
+}
+function drawPuffs(dt) {
+  for (let i = puffs.length - 1; i >= 0; i--) {
+    const q = puffs[i]; q.l -= dt; if (q.l <= 0) { puffs.splice(i, 1); continue; }
+    q.x += q.vx * dt; q.y += q.vy * dt; q.vx *= 0.9; q.vy *= 0.9; const k = q.l / q.L;
+    if (q.sm) {
+      const r = q.r * (1.8 - k), g = ctx.createRadialGradient(q.x, q.y, 0, q.x, q.y, r);
+      g.addColorStop(0, '#d9c2ff'); g.addColorStop(1, '#8a5cff00'); ctx.globalAlpha = 0.85 * k; ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(q.x, q.y, r, 0, 7); ctx.fill();
+    } else { ctx.globalAlpha = k; ctx.fillStyle = '#efe6ff'; ctx.fillRect(q.x - 1.5, q.y - 1.5, 3, 3); }
+  }
+  ctx.globalAlpha = 1;
+}
+// v6.1 Feather Touch flight: soft white glow + little feathers floating down behind the shuttle
+const fth = []; let fthT = 0;
+function drawFeather(b, dt) {
+  fthT -= dt; if (fthT <= 0 && b.y < FLOOR - 8) { fthT = 0.06; fth.push({ x: b.x + (Math.random() - 0.5) * 10, y: b.y + 4, a: Math.random() * 3, va: (Math.random() - 0.5) * 6, l: 0.9 }); }
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.35;
+  const g = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, 22); g.addColorStop(0, '#ffffffcc'); g.addColorStop(1, '#e8e2ff00');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(b.x, b.y, 22, 0, 7); ctx.fill(); ctx.restore();
+}
+function drawFeathers(dt) {
+  for (let i = fth.length - 1; i >= 0; i--) {
+    const q = fth[i]; q.l -= dt; if (q.l <= 0) { fth.splice(i, 1); continue; }
+    q.y += 30 * dt; q.x += Math.sin(q.a * 2) * 12 * dt; q.a += q.va * dt;
+    ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.a); ctx.globalAlpha = Math.min(1, q.l * 1.5) * 0.85;
+    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.ellipse(0, 0, 6, 2, 0, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#c9c4d8'; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(-7, 0); ctx.lineTo(7, 0); ctx.stroke(); ctx.restore();
+  }
 }
 let shG = null;
 function drawShuttle(b) {
@@ -2257,14 +2449,14 @@ function drawSkills() {
     if (k.cd) { ctx.font = '700 12px ' + HUD; ctx.textAlign = 'center'; ctx.fillStyle = '#1d1c22'; ctx.fillText(k.cd, x, y + 2); ctx.font = '700 15px ' + HUD; }
   }
   const k = S.sk[mySlot]; if (!k || mode === 'none') return;
-  const sk = SKILLS[k.i], st = k.arm ? (sk.id === 'thunder' ? 'ARMED · SMASH TO FIRE' : 'ARMED · NEXT SHOT') : k.cd ? 'RECHARGING · ' + k.cd + (k.cd > 1 ? ' POINTS' : ' POINT') : 'READY · PRESS ' + (lastTouch ? 'SKILL' : 'S');
+  const sk = SKILLS[k.i], st = k.arm ? (sk.id === 'thunder' ? 'ARMED · SMASH TO FIRE' : sk.id === 'feather' ? 'ARMED · DROP TO FIRE' : sk.id === 'tele' ? 'ARMED · ON THE NEXT INCOMING SHOT' : 'ARMED · NEXT SHOT') : k.cd ? 'RECHARGING · ' + k.cd + (k.cd > 1 ? ' POINTS' : ' POINT') : 'READY · PRESS ' + (lastTouch ? 'SKILL' : 'S');
   // v5.5 skill pill at the bottom center: ring = recharge progress (full ring = ready)
   ctx.font = '800 17px ' + HUD; const t1 = sk.name.toUpperCase();
   ctx.font = '700 12px ' + HUD; const w1 = Math.max(textW(st), 0);
   ctx.font = '800 17px ' + HUD; const w = Math.max(textW(t1), w1) + 74, x0 = W / 2 - w / 2, y0 = H - 50, hh = 40;
   ctx.fillStyle = '#1d1c22e6'; roundRect(x0, y0, w, hh, hh / 2); ctx.fill();
   ctx.strokeStyle = k.arm ? sk.col : '#f6f2e233'; ctx.lineWidth = k.arm ? 2 : 1; ctx.globalAlpha = k.arm ? 0.6 + 0.4 * pulse : 1; roundRect(x0, y0, w, hh, hh / 2); ctx.stroke(); ctx.globalAlpha = 1;
-  const rx = x0 + 22, ry = y0 + hh / 2, prog = k.cd ? 1 - k.cd / SKILL_CD : 1;
+  const rx = x0 + 22, ry = y0 + hh / 2, prog = k.cd ? 1 - k.cd / skCd(k) : 1;
   ctx.lineWidth = 4; ctx.strokeStyle = '#f6f2e21f'; ctx.beginPath(); ctx.arc(rx, ry, 13, 0, 7); ctx.stroke();
   ctx.strokeStyle = sk.col; ctx.globalAlpha = k.cd ? 0.55 : 1; ctx.beginPath(); ctx.arc(rx, ry, 13, -Math.PI / 2, -Math.PI / 2 + prog * Math.PI * 2); ctx.stroke();
   ctx.fillStyle = sk.col; ctx.globalAlpha = k.cd ? 0.4 : k.arm ? 0.6 + 0.4 * pulse : 1;
@@ -2342,16 +2534,21 @@ function draw(dt) {
   ctx.fillStyle = '#0004'; ctx.beginPath(); ctx.ellipse(db.x, FLOOR + 3, 6, 2, 0, 0, 7); ctx.fill();
   drawTrail(db, dt);
   drawThunder(db, dt, !db.held && db.y < FLOOR - 4 && S.ph === 'rally');
-  if (fakeOn()) {   // v5.5 Fake Shot: 2 copies of the real shuttle (and its trail), stacked on the same path
+  if (fakeOn()) {   // v6.0 Fake Shot: 2 copies of the real shuttle (and its trail); stacked, then split, then "poof"
     const fk = S.fk, al = fakeAlpha(fk, db.x);
-    if (al > 0) for (const o of fakeOffs(fk)) {
-      ctx.globalAlpha = al;
-      const tr = mainTrail.map(q => ({ x: q.x, y: Math.min(FLOOR - 3, q.y + o * fakeGap(fk, q.x, q.y)), l: q.l }));
-      const fb = Object.assign({}, db, { y: Math.min(FLOOR - 3, db.y + o * fakeGap(fk, db.x, db.y)), th: 0 });
-      ctx.fillStyle = '#0004'; ctx.beginPath(); ctx.ellipse(fb.x, FLOOR + 3, 6, 2, 0, 0, 7); ctx.fill();
-      drawTrail(fb, 0, tr, true); drawShuttle(fb);
+    for (const o of fakeOffs(fk)) {
+      const fb = Object.assign({}, db, { y: Math.min(FLOOR - 3, db.y + o * fakeGap(fk, db.x)), th: 0 });
+      if (al > 0) {
+        const tr = mainTrail.map(q => ({ x: q.x, y: Math.min(FLOOR - 3, q.y + o * fakeGap(fk, q.x)), l: q.l }));
+        ctx.fillStyle = '#0004'; ctx.beginPath(); ctx.ellipse(fb.x, FLOOR + 3, 6, 2, 0, 0, 7); ctx.fill();
+        drawTrail(fb, 0, tr, true); drawShuttle(fb);
+      } else if (!fk.pf) puffAt(fb.x, fb.y);
     }
+    if (al <= 0 && !fk.pf) { fk.pf = 1; sfx('poof'); }
   }
+  drawPuffs(dt);
+  drawUseFx(dt); drawFeathers(dt);
+  if (S.b.ft && !S.b.held && S.ph === 'rally') drawFeather(db, dt);
   ctx.globalAlpha = 1;
   const svc = SPR.ready && S.b.held && S.ph === 'serve' ? CHSPR[charOf(S.sv)] || CHSPR[0] : null, sp = S.players[S.sv];
   if (!svc) drawShuttle(db);
@@ -2535,6 +2732,7 @@ function sfx(k) {
   // v5.3 skills: 'arm' = skill ready (rising blip), 'thunder' = electric crack + low boom, 'fake' = quick airy whoosh with a wobble
   if (k === 'arm') { tone(t, 'triangle', 500, 1300, 0.07, 0.01, 0.16); tone(t + 0.07, 'sine', 900, 1800, 0.05, 0.01, 0.12); return; }
   if (k === 'thunder') { if (noiseBuf) { noise(t, 0.25, 'highpass', 2500, 0.7, 0.2, 0.002, 0.22); noise(t + 0.02, 0.4, 'lowpass', 300, 0.8, 0.25, 0.01, 0.38); } tone(t, 'sawtooth', 160, 45, 0.08, 0.005, 0.35); return; }
+  if (k === 'poof') { if (noiseBuf) noise(t, 0.22, 'bandpass', 1200, 1.2, 0.09, 0.005, 0.2); tone(t, 'sine', 520, 260, 0.03, 0.005, 0.14); return; }
   if (k === 'fake') { if (noiseBuf) noise(t, 0.3, 'bandpass', 1800, 2, 0.12, 0.03, 0.26); tone(t, 'sine', 700, 350, 0.05, 0.01, 0.2); tone(t + 0.05, 'sine', 760, 380, 0.04, 0.01, 0.2); return; }
   if (k === 'emo') {   // quick message: soft "pop"
     o.type = 'sine'; o.frequency.setValueAtTime(520, t); o.frequency.exponentialRampToValueAtTime(1040, t + 0.07);
@@ -2757,7 +2955,7 @@ function setSkillMode(v) {
     const sp = document.createElement('span'); sp.textContent = ' ' + k.info; t.append(bb, sp); r.appendChild(t); sl.appendChild(r);
   }
   const n = document.createElement('div'); n.className = 'skn help';
-  n.textContent = 'With skills on, each player gets one skill at random. Press S (or the Skill button) to get it ready; it fires on your next fitting shot. After that it comes back in ' + SKILL_CD + ' points.';
+  n.textContent = 'With skills on, each player gets one skill at random. Press S (or the Skill button) to use it: most skills fire on your next fitting shot, Second Wind fires at once and Teleport fires when the next shuttle comes to your side. After that it comes back in ' + SKILL_CD + ' points (Teleport: 4).';
   sl.appendChild(n);
   if (mode === 'host' && S && S.ph === 'lobby') { S.skm = skillMode; metaChanged(); renderRoom(true); }
 }
