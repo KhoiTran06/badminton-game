@@ -445,6 +445,11 @@ html.training #trainPanel{display:block}
 const W = 960, H = 540;
 const FLOOR = 470, NETX = 480, NET_TOP = 350;
 const COURT_L = 18, COURT_R = 942;           // court is 924px wide (was 840, +10%)
+// v7.4 (Khoi picked A): the court, net, players and shuttle are drawn 10% smaller around the net foot, so there is
+// ~50 px of floor behind each back line. Players may run RUNOFF px past the screen edge in world units to chase an out shot
+// (a shot is only out when it lands, so hitting it keeps the rally going). The scenery is not zoomed.
+const VIEW_Z = 0.9, RUNOFF = 45;
+const OUT_LEAVE = [0.6, 0.75, 0.85];   // v7.4: chance a bot lets a shot that is going out land (Easy/Medium/Hard); otherwise it plays it like a confused person
 const RUN = 300, JUMP = 620, PGRAV = 1600;     // players
 const G = 1150, DRAG = 1.1;                    // shuttle (gravity, air drag)
 // Stamina (0..100): running and jump smashes cost stamina, standing still slowly restores it. Below 50, players run slower.
@@ -471,7 +476,7 @@ const SHOT_PHYS = { s: { k: 1.33 } };   // v3.0: ground drop back to normal phys
 const JDROP_FAST = 1.1;   // v3.0: a jump drop flies 10% faster than a ground drop
 // v3.0: online, a jump smash flies longer by half the ping (max LAG_MAX s), because lag compensation pushes the shuttle ahead by about that much.
 const LAG_MAX = 0.15;
-const VERSION = '7.2';                       // shown small in the top-left corner of the game screen
+const VERSION = '7.4';                       // shown small in the top-left corner of the game screen
 const WIN = 11, CAP = 15;
 // v5.3 SKILLS. In skill mode every player gets one random skill when a match starts.
 // Press S (or the SKILL button) to get it ready; it fires on your next fitting shot. After it fires, it recharges for SKILL_CD points.
@@ -589,7 +594,9 @@ let viewLeft = true;
 try { viewLeft = localStorage.getItem('laczViewLeft') !== '0'; } catch (_) {}
 const myTeamNow = () => (mode !== 'none' && S && mySlot >= 0 && S.players[mySlot]) ? team(mySlot) : -1;
 const mirrored = () => viewLeft && myTeamNow() === 1;
-const sx = x => mirrored() ? W - x : x;   // world x -> screen x
+const sxm = x => mirrored() ? W - x : x;   // world x -> mirrored x (inside the zoomed world transform)
+const sx = x => sxm(NETX + (x - NETX) * VIEW_Z);   // world x -> screen x (zoom + mirror), for things drawn in screen space
+const zy = y => FLOOR + (y - FLOOR) * VIEW_Z;   // world y -> screen y
 $('menuVer').textContent = 'v' + VERSION;   // version in the top-right corner of the menu
 
 // Who serves and who receives. Singles: the winner of the last point serves.
@@ -726,7 +733,7 @@ function skillPop(id) {   // big name of the skill above the net + sound
 let ueN = 0;
 function teleTarget(p) {
   const x = predict(p.team) - p.f * (16 + SWEET_OFF.oh.x * REACH_K);
-  const lo = p.team === 0 ? 10 : NETX + 26, hi = p.team === 0 ? NETX - 26 : W - 10;
+  const lo = p.team === 0 ? -RUNOFF : NETX + 26, hi = p.team === 0 ? NETX - 26 : W + RUNOFF;
   return Math.max(lo, Math.min(hi, x));
 }
 function selfSkill(p) {
@@ -757,7 +764,7 @@ function teleNow(slot) {
   if (c.y + ct + 82 < FLOOR - 12) { x = c.x - p.f * (16 + 30); y = c.y + ct + 82; air = 1; }   // high: in the air (air sweet spot)
   else if (c.y < FLOOR - 95) x = c.x - p.f * (16 + 34);                                      // overhead on the ground
   else x = c.x - p.f * (16 + 67);                                                             // low shot
-  const lo = p.team === 0 ? 10 : NETX + 26, hi = p.team === 0 ? NETX - 26 : W - 10;
+  const lo = p.team === 0 ? -RUNOFF : NETX + 26, hi = p.team === 0 ? NETX - 26 : W + RUNOFF;
   p.x = Math.max(lo, Math.min(hi, x)); p.y = y; p.vy = 0; p.air = air; p.vx = 0;
   if (p.ai) { p.ai.tx = p.x; p.ai.t = 0.25; }
   skUsed(p, 'tele', ox);
@@ -1047,7 +1054,7 @@ function movePlayer(p, dt, spd) {
   else if (!p.air) p.st += (S.ph === 'rally' ? STA.regen : STA.rest) * dt;
   p.st = Math.max(0, Math.min(100, p.st));
   p.x += p.vx * dt;
-  let lo = p.team === 0 ? 10 : NETX + 26, hi = p.team === 0 ? NETX - 26 : W - 10;
+  let lo = p.team === 0 ? -RUNOFF : NETX + 26, hi = p.team === 0 ? NETX - 26 : W + RUNOFF;
   // During the serve, everyone stays behind their short service line (an invisible wall that glows when touched).
   if (S.ph === 'serve') { if (p.team === 0) hi = NETX - SHORT_LINE - 8; else lo = NETX + SHORT_LINE + 8; }
   if (S.ph === 'serve' && (p.x < lo || p.x > hi) && p.vx !== 0) lineGlow[p.team] = 0.5;
@@ -1221,12 +1228,17 @@ function bot(p, dt) {
       if (S.lh !== p.team) {
         if (ai.hs !== S.hs) { ai.hs = S.hs; ai.whiff = Math.random() < bv('whiff', d) + (S.b.k === SHOT_PHYS.s.k ? bv('defW', d) : 0) + (S.b.th ? THUNDER.botWhiff : 0) + (S.b.ft ? FEATHER.botWhiff : 0); }   // decide once per incoming shot; v5.2 defW = extra miss chance vs a smash (weaker Hard defense)
         const px = predict(p.team);
-        let mine = true;
+        if (ai.outFor !== S.hs) {   // v7.4: is this shot going out behind my back line? decide once whether to leave it
+          ai.outFor = S.hs; const q = { x: S.b.x, y: S.b.y, vx: S.b.vx, vy: S.b.vy, k: S.b.k, g: S.b.g };
+          for (let i = 0; i < 700 && q.y < FLOOR; i++) stepB2(q, 1 / 120);
+          ai.leave = ownSide(p, q.x) && Math.abs(q.x - NETX) > HALF + 8 && Math.random() < OUT_LEAVE[d];
+        }
+        let mine = !ai.leave;
         if (S.md === 2) {
           const mate = S.players[(p.slot + 2) % 4];
           const front = mate.ctrl === 'bot' ? Math.abs(startPos(p.slot, 2) - NETX) < Math.abs(startPos(mate.slot, 2) - NETX) : dblRole(p) === 'f';
           const near = Math.abs(px - NETX) < 190;
-          mine = front === near;
+          mine = !ai.leave && front === near;
         }
         if (mine) ai.tx = px - p.f * (16 + SWEET_OFF.oh.x * REACH_K) + rnd(-1, 1) * bv('err', d) * 0.3;   // stand so the racket meets it
       }
@@ -1241,7 +1253,7 @@ function bot(p, dt) {
     }
     // swing
     const rc = reachC(p, S.b);
-    if (p.cd <= 0 && S.lh !== p.team && inReach(p, S.b) && ownSide(p, S.b.x) && Math.hypot(S.b.x - rc.x, S.b.y - rc.y) < REACH - 8) {
+    if (p.cd <= 0 && S.lh !== p.team && !(ai.leave && ai.outFor === S.hs) && inReach(p, S.b) && ownSide(p, S.b.x) && Math.hypot(S.b.x - rc.x, S.b.y - rc.y) < REACH - 8) {
       const r = Math.random();
       const o = smart && S.players.find(q => q.team !== p.team);
       const key = o ? smartShot(p, o) : S.b.y < NET_TOP - 25 && r < bv('smash', d) ? 'k' : r < 0.65 ? 'j' : 'd';
@@ -1859,6 +1871,7 @@ const BGK = (() => {
   const P = (u, t) => { const xl = COURT_L + 30 - 60 * t, xr = COURT_R - 30 + 60 * t; return [xl + (xr - xl) * u, 418 + 104 * t]; };
   function quad(c, u0, u1, t0, t1) { const a = [P(u0, t0), P(u1, t0), P(u1, t1), P(u0, t1)]; c.beginPath(); a.forEach(([x, y], k) => k ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); }
   function court(c, o) {
+    c.save(); c.translate(NETX, FLOOR); c.scale(VIEW_Z, VIEW_Z); c.translate(-NETX, -FLOOR);   // v7.4 zoomed like the players
     if (o.apron) { c.fillStyle = o.apron; quad(c, -0.03, 1.03, -0.07, 1.1); c.fill(); }
     if (o.border) { c.fillStyle = o.border; quad(c, -0.015, 1.015, -0.04, 1.06); c.fill(); }
     if (o.fill) { c.globalAlpha = o.fillA || 1; c.fillStyle = o.fill; quad(c, 0, 1, 0, 1); c.fill(); c.globalAlpha = 1; }
@@ -1870,6 +1883,7 @@ const BGK = (() => {
     if (o.lineShadow) { c.save(); c.translate(0, 1.5); c.strokeStyle = o.lineShadow; c.lineWidth = 4; all(); c.restore(); }
     c.strokeStyle = o.line || CREAM; c.lineWidth = 3; c.globalAlpha = o.lineA || 1; all(); c.globalAlpha = 1;
     if (o.stakes) { c.fillStyle = o.stakes; for (const [u, t] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const [x, y] = P(u, t); c.fillRect(x - 2, y - 9, 4, 11); } }
+    c.restore();
   }
   function vignette(c, a) { const g = c.createRadialGradient(W / 2, H * 0.6, H * 0.35, W / 2, H * 0.6, W * 0.75); g.addColorStop(0, '#00000000'); g.addColorStop(1, `rgba(0,0,0,${a})`); c.fillStyle = g; c.fillRect(0, 0, W, H); }
 
@@ -2021,8 +2035,9 @@ const BGK = (() => {
     for (let y = 304; y < 362; y += 5) { const w = 140 - (y - 304) * 0.8 + Math.sin(y) * 16; c.globalAlpha = 0.65; rect(c, 480 - w / 2 + Math.sin(y * 1.7) * 10, y, w, 2, '#ffc07a'); }
     c.globalAlpha = 0.25; for (let i = 0; i < 40; i++) rect(c, r() * W, 304 + r() * 58, 10 + r() * 30, 1, '#ff9a6a'); c.globalAlpha = 1;
     c.fillStyle = '#f1d3b5'; c.beginPath(); c.moveTo(0, 368); for (let x = 0; x <= W; x += 30) c.lineTo(x, 366 + Math.sin(x * 0.05) * 3); c.lineTo(W, 376); c.lineTo(0, 376); c.fill();
-    c.fillStyle = lin(c, 0, 372, 0, H, [[0, '#a8674a'], [0.4, '#c98756'], [1, '#d99c66']]); c.fillRect(0, 372, W, H - 372);
-    glow(c, 480, 380, 300, '#ffc07a', 0.18);
+    c.fillStyle = 'rgba(24,10,28,0.4)'; c.fillRect(0, 0, W, 376);   // v7.3 (Khoi): darker sky + sea so the white shuttle stands out
+    c.fillStyle = lin(c, 0, 372, 0, H, [[0, '#7e4c38'], [0.4, '#9a6644'], [1, '#a8744e']]); c.fillRect(0, 372, W, H - 372);
+    glow(c, 480, 380, 300, '#ffc07a', 0.1);
     c.globalAlpha = 0.25; for (let i = 0; i < 500; i++) rect(c, r() * W, 376 + r() * 164, 1.5, 1.5, r() < 0.5 ? '#7a4a30' : '#f1c494'); c.globalAlpha = 1;
     for (let i = 0; i < 10; i++) { c.globalAlpha = 0.18; c.fillStyle = '#5a3020'; c.beginPath(); c.ellipse(120 + i * 70, 392 + (i % 2) * 8, 5, 2.5, 0.3, 0, 7); c.fill(); } c.globalAlpha = 1;
     const palm = (x, y, h, lean) => {
@@ -2039,6 +2054,7 @@ const BGK = (() => {
     c.save(); c.translate(180, 392); c.rotate(-0.15); c.fillStyle = '#e8d6b8'; c.beginPath(); c.ellipse(0, -30, 9, 34, 0, 0, 7); c.fill(); c.fillStyle = ORANGE; c.fillRect(-2, -62, 4, 62); c.restore();
     c.fillStyle = '#00000018'; quad(c, 0, 1, 0, 1); c.fill();
     court(c, { line: '#f3e6cf', lineShadow: '#6a3a2266', stakes: '#3a1d20' });
+    vignette(c, 0.42);
   }
   // ---------- 5. Autumn Park ----------
   function park(c) {
@@ -2677,7 +2693,7 @@ function drawFeathers(dt) {
   }
 }
 function drawMachine(p) {   // v6.2 training shuttle machine (simple shapes in the logo colors)
-  const x = sx(p.x), f = mirrored() ? 1 : -1, y = FLOOR;
+  const x = sxm(p.x), f = mirrored() ? 1 : -1, y = FLOOR;
   ctx.save(); ctx.lineCap = 'round';
   ctx.fillStyle = '#0005'; ctx.beginPath(); ctx.ellipse(x, y + 3, 44, 7, 0, 0, 7); ctx.fill();
   ctx.strokeStyle = '#5b5a63'; ctx.lineWidth = 5;   // tripod
@@ -2695,7 +2711,7 @@ function drawMarker() {   // v6.2 training: where the shuttle will land (green =
   if (!trOn() || !TR.mk || S.ph !== 'rally' || S.b.held) return;
   const q = { x: S.b.x, y: S.b.y, vx: S.b.vx, vy: S.b.vy, k: S.b.k, g: S.b.g };
   for (let i = 0; i < 700 && q.y < FLOOR; i++) stepB2(q, 1 / 120);
-  const side = q.x < NETX ? 0 : 1, inn = side !== S.lh && Math.abs(q.x - NETX) <= HALF, x = sx(q.x), c = inn ? '#7ee08a' : '#ff6b5e';
+  const side = q.x < NETX ? 0 : 1, inn = side !== S.lh && Math.abs(q.x - NETX) <= HALF, x = sxm(q.x), c = inn ? '#7ee08a' : '#ff6b5e';
   ctx.save(); ctx.strokeStyle = c; ctx.lineWidth = 3; ctx.globalAlpha = 0.9;
   ctx.beginPath(); ctx.ellipse(x, FLOOR + 3, 16, 4, 0, 0, 7); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(x - 6, FLOOR + 1); ctx.lineTo(x + 6, FLOOR + 5); ctx.moveTo(x + 6, FLOOR + 1); ctx.lineTo(x - 6, FLOOR + 5); ctx.stroke(); ctx.restore();
@@ -2797,7 +2813,7 @@ function drawHud(dt) {
   ctx.textAlign = 'center'; ctx.font = '700 15px ' + HUD;
   for (const p of S.players) {
     if (p.ctrl === 'feeder') continue;
-    const t = tag(p), me = isMe(p), y = p.y - 212, x = sx(p.x);
+    const t = tag(p), me = isMe(p), y = zy(p.y - 212), x = sx(p.x);
     ctx.fillStyle = '#1d1c22c0'; const tw = textW(t) + 12; roundRect(x - tw / 2, y - 14, tw, 19, 4); ctx.fill();
     ctx.fillStyle = me ? '#f5a04a' : '#f6f2e2'; ctx.fillText(t, x, y);
     if (me) { ctx.beginPath(); ctx.moveTo(x - 5, y + 6); ctx.lineTo(x + 5, y + 6); ctx.lineTo(x, y + 11); ctx.fill(); }
@@ -2892,8 +2908,8 @@ function drawSkills() {
   const now = performance.now() / 1000, pulse = 0.5 + 0.5 * Math.sin(now * 9);
   for (const p of S.players) {
     const k = S.sk[p.slot]; if (!k) continue;
-    const sk = SKILLS[k.i], x = sx(p.x) + textW(tag(p)) / 2 + 16, y = p.y - 218;
-    if (k.arm) { if (armSeen[p.slot] === undefined) armSeen[p.slot] = now; drawArmFx(sx(p.x), p.y, sk.col, now, now - armSeen[p.slot]); }
+    const sk = SKILLS[k.i], x = sx(p.x) + textW(tag(p)) / 2 + 16, y = zy(p.y - 218);
+    if (k.arm) { if (armSeen[p.slot] === undefined) armSeen[p.slot] = now; drawArmFx(sx(p.x), zy(p.y), sk.col, now, now - armSeen[p.slot]); }
     else delete armSeen[p.slot];
     ctx.globalAlpha = k.cd ? 0.45 : 1; ctx.fillStyle = sk.col;
     ctx.beginPath(); ctx.moveTo(x, y - 9); ctx.lineTo(x + 7, y - 2); ctx.lineTo(x, y + 5); ctx.lineTo(x - 7, y - 2); ctx.closePath(); ctx.fill();
@@ -2971,6 +2987,7 @@ function draw(dt) {
   if (S && mode !== 'none' && S.mid !== bgMid) { bgMid = S.mid; if (bgPick === 'r') rollBg(); }   // Random: a new scene every match
   if (!lowFx) BGK.fx(ctx, dt);   // small moving parts of the background (never mirrored)
   if (!S) return;
+  ctx.translate(NETX, FLOOR); ctx.scale(VIEW_Z, VIEW_Z); ctx.translate(-NETX, -FLOOR);   // v7.4 zoomed world (scenery is not)
   if (mirrored()) { ctx.translate(W, 0); ctx.scale(-1, 1); }   // background is symmetric and has text, so it is not mirrored
   drawLineGlow(dt);
   drawNet();
