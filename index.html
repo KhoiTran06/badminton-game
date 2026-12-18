@@ -467,7 +467,7 @@ const SHOT_PHYS = { s: { k: 1.33 } };   // v3.0: ground drop back to normal phys
 const JDROP_FAST = 1.1;   // v3.0: a jump drop flies 10% faster than a ground drop
 // v3.0: online, a jump smash flies longer by half the ping (max LAG_MAX s), because lag compensation pushes the shuttle ahead by about that much.
 const LAG_MAX = 0.15;
-const VERSION = '6.8';                       // shown small in the top-left corner of the game screen
+const VERSION = '6.9';                       // shown small in the top-left corner of the game screen
 const WIN = 11, CAP = 15;
 // v5.3 SKILLS. In skill mode every player gets one random skill when a match starts.
 // Press S (or the SKILL button) to get it ready; it fires on your next fitting shot. After it fires, it recharges for SKILL_CD points.
@@ -2562,15 +2562,32 @@ function drawHud(dt) {
 }
 // v5.3 skills on screen: a small diamond next to every name tag (bright = ready, dim + number = recharging,
 // pulsing glow around the player = armed), and a bigger bar for my own skill at the bottom.
+// Armed look v6.9 (Khoi picked A): sparks in the skill's color rise around the player while a skill is armed,
+// after a short burst when it is pressed (light pillar + ring at the feet, since < 0.45 s).
+const armSeen = {};
+function drawArmFx(x, y, col, now, since) {
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  const B = since < 0.45 ? 1 - since / 0.45 : 0;   // press burst strength
+  {
+    if (B) { ctx.globalAlpha = B * 0.8; ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(x, y, 20 + 50 * (1 - B), 5 + 12 * (1 - B), 0, 0, 7); ctx.stroke();
+      ctx.globalAlpha = B * 0.35; const g = ctx.createLinearGradient(0, y, 0, y - 230); g.addColorStop(0, col); g.addColorStop(1, col + '00'); ctx.fillStyle = g; ctx.fillRect(x - 26 * B - 6, y - 230, 52 * B + 12, 230); }
+    for (let i = 0; i < 16; i++) {   // sparks rising around the body
+      const ph = frac(now * 0.9 + i * 0.137), a = i * 2.39, r = 26 + 10 * Math.sin(i * 1.7);
+      const px = x + Math.cos(a + now * 0.6) * r, py = y - 8 - ph * 175;
+      ctx.globalAlpha = (1 - ph) * (ph < 0.1 ? ph * 10 : 1) * 0.85; ctx.fillStyle = col;
+      ctx.beginPath(); ctx.ellipse(px, py, 2.2, 6 + 6 * (1 - ph), 0, 0, 7); ctx.fill();
+    }
+    ctx.globalAlpha = 0.35 + 0.15 * Math.sin(now * 8); ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(x, y + 2, 34, 8, 0, 0, 7); ctx.fill();
+  }
+  ctx.restore();
+}
 function drawSkills() {
   const now = performance.now() / 1000, pulse = 0.5 + 0.5 * Math.sin(now * 9);
   for (const p of S.players) {
     const k = S.sk[p.slot]; if (!k) continue;
     const sk = SKILLS[k.i], x = sx(p.x) + textW(tag(p)) / 2 + 16, y = p.y - 218;
-    if (k.arm) {   // armed: glow around the body
-      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.18 + 0.14 * pulse; ctx.fillStyle = sk.col;
-      ctx.beginPath(); ctx.ellipse(sx(p.x), p.y - 75, 46, 88, 0, 0, 7); ctx.fill(); ctx.restore();
-    }
+    if (k.arm) { if (armSeen[p.slot] === undefined) armSeen[p.slot] = now; drawArmFx(sx(p.x), p.y, sk.col, now, now - armSeen[p.slot]); }
+    else delete armSeen[p.slot];
     ctx.globalAlpha = k.cd ? 0.45 : 1; ctx.fillStyle = sk.col;
     ctx.beginPath(); ctx.moveTo(x, y - 9); ctx.lineTo(x + 7, y - 2); ctx.lineTo(x, y + 5); ctx.lineTo(x - 7, y - 2); ctx.closePath(); ctx.fill();
     ctx.globalAlpha = 1;
