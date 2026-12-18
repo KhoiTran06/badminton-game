@@ -141,7 +141,7 @@ input{background:#1a191e;border:1px solid var(--line);border-radius:10px;padding
 .home .ver{position:static;font:700 14px/1 var(--disp);color:var(--mute);margin-left:4px}
 .pillb{border:1px solid var(--line);border-radius:999px;background:#1d1c22cc;padding:8px 14px;font:700 15px/1 var(--disp);letter-spacing:1px;text-transform:uppercase;cursor:pointer}
 .pillb:hover{border-color:var(--acc)}
-.cards{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:16px}
+.cards{display:grid;grid-template-columns:1.2fr 1fr 1fr 1fr;gap:14px}
 .mcard{position:relative;overflow:hidden;min-height:360px;border-radius:18px;border:1px solid var(--line);background:linear-gradient(160deg,#2c2b32,#1b1a1f);padding:20px;display:flex;flex-direction:column;gap:8px;transition:transform .15s,border-color .15s,box-shadow .15s}
 .mcard:hover{transform:translateY(-3px);border-color:#f5a04a99;box-shadow:0 14px 34px #0009}
 .mcard.main{background:linear-gradient(160deg,#3d2c20,#1f1a17);border-color:#f5a04a88}
@@ -239,6 +239,21 @@ input{background:#1a191e;border:1px solid var(--line);border-radius:10px;padding
 .sklink{float:right;border:0;background:none;color:var(--acc);font:700 11px/1 var(--disp);letter-spacing:1px;text-transform:uppercase;cursor:pointer;padding:0}
 @media (max-height:440px){#skHelp{margin-top:5px;gap:4px}.skc{padding:3px 8px;font-size:11px}}
 .mcard .art.lunge{height:54%;right:-34px}
+
+/* v6.2 Training panel (top right, in the game) */
+#trainPanel{display:none;position:absolute;top:40px;right:10px;z-index:6;width:min(330px,46vw);font:600 13px/1.2 var(--body,sans-serif)}
+html.training #trainPanel{display:block}
+#tpToggle{display:block;margin-left:auto;border:1px solid #f5a04a66;border-radius:999px;background:#1d1c22e6;color:#f5a04a;padding:6px 12px;font:800 13px/1 var(--disp);letter-spacing:1px;text-transform:uppercase;cursor:pointer}
+#trainPanel .tpb{display:none;margin-top:6px;background:#1d1c22ee;border:1px solid var(--line);border-top:3px solid var(--acc);border-radius:12px;padding:10px 12px;box-shadow:0 14px 40px #000c}
+#trainPanel.open .tpb{display:block}
+.tpr{display:flex;align-items:center;gap:8px;margin-bottom:7px}.tpr>span{flex:none;width:58px;color:var(--mute);font:700 11px/1 var(--disp);letter-spacing:1px;text-transform:uppercase}
+.tpr .seg{flex:1}.tpr .seg button{padding:5px 6px;font-size:12px}
+.seg.wrap{display:flex;flex-wrap:wrap;gap:4px;background:none;border:0;padding:0}.seg.wrap button{flex:1 1 auto;border:1px solid var(--line);border-radius:8px}
+.tpst{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);padding-top:7px;color:var(--ink);font:700 12px/1.3 var(--disp);letter-spacing:.5px}
+.tpst span{flex:1}.tpst button{border:1px solid var(--line);border-radius:8px;background:#26252b;color:var(--ink);padding:4px 8px;font:700 11px/1 var(--disp);cursor:pointer}
+@media (max-height:440px){#trainPanel{top:34px;width:min(300px,44vw)}.tpr{margin-bottom:4px}.tpr .seg button{padding:3px 4px;font-size:11px}}
+.mcard .art.trn{height:52%;right:-6px}
+@media (max-height:440px){#skHelp{display:none}}
 </style>
 </head>
 <body>
@@ -248,7 +263,18 @@ input{background:#1a191e;border:1px solid var(--line);border-radius:10px;padding
     <button data-k="l" aria-label="Run left">◀</button>
     <button data-k="r" aria-label="Run right">▶</button>
   </div>
-  <div id="wrap"><canvas id="cv" width="960" height="540"></canvas><button id="menuBtn" aria-label="Menu">II</button><button id="muteBtn" aria-label="Sound on/off">&#128266;</button><button id="emoBtn" aria-label="Quick messages">&#128172;</button><div id="emoBar"></div></div>
+  <div id="wrap"><canvas id="cv" width="960" height="540"></canvas><button id="menuBtn" aria-label="Menu">II</button><button id="muteBtn" aria-label="Sound on/off">&#128266;</button><button id="emoBtn" aria-label="Quick messages">&#128172;</button><div id="emoBar"></div>
+  <div id="trainPanel"><button id="tpToggle" title="Training settings (T)">⚙ Training</button>
+    <div class="tpb">
+      <div class="tpr"><span>Opponent</span><div class="seg"><button data-trf="m">Machine</button><button data-trf="b">Bot</button></div></div>
+      <div class="tpr" id="trShots"><span>Shots</span><div class="seg"><button data-trs="x">Mix</button><button data-trs="c">Clear</button><button data-trs="s">Smash</button><button data-trs="d">Drop</button></div></div>
+      <div class="tpr" id="trSpeed"><span>Speed</span><div class="seg"><button data-trv="0">Slow</button><button data-trv="1">Normal</button><button data-trv="2">Fast</button></div></div>
+      <div class="tpr" id="trBot"><span>Bot</span><div class="seg"><button data-df="0">Easy</button><button data-df="1">Medium</button><button data-df="2">Hard</button></div></div>
+      <div class="tpr"><span>Skill</span><div class="seg wrap" id="trSkills"></div></div>
+      <div class="tpr"><span>Tools</span><div class="seg wrap"><button data-trt="cd">No cooldown</button><button data-trt="st">Infinite stamina</button><button data-trt="slow">Slow-mo 0.5x</button><button data-trt="mk">Landing marker</button></div></div>
+      <div class="tpst"><span id="trStats"></span><button id="trReset">Reset</button></div>
+    </div>
+  </div></div>
   <div class="pad" id="padR">
     <button data-k="s" id="bS">Skill</button>
     <button data-k="k" id="bK">Smash</button>
@@ -292,6 +318,12 @@ input{background:#1a191e;border:1px solid var(--line);border-radius:10px;padding
         <div class="opts"><button class="chip sel" data-ts="4">4 players</button><button class="chip" data-ts="8">8 players</button></div>
         <img class="art" src="sprites/valdemar/cheer.png" alt="">
         <div class="cta"><button class="btn main" id="bTour">Start</button></div>
+      </div>
+      <div class="mcard">
+        <span class="tagl">Lab</span><h2 class="mh">Training</h2>
+        <p class="mp">A shuttle machine or a bot, no score. Try every skill.</p>
+        <img class="art trn" src="sprites/lunge.png" alt="">
+        <div class="cta"><button class="btn main" id="bTrain">Start</button></div>
       </div>
     </div>
     <div class="strip">
@@ -435,7 +467,7 @@ const SHOT_PHYS = { s: { k: 1.33 } };   // v3.0: ground drop back to normal phys
 const JDROP_FAST = 1.1;   // v3.0: a jump drop flies 10% faster than a ground drop
 // v3.0: online, a jump smash flies longer by half the ping (max LAG_MAX s), because lag compensation pushes the shuttle ahead by about that much.
 const LAG_MAX = 0.15;
-const VERSION = '6.1';                       // shown small in the top-left corner of the game screen
+const VERSION = '6.4';                       // shown small in the top-left corner of the game screen
 const WIN = 11, CAP = 15;
 // v5.3 SKILLS. In skill mode every player gets one random skill when a match starts.
 // Press S (or the SKILL button) to get it ready; it fires on your next fitting shot. After it fires, it recharges for SKILL_CD points.
@@ -443,7 +475,7 @@ const SKILLS = [
   { id: 'thunder', name: 'Thunder Smash', short: 'THUNDER', col: '#ffd84d', info: 'Your next smash flies 20% faster, with less error.' },
   { id: 'fake', name: 'Fake Shot', short: 'FAKE SHOT', col: '#c39bff', info: 'Your next shot splits into 3 shuttles on the same path: 1 real, 2 fakes.' },
   // v6.1 (Khoi: 1A 2A 3A)
-  { id: 'tele', name: 'Teleport', short: 'TELEPORT', col: '#4fc3ff', cd: 4, info: 'When the next shuttle comes to your side, you blink straight to the best spot to hit it.' },
+  { id: 'tele', name: 'Teleport', short: 'TELEPORT', col: '#4fc3ff', cd: 4, info: 'Press it while the shuttle is on your side: you blink right to the shuttle (in the air for a jump smash if it is high) and time slows down for a moment.' },
   { id: 'wind', name: 'Second Wind', short: 'SECOND WIND', col: '#6fe08a', info: 'Instantly refills your stamina and you run 15% faster for 3 seconds.' },
   { id: 'feather', name: 'Feather Touch', short: 'FEATHER', col: '#e8e2ff', info: 'Your next drop is a perfect net shot: it just clears the net and falls almost straight down.' },
 ];
@@ -453,12 +485,17 @@ const THUNDER = { fast: 1.2, err: 0.7, botWhiff: 0.15 };   // speed x1.2, error 
 // v5.5 Fake Shot (Khoi picked C): 3 shuttles fly the SAME path, stacked one above the other; the gap grows along the path
 // (k px per px flown, at most max px). The real one is randomly the top, middle or bottom one.
 // The 2 fakes fade out after the net: fully gone at 'fade' of the way from the net to where the real one lands.
-const FAKE = { max: 50, fade: 0.8 };   // max gap between the shuttles (px); fakes vanish at 80% of net -> landing
+const FAKE = { max: 50, fade: 0.8, grow: 140 };   // max gap between the shuttles (px); fakes vanish at 80% of net -> landing
 // Bots: chance to use the skill when it fits [Easy, Medium, Hard]; chance to chase a fake shuttle (2 of 3 are fake, so random = 0.67)
 const BOT_SKILL = { thunder: [0.35, 0.55, 0.75], fake: [0.12, 0.2, 0.3], fooled: [0.67, 0.6, 0.5],
   tele: [0.3, 0.5, 0.7], feather: [0.3, 0.5, 0.7], windSt: [25, 35, 45] };   // v6.1: tele = chance on a far incoming shot; windSt = stamina at which bots use Second Wind
-const WIND = { spd: 1.15, t: 3 };                     // Second Wind: run speed x1.15 for 3 s
-const FEATHER = { k: 2.2, g: 1500, d: [45, 75], gap: 4, err: 1.25, botWhiff: 0.05 };   // Feather Touch flight; the return is 40% less accurate
+const WIND = { spd: 1.15, t: 3 };
+const TELE = { ahead: 0.12, slow: 0.35, slowT: 0.55, ease: 0.35 };   // Teleport: aim at where the shuttle is in 0.12 s; then everyone runs at 0.35x for 0.55 game-seconds (~1.4 s real), easing back to normal over the last 35% (v6.4, Khoi: longer slow-mo)
+// v6.2 TRAINING (Khoi: A + B, all tools, M1): practice with no score against a shuttle machine (feed) or a bot (rally).
+const TRAIN_FEED = { delay: [1.4, 0.9, 0.5], muzzle: [845, 300], mix: ['c', 'c', 's', 'd'] };   // delay before each feed (s) by speed
+let TR = null;   // training settings while training is on (practice only)
+const trOn = () => !!TR && mode === 'practice';                     // Second Wind: run speed x1.15 for 3 s
+const FEATHER = { k: 2.2, g: 1500, d: [45, 75], gap: 4, err: 1.25, botWhiff: 0.05, cord: 0.5 };   // cord: share that clips the net tape (always rolls over)   // Feather Touch flight; the return is 40% less accurate
 // v5.3 TOURNAMENT: singles knockout, 4 or 8 players, empty places are bots. Games are shorter (first to TOUR_WIN).
 const TOUR_WIN = 11, TOUR_CAP = 15;   // v5.4 (Khoi): tournament games to 11
 const TOUR_FINAL_BO = 3;               // v5.4 (Khoi): the final is best of 3 games (first to win 2)
@@ -593,6 +630,7 @@ function newMatch() {
   resetPoint();
 }
 function resetPoint() {
+  if (trOn() && TR.feed === 'm') S.sv = 1;   // training machine feeds every point
   S.ph = 'serve'; S.lh = -1; S.lhs = -1; S.rc = 0; S.pw = -1; S.pt++; S.timer = 0; S.msg = '';
   S.fk = null; S.b.th = 0;
   for (const k of S.sk) if (k && k.cd > 0) k.cd--;   // skills recharge one step per point
@@ -606,6 +644,7 @@ function placeHeld() {
 function pointTo(t, why) {
   S.sc[t]++; S.pw = t;   // team that won this point (only they celebrate)
   S.lr = Math.max(S.lr, S.rc);
+  if (trOn()) { const q = TR.st; if (S.lhs === 0) { if (why) q.er++; else q.wn++; } else if (t !== 0) q.ms++; }
   const st = S.stats[S.lhs];   // the last hitter made a winner or an error
   if (st) { if (why) st.er++; else st.wn++; }
   if (S.rc >= 8 && mode !== 'guest') botEmote(t, S.rc);
@@ -618,7 +657,7 @@ function pointTo(t, why) {
     if ((S.bo || 1) > 1 && S.gw[gw] < Math.ceil(S.bo / 2)) {   // v5.4 best of 3: this game is over, the match goes on
       S.ph = 'game'; S.timer = 3; S.msg = 'Game ' + (S.gw[0] + S.gw[1]) + ' to ' + (gw === 0 ? 'Left side' : 'Right side') + ' · Games ' + S.gw[0] + '–' + S.gw[1];
     } else { S.ph = 'over'; S.w = gw; S.timer = 0; S.se[S.w]++; }
-  } else { S.ph = 'point'; S.timer = 1.3; }
+  } else { S.ph = 'point'; S.timer = trOn() ? 0.6 : 1.3; }
   sfx('pt');
 }
 
@@ -637,6 +676,10 @@ function dealSkills() {   // one random skill per player; doubles partners get d
 const skReady = slot => { const k = S && S.sk && S.sk[slot]; return !!k && k.cd === 0 && !k.arm; };
 function armSkill(slot) {   // press S: the skill gets ready (glows) and fires on the next fitting shot
   if (!skReady(slot) || !S.players[slot] || S.ph === 'over' || S.ph === 'lobby') return false;
+  if (SKILLS[S.sk[slot].i].id === 'tele') {   // v6.2 Teleport fires right away, on the machine that moves this player
+    if (mode === 'host' && roster[slot] && roster[slot] !== 'H') return false;   // a guest teleports itself
+    return teleNow(slot);
+  }
   S.sk[slot].arm = 1;
   if (slot === mySlot) sfx('arm');
   return true;
@@ -668,20 +711,36 @@ function teleTarget(p) {
 function selfSkill(p) {
   const k = S.sk && S.sk[p.slot]; if (!k || !k.arm || !S.players[p.slot]) return;
   const id = SKILLS[k.i].id; let ox = p.x;
-  if (id === 'wind') { p.st = 100; p.boost = WIND.t; }
-  else if (id === 'tele') {
-    if (S.ph !== 'rally' || S.b.held || S.lh < 0 || S.lh === p.team) return;
-    if (S.md === 2) {   // doubles: only the partner nearer to where it comes down teleports
-      const mate = S.players[(p.slot + 2) % 4], px = predict(p.team);
-      if (mate && Math.abs(mate.x - px) < Math.abs(p.x - px) - 20) return;
-    }
-    const tx = teleTarget(p); if (Math.abs(tx - p.x) < 40) return;   // already close: keep it for a later shot
-    p.x = tx; p.vx = 0;
-  } else return;
-  k.arm = 0; k.cd = skCd(k);
+  if (id !== 'wind') return;
+  p.st = 100; p.boost = WIND.t;
+  skUsed(p, id, ox);
+}
+function skUsed(p, id, ox) {   // a self skill fired: recharge, effects, tell the others
+  const k = S.sk[p.slot]; k.arm = 0; k.cd = skCd(k);
   useFx(p.slot, id, ox, p.x); skillPop(id);
+  if (id === 'tele') S.slo = TELE.slowT;
   if (mode === 'guest' && p.slot === mySlot) { G2.ue = [(G2.ue ? G2.ue[0] : 0) + 1, id, Math.round(ox)]; G2.skHold = performance.now() + 900; }
   else if (mode === 'host') S.ue = [++ueN, p.slot, id, Math.round(ox), Math.round(p.x)];
+}
+// v6.2 Teleport (Khoi): blink right to the shuttle. High shuttle: appear in the air for a jump smash; overhead height: on the
+// ground under it; low (near the net): on the ground for a low shot. Only while the shuttle comes toward you on your side.
+function teleNow(slot) {
+  const p = S.players[slot]; if (!p) return false;
+  const ok = S.ph === 'rally' && !S.b.held && S.lh >= 0 && S.lh !== p.team && ownSide(p, S.b.x);
+  if (!ok) { if (slot === mySlot) toast('Teleport: press it while the shuttle is coming on your side'); return false; }
+  const c = { x: S.b.x, y: S.b.y, vx: S.b.vx, vy: S.b.vy, k: S.b.k, g: S.b.g };
+  for (let t = 0; t < TELE.ahead; t += 1 / 120) stepB2(c, 1 / 120);
+  if (c.y > FLOOR - 10) { c.x = S.b.x; c.y = S.b.y; }
+  const ox = p.x, ct = 98;   // contact() is 98 px above the feet
+  let x, y = FLOOR, air = 0;
+  if (c.y + ct + 82 < FLOOR - 12) { x = c.x - p.f * (16 + 30); y = c.y + ct + 82; air = 1; }   // high: in the air (air sweet spot)
+  else if (c.y < FLOOR - 95) x = c.x - p.f * (16 + 34);                                      // overhead on the ground
+  else x = c.x - p.f * (16 + 67);                                                             // low shot
+  const lo = p.team === 0 ? 10 : NETX + 26, hi = p.team === 0 ? NETX - 26 : W - 10;
+  p.x = Math.max(lo, Math.min(hi, x)); p.y = y; p.vy = 0; p.air = air; p.vx = 0;
+  if (p.ai) { p.ai.tx = p.x; p.ai.t = 0.25; }
+  skUsed(p, 'tele', ox);
+  return true;
 }
 const uFx = [];   // effects of Teleport / Second Wind: { slot, id, ox, nx, t }
 function useFx(slot, id, ox, nx) { uFx.push({ slot, id, ox, nx, t: 0 }); }
@@ -694,15 +753,15 @@ function drawUseFx(dt) {
     if (f.id === 'tele') {
       const A = 1 - u, c = '#4fc3ff';
       for (const [x, big] of [[f.ox, 0], [p.x, 1]]) {
-        const g = ctx.createRadialGradient(x, FLOOR - 85, 0, x, FLOOR - 85, 90);
+        const cy = big ? p.y - 85 : FLOOR - 85, g = ctx.createRadialGradient(x, cy, 0, x, cy, 90);
         g.addColorStop(0, '#e6f8ffaa'); g.addColorStop(0.4, '#4fc3ff66'); g.addColorStop(1, '#4fc3ff00');
-        ctx.globalAlpha = A * (big ? 0.9 : 0.6); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, FLOOR - 85, 90, 0, 7); ctx.fill();
+        ctx.globalAlpha = A * (big ? 0.9 : 0.6); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, cy, 90, 0, 7); ctx.fill();
         ctx.globalAlpha = A; ctx.strokeStyle = c; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(x, FLOOR + 3, 30 + 40 * u, (30 + 40 * u) * 0.22, 0, 0, 7); ctx.stroke();
       }
       ctx.fillStyle = '#bfeaff';   // sparks rising from the old spot
       for (let q = 0; q < 24; q++) { const h = (q * 37 % 100) / 100, w = ((q * 53) % 100) / 100 - 0.5; ctx.globalAlpha = A * (0.5 + 0.5 * h); ctx.fillRect(f.ox + w * 60, FLOOR - 20 - h * 170 - u * 60, 3, 3); }
       ctx.globalAlpha = A * 0.8; ctx.strokeStyle = '#a8e6ff'; ctx.lineWidth = 2.5; ctx.setLineDash([2, 10]); ctx.beginPath();
-      ctx.moveTo(f.ox, FLOOR - 100); ctx.quadraticCurveTo((f.ox + p.x) / 2, FLOOR - 190, p.x, FLOOR - 110); ctx.stroke(); ctx.setLineDash([]);
+      ctx.moveTo(f.ox, FLOOR - 100); ctx.quadraticCurveTo((f.ox + p.x) / 2, Math.min(FLOOR, p.y) - 200, p.x, p.y - 110); ctx.stroke(); ctx.setLineDash([]);
     } else if (f.id === 'wind') {
       const A = u < 0.8 ? 1 : (1 - u) / 0.2, x = p.x, y = p.y;
       const g = ctx.createRadialGradient(x, y - 85, 0, x, y - 85, 95);
@@ -720,16 +779,23 @@ function drawUseFx(dt) {
   }
 }
 // Feather Touch flight: lands just behind the net (FEATHER.d px), heavy drag so it falls almost straight down. No aim error.
+// v6.2 (Khoi): FEATHER.cord of them (picked by the hit seed, same on host and guests) clip the net tape on purpose,
+// and a Feather Touch that clips the tape always rolls over (see stepB).
 function featherAim(t, bx, by, r1) {
   const tx = NETX + dirOf(t) * (FEATHER.d[0] + r1 * (FEATHER.d[1] - FEATHER.d[0])), k = FEATHER.k, g = FEATHER.g;
-  let last = null;
-  for (let T = 0.45; T < 1.6; T += 0.05) {
+  const cord = frac(r1 * 5.13 + 0.29) < FEATHER.cord, want = NET_TOP - 1;
+  let last = null, best = null, bd = 1e9;
+  for (let T = 0.45; T < 1.6; T += 0.01) {
     const q = 1 - Math.exp(-k * T), vt = g / k, vx = (tx - bx) * k / q, vy = ((FLOOR - by) - vt * T) * k / q + vt;
-    const sm = { x: bx, y: by, vx, vy, k, g }; let ok = true;
-    for (let i = 0; i < 400; i++) { const px = sm.x; stepB2(sm, 1 / 120); if ((px - NETX) * (sm.x - NETX) <= 0 && px !== sm.x) { ok = sm.y < NET_TOP - NETP.R - FEATHER.gap; break; } if (sm.y > FLOOR) break; }
-    if (ok) return { vx, vy, k, g }; last = { vx, vy, k, g };
+    const sm = { x: bx, y: by, vx, vy, k, g }; let yc = null;
+    for (let i = 0; i < 400; i++) { const px = sm.x, py = sm.y; stepB2(sm, 1 / 120); if ((px - NETX) * (sm.x - NETX) <= 0 && px !== sm.x) { yc = py + (sm.y - py) * (px - NETX) / ((px - sm.x) || 1); break; } if (sm.y > FLOOR) break; }
+    const v = { vx, vy, k, g };
+    if (yc === null) { last = v; continue; }
+    last = v;
+    if (cord) { const d = Math.abs(yc - want); if (d < bd) { bd = d; best = v; } continue; }
+    if (yc < NET_TOP - NETP.R - FEATHER.gap) return v;
   }
-  return last;
+  return best && bd < NETP.R ? best : last;
 }
 // Fake Shot: S.fk = { id: hit number, r: where the real one is (0 top, 1 middle, 2 bottom), x0, y0: hit spot, lx: landing x }.
 // The fakes are drawn from the real shuttle's position, so host and guests always agree and nothing extra flies.
@@ -741,10 +807,8 @@ function makeFake(bx, by, r1) {
 const fakeOn = () => S.fk && S.fk.id === S.hs && S.ph === 'rally';
 // v6.0 (Khoi: F2 + F3): the 3 shuttles fly stacked as one until a random split point after the net (fk.sp of the way
 // from the net to the landing spot), then fan out; the fakes vanish in a purple "poof" at FAKE.fade of the way.
-function fakeGap(fk, x) {
-  const side = Math.sign(fk.lx - NETX) || 1, d = (x - NETX) * side, D = Math.max(20, Math.abs(fk.lx - NETX));
-  const sp = fk.sp === undefined ? 0.3 : fk.sp, past = d - sp * D, grow = Math.max(10, (FAKE.fade - sp) * D * 0.5);
-  return past <= 0 ? 0 : FAKE.max * Math.min(1, past / grow);
+function fakeGap(fk, x) {   // v6.2 (Khoi): the shuttles split right from the racket and fan out over FAKE.grow px
+  return FAKE.max * Math.min(1, Math.abs(x - fk.x0) / FAKE.grow);
 }
 function fakeAlpha(fk, x) {   // 1 until FAKE.fade of the way from the net to the landing spot, then 0 (gone in a poof)
   const side = Math.sign(fk.lx - NETX) || 1, d = (x - NETX) * side, D = Math.max(20, Math.abs(fk.lx - NETX));
@@ -752,6 +816,23 @@ function fakeAlpha(fk, x) {   // 1 until FAKE.fade of the way from the net to th
 }
 const fakeOffs = fk => [0, 1, 2].filter(i => i !== fk.r).map(i => i - fk.r);   // stack steps of the 2 fakes (-2..2, minus = higher)
 
+// Teleport slow-down factor: TELE.slow at first, then eases back to 1 over the last TELE.ease part of S.slo
+function sloF() {
+  if (!S || !(S.slo > 0)) return 1;
+  const u = Math.min(1, S.slo / (TELE.slowT * TELE.ease)), e = u * u * (3 - 2 * u);
+  return 1 - (1 - TELE.slow) * e;
+}
+// Teleport slow-mo look: cool vignette + thin speed lines while the game is slowed
+function drawSlowFx() {
+  const f = 1 - sloF(); if (f <= 0.01) return;
+  const a = f / (1 - TELE.slow);
+  const g = ctx.createRadialGradient(W / 2, H / 2, H * 0.32, W / 2, H / 2, W * 0.62);
+  g.addColorStop(0, 'rgba(90,200,255,0)'); g.addColorStop(1, 'rgba(70,150,255,' + (0.38 * a).toFixed(3) + ')');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = 'rgba(200,235,255,' + (0.22 * a).toFixed(3) + ')'; ctx.lineWidth = 1.5; ctx.beginPath();
+  for (let i = 0; i < 14; i++) { const ang = i / 14 * 6.283 + 0.2, r0 = 330 + 40 * Math.random(); ctx.moveTo(W / 2 + Math.cos(ang) * r0, H / 2 + Math.sin(ang) * r0 * 0.6); ctx.lineTo(W / 2 + Math.cos(ang) * (r0 + 160), H / 2 + Math.sin(ang) * (r0 + 160) * 0.6); }
+  ctx.stroke();
+}
 // =====================================================================
 // 3. SHUTTLE PHYSICS (air drag makes it fly, then fall almost straight down)
 // =====================================================================
@@ -774,7 +855,7 @@ function stepB(b, dt) {
   if (yc <= NET_TOP + NETP.cord) {                                       // net cord: touched the white tape on top
     const top = Math.max(0, Math.min(1, (NET_TOP + NETP.cord - yc) / (R + NETP.cord)));
     const slow = 1 - Math.min(1, Math.abs(b.vx) / NETP.slowV);
-    const over = u < NETP.base + NETP.top * top + NETP.slow * slow;
+    const over = b.ft ? true : u < NETP.base + NETP.top * top + NETP.slow * slow;   // a Feather Touch on the tape always rolls over
     const to = over ? -side : side;
     b.x = NETX + to * (R + 0.5); b.y = Math.min(b.y, NET_TOP - 1);
     b.vx = to * (over ? 35 + 55 * u2 : 25 + 45 * u2); b.vy = -(over ? 70 + 90 * u2 : 30 + 60 * u2);
@@ -870,6 +951,7 @@ function doHit(slot, kind, bx, by, r1, r2, air, ad, q, sw, lx, sk) {   // sw: sw
   if (sk) skillPop(sk);
   const st = S.stats[slot];
   if (st && mode !== 'guest') { if (kind === 's') st.sm++; if (sweet) st.sw++; }   // guests get the stats from the host
+  if (trOn() && slot === 0) { TR.st.h++; if (sweet) TR.st.sw++; }
   hitFx(bx, by, power, sweet);
 }
 let hxN = 0;   // counts hits, so guests can tell a new hit effect from the host
@@ -1063,14 +1145,24 @@ function fakeTx(p) {
   if (ai.fkX === null || fakeAlpha(S.fk, S.b.x) <= 0) return null;   // once the fakes are gone the bot sees the real one
   return ai.fkX - p.f * (16 + SWEET_OFF.oh.x * REACH_K);
 }
+function feeder(p, dt) {   // v6.2 training machine: stands still at the back and launches a shuttle every point
+  p.x = 870; p.y = FLOOR; p.st = 100; p.in.l = p.in.r = 0;
+  if (S.ph !== 'serve' || S.sv !== p.slot) return;
+  p.ai.serveT += dt; if (p.ai.serveT < TRAIN_FEED.delay[TR.spd]) return;
+  const kind = TR.shot === 'x' ? TRAIN_FEED.mix[Math.floor(Math.random() * TRAIN_FEED.mix.length)] : TR.shot;
+  const [mx, my] = TRAIN_FEED.muzzle, by = kind === 's' ? my - 40 : my;
+  S.b.x = mx; S.b.y = by;
+  doHit(p.slot, kind, mx, by, Math.random(), Math.random(), 0, Math.floor(Math.random() * 3) - 1, 6, false);
+}
 function bot(p, dt) {
   const ai = p.ai, d = diff;
   p.in.l = p.in.r = 0;
   if (skReady(p.slot) && S.ph === 'rally') {   // v6.1: Second Wind when tired; Teleport on a far incoming shot
     const id = SKILLS[S.sk[p.slot].i].id;
     if (id === 'wind' && p.st < BOT_SKILL.windSt[d]) armSkill(p.slot);
-    if (id === 'tele' && S.lh >= 0 && S.lh !== p.team && !S.b.held && ai.tkFor !== S.hs) {
-      ai.tkFor = S.hs; if (Math.abs(teleTarget(p) - p.x) > 150 && Math.random() < BOT_SKILL.tele[d]) armSkill(p.slot);
+    if (id === 'tele' && S.lh >= 0 && S.lh !== p.team && !S.b.held && ownSide(p, S.b.x) && ai.tkFor !== S.hs) {   // once per shot, when it is on my side
+      const far = Math.abs(teleTarget(p) - p.x) > 150 || (S.b.y < NET_TOP - 60 && S.b.vy > 0 && Math.abs(S.b.x - p.x) > 90);
+      if (far || Math.abs(S.b.x - NETX) > 120) { ai.tkFor = S.hs; if (far && Math.random() < BOT_SKILL.tele[d]) armSkill(p.slot); }
     }
   }
   selfSkill(p);
@@ -1418,7 +1510,7 @@ function hostSetup() {
       gi.ue = m.ue[0]; const k = S.sk[slot];
       if (k) { k.arm = 0; k.cd = skCd(k); }
       const pp = S.players[slot];
-      if (pp && m.p) { useFx(slot, m.ue[1], m.ue[2], m.p[0]); skillPop(m.ue[1]); S.ue = [++ueN, slot, m.ue[1], m.ue[2], m.p[0]]; }
+      if (pp && m.p) { useFx(slot, m.ue[1], m.ue[2], m.p[0]); skillPop(m.ue[1]); if (m.ue[1] === 'tele') S.slo = TELE.slowT; S.ue = [++ueN, slot, m.ue[1], m.ue[2], m.p[0]]; }
     }
     const p = S.players[slot]; if (!p || !m.p) return;
     // Guests move their own player locally (no delay); the host draws it smoothly from the received positions.
@@ -1560,7 +1652,7 @@ function onSnapshot(m) {
     }
     else { S.b.tx = tb.x; S.b.ty = tb.y; S.b.vx = tb.vx; S.b.vy = tb.vy; S.b.ns = tb.ns; S.b.k = tb.k; S.b.g = tb.g; }
   }
-  if (m.ue && m.ue[0] !== G2.ueN) { if (G2.ueN !== undefined && m.ue[1] !== mySlot) { useFx(m.ue[1], m.ue[2], m.ue[3], m.ue[4]); skillPop(m.ue[2]); } G2.ueN = m.ue[0]; }
+  if (m.ue && m.ue[0] !== G2.ueN) { if (G2.ueN !== undefined && m.ue[1] !== mySlot) { useFx(m.ue[1], m.ue[2], m.ue[3], m.ue[4]); skillPop(m.ue[2]); if (m.ue[2] === 'tele') S.slo = TELE.slowT; } G2.ueN = m.ue[0]; }
   if (m.hx && m.hx[0] !== G2.hx) { if (G2.hx !== undefined && m.hx[1] !== mySlot) { hitFx(m.hx[2], m.hx[3], m.hx[4], m.hx[5]); if (m.hx[6]) skillPop(m.hx[6]); } G2.hx = m.hx[0]; }   // hit ring + sound for other players' hits
   if (m.nf !== G2.nf) { if (G2.nf !== undefined && m.nf > G2.nf) netFx(m.nk); G2.nf = m.nf; }   // net touch effects from the host
   if (wasLobby !== (m.ph === 'lobby')) renderRoom();
@@ -1582,6 +1674,7 @@ function guestWant(slot) { if (mode !== 'guest') return; G2.ws++; G2.want = slot
 // =====================================================================
 function update(dt) {
   if (!S || paused) { queue = []; return; }
+  if (S.slo > 0) S.slo -= dt;
   const me = S.players[mySlot];
   if (me) { const m = mirrored(); me.in.l = m ? keys.r : keys.l; me.in.r = m ? keys.l : keys.r; }   // screen direction, not world direction
   // button presses
@@ -1601,10 +1694,12 @@ function update(dt) {
   if (mode === 'guest') return guestUpdate(dt, me);
 
   // --- authority (practice or host) simulates everything ---
-  if (S.ph === 'lobby') return;   // (the host's messages are built by Net.make, SEND_HZ times per second)
+  if (S.ph === 'lobby') return;
+  if (trOn() && me) { if (TR.cd && S.sk[0] && S.sk[0].cd) S.sk[0].cd = 0; if (TR.inf) me.st = 100; }   // (the host's messages are built by Net.make, SEND_HZ times per second)
   for (const p of S.players) {
     if (p.ctrl === 'me') { selfSkill(p); movePlayer(p, dt); const h = tryHit(p); if (h) doHit(p.slot, h.kind, h.x, h.y, h.r1, h.r2, h.a, h.ad, h.q, undefined, undefined, takeSkill(p.slot, h.kind)); }
     else if (p.ctrl === 'bot') bot(p, dt);
+    else if (p.ctrl === 'feeder') feeder(p, dt);
     else if (mode === 'host') { const q = bufSample((gInfo.get(roster[p.slot]) || {}).buf); if (q) { p.x = q.x; p.y = q.y; } }   // guest: smooth
   }
   if (S.ph === 'serve') placeHeld();
@@ -2150,24 +2245,16 @@ function drawTrail(b, dt, trail = mainTrail, fake = false) {   // fake: trail of
     ctx.globalAlpha = 1; ctx.lineCap = 'butt';
   }
 }
-// v6.0 Thunder Smash, style T1 (Khoi's pick): lightning strikes the hitter at the hit (with a short white flash),
-// the shuttle flies as an electric ball with a short zigzag tail, and lightning strikes the landing spot (floor crack + rings).
+// v6.3 Thunder Smash, style T3 without the path preview (Khoi): sparks burst from the racket at the hit, the shuttle
+// drags a lightning bolt behind it (nothing is drawn ahead of it), and a small spark splash + ring where it lands.
 const thPath = []; const thFx = []; let thLive = false;
-const TH_HIT_T = 0.32, TH_LAND_T = 0.6;
+const TH_HIT_T = 0.28, TH_LAND_T = 0.5;
 function thBolt(pts, jit, w) {   // glowing jagged line through pts (new shape every frame = flicker)
   const P = pts.map((q, i) => i && i < pts.length - 1 ? { x: q.x + (Math.random() - 0.5) * jit, y: q.y + (Math.random() - 0.5) * jit } : q);
   for (const [lw, col, al] of [[18 * w, '#ffcf3a', 0.18], [8 * w, '#ffe680', 0.5], [2.4 * w, '#ffffff', 1]]) {
     ctx.globalAlpha *= al; ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath();
     P.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.stroke(); ctx.globalAlpha /= al;
   }
-}
-function thSky(x, y, w) {   // bolt from above the screen down to (x, y), with a side branch
-  const pts = [], top = -60, n = 8, x0 = x - 30 + Math.random() * 20;
-  for (let i = 0; i <= n; i++) pts.push({ x: x0 + (x - x0) * i / n, y: top + (y - top) * i / n });
-  thBolt(pts, 34, w);
-  const k = 3 + Math.floor(Math.random() * 3), bx = pts[k].x, by = pts[k].y, br = [];
-  for (let i = 0; i <= 3; i++) br.push({ x: bx + i * 18, y: by + i * 26 });
-  thBolt(br, 14, w * 0.45);
 }
 function thArcs(x, y, n, len) {
   ctx.strokeStyle = '#fffbe6'; ctx.lineWidth = 1.5;
@@ -2200,33 +2287,34 @@ function drawThunder(b, dt, flying) {
   thLive = live;
   if (!live && !thFx.length) return;
   ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  if (live) {   // electric ball + short zigzag tail
-    const P = thPath, n = P.length, tail = [];
-    for (let i = Math.max(0, n - 40); i < n; i += 5) tail.push(P[i]);
+  if (live) {   // lightning dragged behind the shuttle: long jagged tail, brighter and thicker near the shuttle
+    const P = thPath, n = P.length, from = Math.max(0, n - 120), tail = [];
+    for (let i = from; i < n; i += 6) tail.push(P[i]);
     tail.push({ x: b.x, y: b.y });
-    if (tail.length > 2) { ctx.globalAlpha = 0.85; thBolt(tail, 16, 0.75); }
-    ctx.globalAlpha = 1; thGlow(b.x, b.y, 24);
-    ctx.globalAlpha = 0.9; thArcs(b.x, b.y, 3, 20);
+    const m = tail.length;
+    if (m > 2) {
+      const cut = [0, Math.floor(m * 0.45), Math.floor(m * 0.75), m - 1];
+      for (let s2 = 0; s2 < 3; s2++) {
+        const seg = tail.slice(cut[s2], cut[s2 + 1] + 1); if (seg.length < 2) continue;
+        ctx.globalAlpha = [0.45, 0.75, 1][s2]; thBolt(seg, 14, [0.55, 0.75, 0.95][s2]);
+      }
+    }
+    ctx.globalAlpha = 0.9; thGlow(b.x, b.y, 16);
+    ctx.globalAlpha = 0.8; thArcs(b.x, b.y, 2, 14);
   }
   for (let i = thFx.length - 1; i >= 0; i--) {
     const f = thFx[i]; f.t += dt; const u = f.t / f.T; if (u >= 1) { thFx.splice(i, 1); continue; }
     const A = u < 0.15 ? 1 : 1 - (u - 0.15) / 0.85;
-    if (f.k === 'hit') {
-      ctx.globalAlpha = A; if (u < 0.55) thSky(f.x, f.y, 1.1);
-      ctx.globalAlpha = A; thGlow(f.x, f.y, 30); thArcs(f.x, f.y, 5, 26);
-      thRing(f.fx, 30 + 30 * u, 0.7 * A);
-      if (u < 0.3) { ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 0.2 * (1 - u / 0.3); ctx.fillStyle = '#fffbe0'; ctx.fillRect(-300, -300, W + 600, H + 600); ctx.globalCompositeOperation = 'lighter'; }
-    } else {
-      ctx.globalAlpha = A; if (u < 0.35) thSky(f.x, f.y, 0.8);
-      ctx.globalAlpha = A; thGlow(f.x, f.y, 34);
-      for (let q = 0; q < 7; q++) {   // floor crack
-        const a = (q / 7) * 6.28 + 0.3; const pts = [{ x: f.x, y: FLOOR + 3 }];
-        let px = f.x, py = FLOOR + 3; for (let j = 0; j < 4; j++) { px += Math.cos(a) * 14; py += Math.sin(a) * 3.2; pts.push({ x: px, y: py }); }
-        ctx.globalAlpha = A; thBolt(pts, 5, 0.42);
-      }
-      thRing(f.x, 26 + 50 * u, 0.9 * A); thRing(f.x, 14 + 28 * u, 0.6 * A);
+    if (f.k === 'hit') {   // sparks burst from the racket
+      ctx.globalAlpha = A; thGlow(f.x, f.y, 26 + 10 * u); thArcs(f.x, f.y, 6, 22 + 16 * u);
       ctx.fillStyle = '#fff6b0';
-      for (let q = 0; q < 14; q++) { ctx.globalAlpha = A * Math.random(); ctx.fillRect(f.x + (Math.random() - 0.5) * 90 * (0.4 + u), FLOOR - Math.random() * 50 * (0.3 + u), 3, 3); }
+      for (let q = 0; q < 10; q++) { const a2 = Math.random() * 6.28, r = (10 + Math.random() * 30) * (0.5 + u); ctx.globalAlpha = A * Math.random(); ctx.fillRect(f.x + Math.cos(a2) * r, f.y + Math.sin(a2) * r, 2.5, 2.5); }
+    } else {   // landing: small spark splash + ring
+      ctx.globalAlpha = A; thGlow(f.x, f.y, 22);
+      ctx.globalAlpha = A; thArcs(f.x, FLOOR - 4, 5, 18 + 14 * u);
+      thRing(f.x, 18 + 34 * u, 0.85 * A);
+      ctx.fillStyle = '#fff6b0';
+      for (let q = 0; q < 12; q++) { ctx.globalAlpha = A * Math.random(); ctx.fillRect(f.x + (Math.random() - 0.5) * 60 * (0.4 + u), FLOOR - Math.random() * 34 * (0.3 + u), 2.5, 2.5); }
     }
   }
   ctx.restore();
@@ -2265,6 +2353,30 @@ function drawFeathers(dt) {
     ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.ellipse(0, 0, 6, 2, 0, 0, 7); ctx.fill();
     ctx.strokeStyle = '#c9c4d8'; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(-7, 0); ctx.lineTo(7, 0); ctx.stroke(); ctx.restore();
   }
+}
+function drawMachine(p) {   // v6.2 training shuttle machine (simple shapes in the logo colors)
+  const x = sx(p.x), f = mirrored() ? 1 : -1, y = FLOOR;
+  ctx.save(); ctx.lineCap = 'round';
+  ctx.fillStyle = '#0005'; ctx.beginPath(); ctx.ellipse(x, y + 3, 44, 7, 0, 0, 7); ctx.fill();
+  ctx.strokeStyle = '#5b5a63'; ctx.lineWidth = 5;   // tripod
+  ctx.beginPath(); ctx.moveTo(x, y - 120); ctx.lineTo(x - 34, y); ctx.moveTo(x, y - 120); ctx.lineTo(x + 34, y); ctx.moveTo(x, y - 120); ctx.lineTo(x, y); ctx.stroke();
+  ctx.fillStyle = '#34333a'; roundRect(x - 34, y - 190, 68, 76, 10); ctx.fill();   // body
+  ctx.fillStyle = '#f5a04a'; ctx.fillRect(x - 34, y - 132, 68, 6);
+  ctx.fillStyle = '#f6f2e2'; ctx.font = '800 13px ' + HUD; ctx.textAlign = 'center'; ctx.fillText('LACZ', x, y - 146);
+  ctx.save(); ctx.translate(x + f * 20, y - 172); ctx.rotate(f > 0 ? -0.35 : Math.PI + 0.35);   // launch tube toward the net
+  ctx.fillStyle = '#2a2a31'; roundRect(0, -9, 46, 18, 5); ctx.fill(); ctx.fillStyle = '#b23f3c'; ctx.fillRect(40, -9, 6, 18); ctx.restore();
+  ctx.fillStyle = '#ffffffdd';   // shuttles waiting in the hopper
+  for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.moveTo(x - 18 + i * 12, y - 190); ctx.lineTo(x - 23 + i * 12, y - 210); ctx.lineTo(x - 13 + i * 12, y - 210); ctx.closePath(); ctx.fill(); }
+  ctx.restore();
+}
+function drawMarker() {   // v6.2 training: where the shuttle will land (green = in, red = out)
+  if (!trOn() || !TR.mk || S.ph !== 'rally' || S.b.held) return;
+  const q = { x: S.b.x, y: S.b.y, vx: S.b.vx, vy: S.b.vy, k: S.b.k, g: S.b.g };
+  for (let i = 0; i < 700 && q.y < FLOOR; i++) stepB2(q, 1 / 120);
+  const side = q.x < NETX ? 0 : 1, inn = side !== S.lh && Math.abs(q.x - NETX) <= HALF, x = sx(q.x), c = inn ? '#7ee08a' : '#ff6b5e';
+  ctx.save(); ctx.strokeStyle = c; ctx.lineWidth = 3; ctx.globalAlpha = 0.9;
+  ctx.beginPath(); ctx.ellipse(x, FLOOR + 3, 16, 4, 0, 0, 7); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x - 6, FLOOR + 1); ctx.lineTo(x + 6, FLOOR + 5); ctx.moveTo(x + 6, FLOOR + 1); ctx.lineTo(x - 6, FLOOR + 5); ctx.stroke(); ctx.restore();
 }
 let shG = null;
 function drawShuttle(b) {
@@ -2362,6 +2474,7 @@ function drawHud(dt) {
   // name tags above heads
   ctx.textAlign = 'center'; ctx.font = '700 15px ' + HUD;
   for (const p of S.players) {
+    if (p.ctrl === 'feeder') continue;
     const t = tag(p), me = isMe(p), y = p.y - 212, x = sx(p.x);
     ctx.fillStyle = '#1d1c22c0'; const tw = textW(t) + 12; roundRect(x - tw / 2, y - 14, tw, 19, 4); ctx.fill();
     ctx.fillStyle = me ? '#f5a04a' : '#f6f2e2'; ctx.fillText(t, x, y);
@@ -2413,7 +2526,7 @@ function drawHud(dt) {
   }
   // sub-line: tournament round, best of, first to, series
   const se = S.se || [0, 0];
-  const sub = (tourLabel() ? tourLabel() + '  ·  ' : '') + (bo > 1 ? 'BEST OF ' + bo + ' · GAME ' + Math.min(bo, gw[0] + gw[1] + 1) + '  ·  ' : '') + 'FIRST TO ' + (S.win || WIN) + (se[0] + se[1] ? '  ·  SERIES ' + se[lt] + '–' + se[1 - lt] : '');
+  const sub = trOn() ? 'TRAINING  ·  ' + (TR.feed === 'm' ? 'SHUTTLE MACHINE' : 'BOT RALLY') + '  ·  NO SCORE LIMIT' : (tourLabel() ? tourLabel() + '  ·  ' : '') + (bo > 1 ? 'BEST OF ' + bo + ' · GAME ' + Math.min(bo, gw[0] + gw[1] + 1) + '  ·  ' : '') + 'FIRST TO ' + (S.win || WIN) + (se[0] + se[1] ? '  ·  SERIES ' + se[lt] + '–' + se[1 - lt] : '');
   ctx.font = '700 12px ' + HUD; ctx.textAlign = 'center';
   const sw2 = textW(sub) + 22;
   ctx.fillStyle = '#1d1c22cc'; roundRect(cx - sw2 / 2, y0 + bh + 4, sw2, 18, 9); ctx.fill();
@@ -2449,7 +2562,7 @@ function drawSkills() {
     if (k.cd) { ctx.font = '700 12px ' + HUD; ctx.textAlign = 'center'; ctx.fillStyle = '#1d1c22'; ctx.fillText(k.cd, x, y + 2); ctx.font = '700 15px ' + HUD; }
   }
   const k = S.sk[mySlot]; if (!k || mode === 'none') return;
-  const sk = SKILLS[k.i], st = k.arm ? (sk.id === 'thunder' ? 'ARMED · SMASH TO FIRE' : sk.id === 'feather' ? 'ARMED · DROP TO FIRE' : sk.id === 'tele' ? 'ARMED · ON THE NEXT INCOMING SHOT' : 'ARMED · NEXT SHOT') : k.cd ? 'RECHARGING · ' + k.cd + (k.cd > 1 ? ' POINTS' : ' POINT') : 'READY · PRESS ' + (lastTouch ? 'SKILL' : 'S');
+  const sk = SKILLS[k.i], st = k.arm ? (sk.id === 'thunder' ? 'ARMED · SMASH TO FIRE' : sk.id === 'feather' ? 'ARMED · DROP TO FIRE' : 'ARMED · NEXT SHOT') : k.cd ? 'RECHARGING · ' + k.cd + (k.cd > 1 ? ' POINTS' : ' POINT') : 'READY · PRESS ' + (lastTouch ? 'SKILL' : 'S') + (sk.id === 'tele' ? ' WHEN THE SHUTTLE IS ON YOUR SIDE' : '');
   // v5.5 skill pill at the bottom center: ring = recharge progress (full ring = ready)
   ctx.font = '800 17px ' + HUD; const t1 = sk.name.toUpperCase();
   ctx.font = '700 12px ' + HUD; const w1 = Math.max(textW(st), 0);
@@ -2484,7 +2597,7 @@ function burst(x, y, c, n) { for (let i = 0; i < n; i++) fx.push({ x, y, vx: rnd
 const isMe = p => p.slot === mySlot && mode !== 'none';
 function nameOf(slot) {   // player name for a slot ('BOT' for bots)
   if (tour && tourSlot && mode === 'practice' && tourNm[slot]) return tourNm[slot];
-  if (mode === 'practice') return slot === mySlot ? myName : 'BOT';
+  if (mode === 'practice') return slot === mySlot ? myName : trOn() && TR.feed === 'm' ? 'MACHINE' : 'BOT';
   if (mode === 'none') return 'BOT';
   if (mode === 'host') return slotName(slot);
   const mt = G2.meta; return mt && mt.nm && mt.nm[slot] ? mt.nm[slot] : 'P' + (slot + 1);
@@ -2521,7 +2634,7 @@ function draw(dt) {
   drawLineGlow(dt);
   drawNet();
   netShake = Math.max(0, netShake - dt);
-  for (const p of S.players) drawPlayer(p, S.md === 1 ? TEAM_COL[p.team] : COLORS[p.slot], dt);
+  for (const p of S.players) { if (p.ctrl === 'feeder') drawMachine(p); else drawPlayer(p, S.md === 1 ? TEAM_COL[p.team] : COLORS[p.slot], dt); }
   // shuttle shadow on the floor
   // shuttle as drawn = real position + fading correction offset (see smoothJump)
   const fade = Math.exp(-dt / 0.09); bOff.x *= fade; bOff.y *= fade;
@@ -2547,7 +2660,7 @@ function draw(dt) {
     if (al <= 0 && !fk.pf) { fk.pf = 1; sfx('poof'); }
   }
   drawPuffs(dt);
-  drawUseFx(dt); drawFeathers(dt);
+  drawUseFx(dt); drawFeathers(dt); drawMarker();
   if (S.b.ft && !S.b.held && S.ph === 'rally') drawFeather(db, dt);
   ctx.globalAlpha = 1;
   const svc = SPR.ready && S.b.held && S.ph === 'serve' ? CHSPR[charOf(S.sv)] || CHSPR[0] : null, sp = S.players[S.sv];
@@ -2568,6 +2681,7 @@ function draw(dt) {
     ctx.lineWidth = 5; ctx.strokeStyle = '#1d1c22'; ctx.strokeText(popTxt, W / 2, NET_TOP - 70 - up);
     ctx.fillStyle = popCol || '#f5a04a'; ctx.fillText(popTxt, W / 2, NET_TOP - 70 - up); ctx.globalAlpha = 1;
   }
+  drawSlowFx();
   drawHud(dt);
 }
 // Fixed steps: the game logic always moves in STEP-sized steps (several per frame on slow screens, sometimes none on very fast ones).
@@ -2592,10 +2706,12 @@ function loop(now) {
     acc += dt; let n = 0; while (acc >= STEP - 1e-6 && n < 8) { step(); acc -= STEP; n++; }   // online: game runs, picture holds
     requestAnimationFrame(loop); return;
   }
-  acc += dt; let n = 0;
+  const sf = (trOn() && TR.slow && !paused ? 0.5 : 1) * sloF();   // training slow motion + Teleport slow-down
+  acc += dt * sf; let n = 0;
   while (acc >= STEP - 1e-6 && n < 8) { step(); acc -= STEP; n++; }
   if (n === 8) acc = 0;   // far behind (tab was hidden): do not try to catch up
-  draw(dt);
+  draw(dt * sf);
+  document.documentElement.classList.toggle('training', trOn() && !shown());
   // Phones only: if the game runs below ~45 FPS for 3 seconds while playing, draw at a lower resolution (much faster).
   if (!lowFx && mode !== 'none' && !paused && matchMedia('(pointer:coarse)').matches) {
     fpsT += dt; fpsN++;
@@ -2780,6 +2896,7 @@ function openPause() {
 }
 function closePause() { if (shown() !== 'pause') return; show(null); paused = false; }
 addEventListener('keydown', e => {
+  if ((e.key === 't' || e.key === 'T') && trOn() && e.target.tagName !== 'INPUT') { $('trainPanel').classList.toggle('open'); return; }
   if (e.key !== 'Escape' || e.target.tagName === 'INPUT') return;
   const o = shown();
   if (o === 'pause') closePause();
@@ -2787,7 +2904,7 @@ addEventListener('keydown', e => {
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'practice' && !shown()) openPause(); });   // practice pauses when you switch tabs
 $('bPResume').onclick = closePause;
-$('bPRestart').onclick = () => { if (mode === 'practice' && !tour) { newMatch(); show(null); paused = false; } };
+$('bPRestart').onclick = () => { if (mode === 'practice' && !tour) { newMatch(); if (trOn()) trainSkill(); show(null); paused = false; } };
 $('bPRoom').onclick = () => { show('room'); renderRoom(true); };
 $('bPMenu').onclick = () => {
   if (mode === 'host' || mode === 'guest') return leaveOnline();
@@ -2908,7 +3025,55 @@ function tourOnOver() {   // the match just ended: save the result once
   m.s = m.a === tourEnt[0] ? [s0, s1] : [s1, s0];
   if (mode === 'host') metaChanged();
 }
+// ---------- v6.2 TRAINING ----------
+function trainLoad() {
+  let o = {}; try { o = JSON.parse(localStorage.getItem('laczTrain') || '{}') || {}; } catch (_) {}
+  return { feed: o.feed === 'b' ? 'b' : 'm', shot: ['x', 'c', 's', 'd'].includes(o.shot) ? o.shot : 'x', spd: [0, 1, 2].includes(o.spd) ? o.spd : 1,
+    sk: o.sk >= -1 && o.sk < SKILLS.length ? o.sk : 0, cd: o.cd !== false, inf: !!o.inf, slow: false, mk: o.mk !== false,
+    st: { h: 0, sw: 0, wn: 0, er: 0, ms: 0 } };
+}
+function trainSave() { try { const { feed, shot, spd, sk, cd, inf, mk } = TR; localStorage.setItem('laczTrain', JSON.stringify({ feed, shot, spd, sk, cd, inf, mk })); } catch (_) {} }
+function trainSkill() {   // my skill = the one picked in the panel; the opponent has none
+  S.skm = TR.sk >= 0 ? 1 : 0; S.sk = S.players.map(() => null);
+  if (TR.sk >= 0) S.sk[0] = { i: TR.sk, cd: 0, arm: 0 };
+  document.documentElement.classList.toggle('skills', !!S.skm);
+}
+function trainUI() {
+  selGroup('data-trf', TR.feed); selGroup('data-trs', TR.shot); selGroup('data-trv', TR.spd); selGroup('data-trk', TR.sk); selGroup('data-df', diff);
+  for (const b of document.querySelectorAll('[data-trt]')) b.classList.toggle('sel', !!TR[{ cd: 'cd', st: 'inf', slow: 'slow', mk: 'mk' }[b.dataset.trt]]);
+  $('trShots').style.display = $('trSpeed').style.display = TR.feed === 'm' ? '' : 'none';
+  $('trBot').style.display = TR.feed === 'b' ? '' : 'none';
+}
+function trainStats() {
+  if (!trOn()) return; const q = TR.st;
+  $('trStats').textContent = 'Hits ' + q.h + ' · Sweet ' + (q.h ? Math.round(q.sw * 100 / q.h) : 0) + '% · Winners ' + q.wn + ' · Errors ' + q.er + ' · Missed ' + q.ms;
+}
+setInterval(trainStats, 250);
+function startTraining() {
+  unlockAudio(); leaveOnline(); tour = null; tourSlot = null;
+  TR = trainLoad(); mode = 'practice'; mySlot = 0; bub.length = 0; rollBots();
+  S = newState(1, ['me', TR.feed === 'm' ? 'feeder' : 'bot']); S.win = S.cap = 1e9;
+  newMatch(); trainSkill(); trainUI();
+  $('trainPanel').classList.toggle('open', !matchMedia('(pointer:coarse)').matches);
+  show(null); paused = false; $('bResume').style.display = '';
+}
+$('bTrain').onclick = startTraining;
+$('trSkills').innerHTML = '<button data-trk="-1">Off</button>' + SKILLS.map((k, i) => '<button data-trk="' + i + '">' + k.name + '</button>').join('');
+for (const b of document.querySelectorAll('[data-trf]')) b.onclick = () => {
+  if (!trOn()) return; TR.feed = b.dataset.trf; trainSave(); trainUI();
+  S.players[1].ctrl = TR.feed === 'm' ? 'feeder' : 'bot'; S.sv = TR.feed === 'm' ? 1 : 0; resetPoint();
+};
+for (const b of document.querySelectorAll('[data-trs]')) b.onclick = () => { if (trOn()) { TR.shot = b.dataset.trs; trainSave(); trainUI(); } };
+for (const b of document.querySelectorAll('[data-trv]')) b.onclick = () => { if (trOn()) { TR.spd = +b.dataset.trv; trainSave(); trainUI(); } };
+for (const b of document.querySelectorAll('[data-trk]')) b.onclick = () => { if (trOn()) { TR.sk = +b.dataset.trk; trainSave(); trainSkill(); trainUI(); } };
+for (const b of document.querySelectorAll('[data-trt]')) b.onclick = () => {
+  if (!trOn()) return; const k = { cd: 'cd', st: 'inf', slow: 'slow', mk: 'mk' }[b.dataset.trt]; TR[k] = !TR[k]; trainSave(); trainUI();
+};
+$('trReset').onclick = () => { if (trOn()) { TR.st = { h: 0, sw: 0, wn: 0, er: 0, ms: 0 }; S.sc = [0, 0]; trainStats(); } };
+$('tpToggle').onclick = () => $('trainPanel').classList.toggle('open');
+for (const b of document.querySelectorAll('#trainPanel button')) b.addEventListener('click', () => b.blur());   // keys keep working after a click
 function startTour(sz) {
+  TR = null;
   if (mode === 'host') {
     const people = ['H', ...joinOrder.filter(id => gInfo.has(id))].slice(0, 8);
     sz = people.length > 4 ? 8 : 4;
@@ -2955,7 +3120,7 @@ function setSkillMode(v) {
     const sp = document.createElement('span'); sp.textContent = ' ' + k.info; t.append(bb, sp); r.appendChild(t); sl.appendChild(r);
   }
   const n = document.createElement('div'); n.className = 'skn help';
-  n.textContent = 'With skills on, each player gets one skill at random. Press S (or the Skill button) to use it: most skills fire on your next fitting shot, Second Wind fires at once and Teleport fires when the next shuttle comes to your side. After that it comes back in ' + SKILL_CD + ' points (Teleport: 4).';
+  n.textContent = 'With skills on, each player gets one skill at random. Press S (or the Skill button) to use it: most skills fire on your next fitting shot, Second Wind fires at once, and Teleport fires at once while the shuttle is coming on your side. After that it comes back in ' + SKILL_CD + ' points (Teleport: 4).';
   sl.appendChild(n);
   if (mode === 'host' && S && S.ph === 'lobby') { S.skm = skillMode; metaChanged(); renderRoom(true); }
 }
@@ -2973,7 +3138,7 @@ for (const b of document.querySelectorAll('[data-rm]')) b.onclick = () => {
   renderRoom();
 };
 $('bPractice').onclick = () => {
-  unlockAudio(); leaveOnline();
+  unlockAudio(); leaveOnline(); TR = null;
   mode = 'practice'; mySlot = 0; bub.length = 0; rollBots();
   S = newState(practiceMd, practiceMd === 1 ? ['me', 'bot'] : ['me', 'bot', 'bot', 'bot']);
   newMatch(); show(null); paused = false; $('bResume').style.display = '';
