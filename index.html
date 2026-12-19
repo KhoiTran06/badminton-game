@@ -56,7 +56,7 @@ canvas{display:block;border-radius:6px;touch-action:none;box-shadow:0 0 0 1px #f
 #muteBtn{position:absolute;bottom:10px;left:10px;z-index:5;border:1px solid #f5a04a55;border-radius:10px;background:#1d1c22cc;color:#f5a04a;padding:0;width:38px;height:38px;font:18px/1 sans-serif;cursor:pointer}
 #muteBtn:hover{background:#2c2b32}
 #muteBtn.off{color:#b5ab98;border-color:#3f3d45}
-#inVol,#inVol2{flex:1;max-width:220px;accent-color:#f5a04a;padding:0;min-height:40px;height:40px;border:0;background:none;touch-action:none;cursor:pointer}
+#inVol,#inVol2,#inMus,#inMus2{flex:1;max-width:220px;accent-color:#f5a04a;padding:0;min-height:40px;height:40px;border:0;background:none;touch-action:none;cursor:pointer}
 .volPct{font:700 16px/1 var(--disp);color:var(--mute);min-width:42px}
 .ov{position:fixed;inset:0;z-index:10;display:none;align-items:center;justify-content:center;padding:14px;background:radial-gradient(ellipse at center,#141317b0,#060507ee);backdrop-filter:blur(3px);overflow:auto}
 .ov.show{display:flex}
@@ -214,6 +214,62 @@ input{background:#1a191e;border:1px solid var(--line);border-radius:10px;padding
 .pc .sbub{right:12px;top:auto;bottom:44px}
 .lbottom{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .lbottom .st{flex:1;min-width:120px;margin:0;text-align:right}
+.tseg button{padding:7px 6px;font-size:14px}
+.tlob{display:none;grid-template-columns:1fr 260px;gap:16px;align-items:start}
+.tlob.show{display:grid}
+.lmain.hide,#roomHow.hide{display:none}
+.tbr{display:flex;gap:12px;align-items:stretch;overflow-x:auto;padding-bottom:4px}
+.tcolr{flex:1;min-width:200px;display:flex;flex-direction:column;gap:10px}
+.tcolr.later{min-width:150px;flex:.7}
+.tcolr .rh{font:700 12px/1 var(--disp);letter-spacing:2px;text-transform:uppercase;color:var(--mute)}
+.tcolr .rb{flex:1;display:flex;flex-direction:column;justify-content:space-around;gap:10px}
+.tmt{background:#1a191e;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.tmt .mlab{font:700 11px/1 var(--disp);letter-spacing:1.5px;color:#8d857a;padding:6px 10px 2px;text-transform:uppercase}
+.tmt .tnm{font:700 11px/1 var(--disp);letter-spacing:1.5px;color:var(--acc);padding:6px 10px 0;text-transform:uppercase}
+.tmt .tvs{text-align:center;font:800 13px/1 var(--disp);color:#8d857a;padding:4px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.tmt .emp{height:48px;display:flex;align-items:center;justify-content:center;color:#6c665d;font:700 14px var(--disp);letter-spacing:1px;padding:0 8px;text-align:center}
+.seat{position:relative;display:flex;align-items:center;gap:8px;height:52px;padding:0 8px 0 60px;overflow:hidden;cursor:pointer;border:0;border-top:1px solid var(--line);background:none;width:100%;text-align:left;color:var(--ink)}
+.seat:first-of-type,.tnm+.seat{border-top:0}
+.seat:hover{background:#26252b}
+.seat img{position:absolute;left:2px;bottom:-26px;height:82px;pointer-events:none}
+.seat img.q{height:76px;bottom:-18px}
+.seat .sn{min-width:0;flex:1}
+.seat .n{font:800 19px/1.05 var(--disp);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seat .c{color:var(--mute);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seat .r{flex:none;font:700 11px/1 var(--disp);letter-spacing:1px;padding:5px 7px;border-radius:999px}
+.seat .r.ok{background:#24412a;color:#8fe09d}.seat .r.no{background:#3a3941;color:var(--mute)}.seat .r.h{background:#3d2f27;color:#ffd2a0}
+.seat.me{background:linear-gradient(90deg,#3a2c22,#1a191e);box-shadow:inset 3px 0 0 var(--acc)}
+.seat.bot img{opacity:.35}.seat.bot .n{color:#8d857a}
+.seat .sit{flex:none;border:1px dashed var(--acc);color:#ffd2a0;font:700 11px/1 var(--disp);letter-spacing:1px;padding:6px 8px;border-radius:8px}
+.seat.sel{outline:2px solid var(--teal);outline-offset:-2px}
+.seat .swq{flex:none;background:var(--teal);color:#fff;font:700 11px/1 var(--disp);letter-spacing:1px;padding:5px 7px;border-radius:6px}
+.seat .kick{position:static;flex:none}
+.seat .sbub{position:absolute;right:8px;top:2px}
+#tInfo{display:none}
+.swpop{position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:30;width:min(340px,92vw);background:#232228;border:1px solid var(--teal);border-radius:14px;padding:14px 16px;box-shadow:0 18px 40px #000c;display:none}
+.swpop.show{display:block}
+.swpop b{font:800 21px/1.1 var(--disp)}
+.swpop .lblt{color:#7fd3e6}
+.bp:has(.sitb){flex-wrap:wrap}
+.sitb{margin-left:6px;border:1px dashed var(--acc);background:none;color:#ffd2a0;border-radius:6px;font:700 11px/1 var(--disp);letter-spacing:1px;padding:3px 6px;cursor:pointer;white-space:nowrap}
+#watchHud{position:absolute;left:62px;top:12px;z-index:5;display:none;gap:6px;align-items:center}
+#watchHud.show{display:flex}
+#watchHud .live{background:#3a1f20;color:#ff9a8e;font:700 12px/1 var(--disp);letter-spacing:1.5px;padding:6px 8px;border-radius:6px}
+#nextUp{position:absolute;left:62px;top:56px;z-index:5;display:none;max-width:240px;background:#141317e0;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:600 14px/1.25 var(--disp);color:var(--ink)}
+#nextUp.show{display:block}
+#nextUp .lblt{margin-bottom:4px}
+@media (max-height:620px){
+ .seat{height:44px;padding-left:52px}.seat img{height:70px;bottom:-24px}.seat img.q{height:64px;bottom:-16px}.seat .n{font-size:17px}
+ .tlob{grid-template-columns:1fr 230px}
+}
+@media (max-height:440px){
+ .seat{height:36px;padding-left:44px}.seat img{height:58px;bottom:-20px}.seat img.q{height:54px;bottom:-14px}.seat .n{font-size:15px}.seat .c{display:none}
+ .tmt .mlab,.tmt .tnm{padding-top:3px}.tcolr{gap:5px}.tcolr .rb{gap:5px}
+ .tlob .lside .sbox{padding:4px 8px}.tlob .lside .seg button{padding:4px 5px;font-size:12px}
+ .tlob{grid-template-columns:1fr 300px;gap:10px}.tlob .lside{display:grid;grid-template-columns:1fr 1fr;gap:5px}.tlob .lside .lblt{margin-bottom:3px}#bTNormal{min-height:32px;padding:4px 8px;font-size:13px}
+ #nextUp{top:50px;font-size:12px}
+}
+@media (max-width:760px){ .tlob{grid-template-columns:1fr} }
 @media (max-height:620px){
  .home,.lobby{gap:10px}
  .hlogo{width:44px}.htitle h1{font-size:28px}.hsub{display:none}
@@ -273,7 +329,7 @@ html.training #trainPanel{display:block}
     <button data-k="l" aria-label="Run left">◀</button>
     <button data-k="r" aria-label="Run right">▶</button>
   </div>
-  <div id="wrap"><canvas id="cv" width="960" height="540"></canvas><button id="menuBtn" aria-label="Menu">II</button><button id="muteBtn" aria-label="Sound on/off">&#128266;</button><button id="emoBtn" aria-label="Quick messages">&#128172;</button><div id="emoBar"></div>
+  <div id="wrap"><canvas id="cv" width="960" height="540"></canvas><button id="menuBtn" aria-label="Menu">II</button><button id="muteBtn" aria-label="Sound on/off">&#128266;</button><button id="emoBtn" aria-label="Quick messages">&#128172;</button><div id="watchHud"><span class="live">&#9679; LIVE</span><button class="chip sel" id="bBracket">Bracket (B)</button></div><div id="nextUp"></div><div id="emoBar"></div>
   <div id="trainPanel"><button id="tpToggle" title="Training settings (T)">⚙ Training</button>
     <div class="tpb">
       <div class="tpr"><span>Opponent</span><div class="seg"><button data-trf="m">Machine</button><button data-trf="b">Bot</button></div></div>
@@ -322,10 +378,13 @@ html.training #trainPanel{display:block}
         <img class="art lunge" src="sprites/qin/lunge.png" alt="">
         <div class="cta"><button class="btn main" id="bCreate">Create room</button></div>
       </div>
-      <div class="mcard">
+      <div class="mcard" id="cTour">
         <span class="tagl">Knockout</span><h2 class="mh">Tourna&shy;ment</h2>
-        <p class="mp">You and bots, singles. Games to 11, the final is best of 3.</p>
+        <div class="seg tseg"><button data-tk="0">Vs bots</button><button data-tk="1">Online</button></div>
+        <div class="seg tseg"><button data-tf="1">Singles</button><button data-tf="2">Doubles</button></div>
         <div class="opts"><button class="chip sel" data-ts="4">4 players</button><button class="chip" data-ts="8">8 players</button></div>
+        <div class="opts" id="tJoinRow" style="display:none"><input id="inCodeT" maxlength="4" placeholder="CODE" aria-label="Tournament room code" autocomplete="off" style="width:96px"><button class="btn" id="bJoinT">Join</button></div>
+        <div class="st" id="tourMenuSt"></div>
         <img class="art" src="sprites/valdemar/cheer.png" alt="">
         <div class="cta"><button class="btn main" id="bTour">Start</button></div>
       </div>
@@ -356,8 +415,10 @@ html.training #trainPanel{display:block}
       <div class="lblt" style="margin-top:16px">Background</div>
       <div class="seg bgseg"><button data-bg="r">🎲 Random</button><button data-bg="0">Night Alley</button><button data-bg="1">Arena</button><button data-bg="2">City Rooftop</button><button data-bg="3">Sunset Beach</button><button data-bg="4">Autumn Park</button><button data-bg="5">Old Gym</button></div>
       <div class="help" style="margin-top:6px">Random = a new place every match. Only your screen changes.</div>
-      <div class="lblt" style="margin-top:16px">Sound</div>
-      <div class="row"><input type="range" id="inVol" min="0" max="100" step="1" aria-label="Sound volume"><span class="volPct" id="volPct"></span><button class="btn" id="bMute">Mute</button></div>
+      <div class="lblt" style="margin-top:16px">Music</div>
+      <div class="row"><input type="range" id="inMus" min="0" max="100" step="1" aria-label="Music volume"><span class="volPct" id="musPct"></span></div>
+      <div class="lblt" style="margin-top:12px">Sound effects</div>
+      <div class="row"><input type="range" id="inVol" min="0" max="100" step="1" aria-label="Sound effects volume"><span class="volPct" id="volPct"></span><button class="btn" id="bMute">Mute all</button></div>
     </div>
     <div class="drawer" id="skillPanel">
       <div class="dhead"><h2>Skills</h2><button class="pillb" data-close="skillPanel">✕ Close</button></div>
@@ -385,10 +446,24 @@ html.training #trainPanel{display:block}
         <div class="sbox" id="hostMode"><div class="lblt">Mode</div><div class="seg"><button data-rm="1">Singles</button><button data-rm="2">Doubles</button></div></div>
         <div class="sbox" id="hostSkill"><div class="lblt">Skills</div><div class="seg"><button data-skm="0">Off</button><button data-skm="1">Random</button></div></div>
         <div class="sbox" id="hostBots"><div class="lblt">Bots</div><div class="seg"><button data-df="0">Easy</button><button data-df="1">Medium</button><button data-df="2">Hard</button></div></div>
-        <div class="sbox" id="hostTour"><div class="lblt">Tournament</div><div class="skh" style="margin:0 0 8px">Everyone here (up to 8) plays a singles knockout. Bots fill empty places.</div><button class="btn" id="bTourOn">Start tournament</button></div>
+        <div class="sbox" id="hostTour"><div class="lblt">Tournament</div><div class="skh" style="margin:0 0 8px">Turn this room into a tournament room: pick seats in the bracket, bots fill empty places.</div><button class="btn" id="bTourOn">Switch to tournament</button></div>
         <div class="sbox" id="guestInfo"><div class="lblt">Room settings</div><div class="skh" id="roomSkill" style="margin:0"></div></div>
       </div>
     </div>
+    <div class="tlob" id="tlob">
+      <div class="tbr" id="tSeats"></div>
+      <div class="lside">
+        <div class="sbox tHost"><div class="lblt">Format</div><div class="seg"><button data-tlf="1">Singles</button><button data-tlf="2">Doubles</button></div></div>
+        <div class="sbox tHost"><div class="lblt" id="tlsL">Players</div><div class="seg"><button data-tls="4" id="tls4">4</button><button data-tls="8" id="tls8">8</button></div></div>
+        <div class="sbox tHost"><div class="lblt">Skills</div><div class="seg"><button data-skm="0">Off</button><button data-skm="1">Random</button></div></div>
+        <div class="sbox tHost"><div class="lblt">Bots</div><div class="seg"><button data-df="0">Easy</button><button data-df="1">Medium</button><button data-df="2">Hard</button></div></div>
+        <div class="sbox tHost"><div class="lblt">Seats</div><div class="seg"><button data-tll="0">Free</button><button data-tll="1">Host only</button></div></div>
+        <button class="btn tHost" id="bTNormal">Normal room</button>
+        <div class="sbox" id="tInfo"><div class="lblt">Tournament</div><div class="skh" id="tInfoTxt" style="margin:0"></div></div>
+      </div>
+    </div>
+    <div class="swpop" id="swPop"><div class="lblt">Swap request</div><b id="swTxt"></b><div class="help" id="swSub" style="margin:6px 0 10px"></div>
+      <div class="row"><button class="btn main" id="bSwYes">Swap</button><button class="btn" id="bSwNo">No</button></div></div>
     <div class="help" id="roomHow" style="margin:0"></div>
     <div class="lbottom">
       <button class="btn red" id="bLeave">Leave</button>
@@ -426,8 +501,11 @@ html.training #trainPanel{display:block}
       <button class="btn" id="bPRoom">Room</button>
       <button class="btn red" id="bPMenu">Main menu</button>
     </div>
-    <div class="row" style="justify-content:center;margin-top:12px"><span class="lbl">Sound</span>
-      <input type="range" id="inVol2" min="0" max="100" step="1" aria-label="Sound volume"><span class="volPct" id="volPct2"></span>
+    <div class="row" style="justify-content:center;margin-top:12px"><span class="lbl" style="min-width:58px">Music</span>
+      <input type="range" id="inMus2" min="0" max="100" step="1" aria-label="Music volume"><span class="volPct" id="musPct2"></span>
+    </div>
+    <div class="row" style="justify-content:center;margin-top:4px"><span class="lbl" style="min-width:58px">Effects</span>
+      <input type="range" id="inVol2" min="0" max="100" step="1" aria-label="Sound effects volume"><span class="volPct" id="volPct2"></span>
     </div>
     <div class="help" id="pauseKeys"></div>
   </div>
@@ -438,6 +516,7 @@ html.training #trainPanel{display:block}
     <div class="bracket" id="bracket"></div>
     <div class="st" id="tourSt"></div>
     <div class="row" style="justify-content:center">
+      <button class="btn main" id="bTWatch" style="display:none">Back to match</button>
       <button class="btn main" id="bTNext">Play next match</button>
       <button class="btn" id="bTRoom">Back to lobby</button>
       <button class="btn red" id="bTMenu">Main menu</button>
@@ -453,13 +532,13 @@ html.training #trainPanel{display:block}
 // =====================================================================
 const W = 960, H = 540;
 const FLOOR = 470, NETX = 480, NET_TOP = 350;
-const COURT_L = 18, COURT_R = 942;           // court is 924px wide (was 840, +10%)
+let COURT_L = 18, COURT_R = 942;             // court is 924px wide (was 840, +10%); doubles: 8% longer (applyCourt)
 // v7.4 (Khoi picked A): the court, net, players and shuttle are drawn 10% smaller around the net foot, so there is
 // ~50 px of floor behind each back line. Players may run RUNOFF px past the screen edge in world units to chase an out shot
 // (a shot is only out when it lands, so hitting it keeps the rally going). The scenery is not zoomed.
-const VIEW_Z = 0.9, RUNOFF = 45;
+let VIEW_Z = 0.9; const RUNOFF = 45;   // VIEW_Z: 0.9 singles, 0.85 doubles (applyCourt)
 const OUT_LEAVE = [0.6, 0.75, 0.85];   // v7.4: chance a bot lets a shot that is going out land (Easy/Medium/Hard); otherwise it plays it like a confused person
-const RUN = 300, JUMP = 620, PGRAV = 1600;     // players
+let RUN = 300; const JUMP = 620, PGRAV = 1600;     // players (RUN x CK in doubles, see applyCourt)
 const G = 1150, DRAG = 1.1;                    // shuttle (gravity, air drag)
 // Stamina (0..100): running and jump smashes cost stamina, standing still slowly restores it. Below 50, players run slower.
 const STA = { run: 9, jump: 7, jsmash: 10, smash: 3, swing: 1.5, regen: 15, rest: 30, low: 50, minSpd: 0.6 };
@@ -485,7 +564,7 @@ const SHOT_PHYS = { s: { k: 1.33 } };   // v3.0: ground drop back to normal phys
 const JDROP_FAST = 1.1;   // v3.0: a jump drop flies 10% faster than a ground drop
 // v3.0: online, a jump smash flies longer by half the ping (max LAG_MAX s), because lag compensation pushes the shuttle ahead by about that much.
 const LAG_MAX = 0.15;
-const VERSION = '7.5';                       // shown small in the top-left corner of the game screen
+const VERSION = '8.8';                       // shown small in the top-left corner of the game screen
 const WIN = 11, CAP = 15;
 // v5.3 SKILLS. In skill mode every player gets one random skill when a match starts.
 // Press S (or the SKILL button) to get it ready; it fires on your next fitting shot. After it fires, it recharges for SKILL_CD points.
@@ -518,9 +597,21 @@ const FEATHER = { k: 2.2, g: 1500, d: [45, 75], gap: 4, err: 1.25, botWhiff: 0.0
 const TOUR_WIN = 11, TOUR_CAP = 15;   // v5.4 (Khoi): tournament games to 11
 const TOUR_FINAL_BO = 3;               // v5.4 (Khoi): the final is best of 3 games (first to win 2)
 // Court lines, measured from the net. Half court = 462px = 6.7m, so 1m is about 69px.
-const HALF = NETX - COURT_L;                   // back boundary line (singles and doubles)
-const SHORT_LINE = 137;                        // short service line (1.98m): a serve must pass it
-const DBL_LONG = 409;                          // doubles long service line (0.76m inside the back line)
+let HALF = NETX - COURT_L;                     // back boundary line (singles and doubles)
+let SHORT_LINE = 137;                          // short service line (1.98m): a serve must pass it
+let DBL_LONG = 409;                            // doubles long service line (0.76m inside the back line)
+// v8.1 (Khoi picked A1): in doubles the whole court is CK = 8% longer and the camera zooms out (0.85), so 4 players have
+// more room. Everything measured from the net scales by CK (lines, landing spots, start spots, run speed, bot zones),
+// so shots and running feel the same. Decided only from S.md, which guests get from the host: host and guest always match.
+const COURT_K = { 1: 1, 2: 1.08 }, VIEW_ZK = { 1: 0.9, 2: 0.85 };
+let CK = 1, courtMd = 1;
+function applyCourt(md) {
+  md = md === 2 ? 2 : 1; if (md === courtMd) return;
+  courtMd = md; CK = COURT_K[md]; VIEW_Z = VIEW_ZK[md];
+  HALF = 462 * CK; COURT_L = NETX - HALF; COURT_R = NETX + HALF;
+  SHORT_LINE = 137 * CK; DBL_LONG = 409 * CK; RUN = 300 * CK;
+  netCk = 0; if (bg.width) drawBg();
+}
 // Where each shot lands, as distance from the net [min, max], for aim depth short (-1), normal (0), deep (+1).
 const AIM = {
   c:   [[300, 360], [355, 420], [405, 448]],   // clear
@@ -545,7 +636,12 @@ const ACC = { sweetFx: 0.289, base: 12, timing: 80, sweet: 20.8, deep: 1.6, tire
 const NETP = { R: 5, cord: 6, base: 0.1, top: 0.4, slow: 0.25, slowV: 900, hErr: 0.38 };
 const SEND_HZ = 30;                            // network sends per second
 const STEP = 1 / 120;                          // physics step: the game always moves in steps of 1/120 s, so 60 Hz and 120 Hz screens play the same
-const INTERP_MS = 90;                          // other players are drawn this many ms in the past, between two received positions (smooth movement)
+const INTERP_MS = 90;                          // other players are drawn at least this many ms in the past, between two received positions (smooth movement)
+// v7.6 (online 2v2 lag fix): if messages arrive late or in bursts, the delay grows by itself (up to INTERP_MAX ms) so other players do not freeze.
+const INTERP_MAX = 330;
+// v7.6 LANDING GRACE (host): a guest's hit can arrive a little after the shuttle touched the floor on the host. The host waits this
+// long (half the guest's ping + extra, at most max) before giving the point, if that guest stood near the shuttle.
+const GRACE = { extra: 60, max: 250, near: 170 };
 const EMOTES = ['Nice!', 'GG', '\u{1F605}', 'One more!'];   // quick messages (keys 1-4)
 const LONG_RALLY = 12;                         // "LONG RALLY!" pops up at this many hits, then every 10 more
 const FUN_NAMES = ['Smash Cat', 'Net Ninja', 'Drop Queen', 'Alley King', 'Feather Fox', 'Jump Tiger', 'Lucky Lob', 'Rally Panda',
@@ -625,11 +721,11 @@ function servePos(slot) {
   const t = team(slot), d = t === 0 ? -1 : 1;
   if (slot === S.sv) return NETX + d * (SHORT_LINE + SERVE_GAP.server);
   if (slot === receiverOf()) return NETX + d * (SHORT_LINE + (S.md === 2 ? SERVE_GAP.recv2 : SERVE_GAP.recv1));
-  return t === 0 ? 140 : 820;   // doubles partner: back of the court
+  return NETX + (t === 0 ? -340 : 340) * CK;   // doubles partner: back of the court
 }
 function startPos(slot, md) {
   if (md === 1) return slot === 0 ? 180 : 780;
-  return [140, 820, 330, 630][slot];
+  return NETX + [-340, 340, -150, 150][slot] * CK;
 }
 // v7.0 doubles rotation (Khoi): a bot whose partner is a person takes the other role. When the partner comes up to the
 // net the bot drops back, when the partner goes deep the bot moves up (hysteresis: DBL.upAt / DBL.backAt px from the net).
@@ -638,7 +734,7 @@ function dblRole(p) {
   if (!ai.role || S.ph !== 'rally') ai.role = p.slot >= 2 ? 'f' : 'b';
   if (mate && mate.ctrl !== 'bot' && S.ph === 'rally') {
     const md = Math.abs(mate.x - NETX);
-    if (ai.role === 'f' && md < DBL.upAt) ai.role = 'b'; else if (ai.role === 'b' && md > DBL.backAt) ai.role = 'f';
+    if (ai.role === 'f' && md < DBL.upAt * CK) ai.role = 'b'; else if (ai.role === 'b' && md > DBL.backAt * CK) ai.role = 'f';
   }
   return ai.role;
 }
@@ -673,6 +769,7 @@ function resetPoint() {
   for (const p of S.players) { if (!trOn() || p.slot === S.sv) p.x = servePos(p.slot);   // v6.7 (Khoi): in training only the server moves back; everyone else stays where they are
     p.y = FLOOR; p.vy = 0; p.sw = 0; p.cd = 0; p.air = 0; p.ai.serveT = 0; p.ai.jumped = false; }
   S.b.held = 1; S.b.vx = 0; S.b.vy = 0; placeHeld();
+  S.seg = null; S.bh = [];
 }
 function placeHeld() {
   const p = S.players[S.sv]; if (!p) return;
@@ -742,7 +839,7 @@ function skillPop(id) {   // big name of the skill above the net + sound
 let ueN = 0;
 function teleTarget(p) {
   const x = predict(p.team) - p.f * (16 + SWEET_OFF.oh.x * REACH_K);
-  const lo = p.team === 0 ? -RUNOFF : NETX + 26, hi = p.team === 0 ? NETX - 26 : W + RUNOFF;
+  const lo = p.team === 0 ? COURT_L - 18 - RUNOFF : NETX + 26, hi = p.team === 0 ? NETX - 26 : COURT_R + 18 + RUNOFF;
   return Math.max(lo, Math.min(hi, x));
 }
 function selfSkill(p) {
@@ -773,7 +870,7 @@ function teleNow(slot) {
   if (c.y + ct + 82 < FLOOR - 12) { x = c.x - p.f * (16 + 30); y = c.y + ct + 82; air = 1; }   // high: in the air (air sweet spot)
   else if (c.y < FLOOR - 95) x = c.x - p.f * (16 + 34);                                      // overhead on the ground
   else x = c.x - p.f * (16 + 67);                                                             // low shot
-  const lo = p.team === 0 ? -RUNOFF : NETX + 26, hi = p.team === 0 ? NETX - 26 : W + RUNOFF;
+  const lo = p.team === 0 ? COURT_L - 18 - RUNOFF : NETX + 26, hi = p.team === 0 ? NETX - 26 : COURT_R + 18 + RUNOFF;
   p.x = Math.max(lo, Math.min(hi, x)); p.y = y; p.vy = 0; p.air = air; p.vx = 0;
   if (p.ai) { p.ai.tx = p.x; p.ai.t = 0.25; }
   skUsed(p, 'tele', ox);
@@ -946,7 +1043,7 @@ function aim(kind, t, bx, by, r1, r2, air, ad, q, fast, T0, lx, sb) {
   else if (key === 's') T = SMASH_T * (air ? 0.85 : 1);
   else T = 0.68;
   if (T0) T = T0;
-  const [lo, hi] = AIM[key][Math.max(-1, Math.min(1, ad | 0)) + 1];
+  const [lo, hi] = AIM[key][Math.max(-1, Math.min(1, ad | 0)) + 1].map(v => v * CK);   // v8.1: longer doubles court
   let dist = lo + r1 * (hi - lo) + (r2 - 0.5) * 2 * (q || 0);
   if (sb && key === 'c') dist = Math.min(dist + SWEET_BONUS.c, Math.max(dist, HALF - 8));   // deeper, but stays in if it was in
   if (sb && key === 'd') dist = Math.max(dist - SWEET_BONUS.d, Math.min(dist, 40));        // tighter to the net
@@ -987,6 +1084,7 @@ function doHit(slot, kind, bx, by, r1, r2, air, ad, q, sw, lx, sk) {   // sw: sw
   const t = team(slot), pl = S.players[slot];
   // Sweet spot: from q (the shot's error spread), so host and guest agree on a guest's own hit; the host sends the result for all other hits.
   const sweet = sw === undefined ? isSweet(pl, kind, air, ad, q) : !!sw;
+  if (online()) S.pre = { hs: S.hs, lh: S.lh, lhs: S.lhs, srv: S.srv, rc: S.rc, ft: S.b.ft, slot, st: S.stats[slot] ? Object.assign({}, S.stats[slot]) : null };   // v8.3 (see MATE)
   if (lx === undefined) lx = lagExtra();
   lx = Math.max(0, Math.min(LAG_MAX, +lx || 0));
   let fast = kind === 's' && air && sweet ? JS_SWEET_FAST : kind === 'd' && air ? JDROP_FAST : 0;
@@ -1000,6 +1098,7 @@ function doHit(slot, kind, bx, by, r1, r2, air, ad, q, sw, lx, sk) {   // sw: sw
   delete S.b.tx; delete S.b.ty;   // forget the guest's old smoothing target (it was making guest serves fly off)
   S.b.th = th ? 1 : 0; S.b.ft = ft ? 1 : 0; S.fk = null;
   S.lh = t; S.lhs = slot; S.hs++; S.ph = 'rally'; S.msg = ''; S.rc++;
+  if (online()) segSet(S.hs, twT0 !== null ? twT0 : hostNow());   // v7.6 new flight (host clock)
   longPop(S.rc);
   for (const p of S.players) p.ai.jumped = false;
   if (pl) pl.hitDone = true;
@@ -1010,7 +1109,7 @@ function doHit(slot, kind, bx, by, r1, r2, air, ad, q, sw, lx, sk) {   // sw: sw
   const st = S.stats[slot];
   if (st && mode !== 'guest') { if (kind === 's') st.sm++; if (sweet) st.sw++; }   // guests get the stats from the host
   if (trOn() && slot === 0) { TR.st.h++; if (sweet) TR.st.sw++; }
-  hitFx(bx, by, power, sweet);
+  if (online() && S.seg) fxAt(S.seg.t0, () => hitFx(bx, by, power, sweet)); else hitFx(bx, by, power, sweet);   // v7.9: when the drawn shuttle gets there
 }
 let hxN = 0;   // counts hits, so guests can tell a new hit effect from the host
 let popRc = 0;
@@ -1035,6 +1134,133 @@ function hitFx(bx, by, power, sweet) {   // ring burst only on a sweet-spot hit;
 // but draws the shuttle from its old spot and lets the gap fade out quickly (about 0.25 s), so it glides instead of jumping.
 const bOff = { x: 0, y: 0 };
 function smoothJump(ox, oy) { bOff.x += ox - S.b.x; bOff.y += oy - S.b.y; }
+// =====================================================================
+// v7.6 TIME-WARP SHUTTLE SYNC (online only; Khoi picked option C on 2026-12-19)
+// Everyone counts the same "host clock" (ms of game time). Every hit starts a flight: start point, speed and the host-clock time
+// of the hit (S.seg). The shuttle physics is the same on every screen, so a guest can work out the whole flight by itself.
+// S.bh = recent shuttle path [{t, x, y}] in host-clock ms. S.bt = host time the live shuttle S.b is at.
+// Drawing: other players are drawn a little in the past (their positions need time to arrive). The shuttle is drawn TW.d ms
+// in the past too: the same delay as the player who will hit it next. So on every screen the shuttle meets that player's racket,
+// instead of flying past it and jumping back. When I am the next hitter, the delay slides to 0 before the shuttle reaches me,
+// so I always hit the real shuttle. Hits, points and physics do not depend on the drawing.
+// =====================================================================
+const TW = { d: 0, max: 400, upMax: 0.6, downMin: 0.35, downMax: 1.5, bias: 40, evT: -1e9 };
+// v7.9: hit sound/ring and net touches play when the DRAWN shuttle gets there (they played up to 0.25 s too early on guests)
+const fxQ = [];
+function fxAt(t, fn) { if (!online() || !(t > hostNow() - TW.d + 1)) fn(); else fxQ.push({ t, fn }); }
+function fxFlush(all) { const now = hostNow() - TW.d; for (let i = 0; i < fxQ.length; i++) if (all || fxQ[i].t <= now) { const f = fxQ[i].fn; fxQ.splice(i--, 1); f(); } }
+let gclk = 0;            // game clock in ms (runs in step(), slow motion included). Host: this IS the host clock.
+let twT0 = null;         // host time of the hit that doHit is about to start (set for late guest hits), null = now
+const BSTEP = 1 / 240, BSTEP_MS = 1000 / 240;
+const online = () => mode === 'host' || mode === 'guest';
+function hostNow() { return mode === 'guest' ? gclk - (G2.goff || 0) + (G2.pmin || 0) / 2 : gclk; }   // guest: my guess of the host clock
+function bhPush(t, x, y) {
+  const h = S.bh || (S.bh = []), l = h[h.length - 1];
+  if (l && t <= l.t) return;
+  h.push({ t, x, y }); while (h.length > 2 && t - h[0].t > 1500) h.shift();
+}
+function bhAt(t) {   // where the shuttle was at host time t (null = at or after the live shuttle: use S.b)
+  const h = S.bh; if (!h || !h.length) return null;
+  if (t <= h[0].t) return h[0];
+  if (t >= h[h.length - 1].t) return null;
+  let lo = 0, hi = h.length - 1;
+  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (h[m].t <= t) lo = m; else hi = m; }
+  const a = h[lo], b = h[hi], k = (t - a.t) / (b.t - a.t || 1);
+  return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k };
+}
+const r2d = v => Math.round(v * 100) / 100;
+function segSet(hs, t0) {   // S.b was just set by a hit: start a new flight at host time t0 (numbers rounded = the same on every screen)
+  const b = S.b;
+  b.x = r2d(b.x); b.y = r2d(b.y); b.vx = r2d(b.vx); b.vy = r2d(b.vy); b.k = +(+(b.k || DRAG)).toFixed(4); b.g = +(b.g || G);
+  b.ns = b.ns === undefined ? 0.5 : +b.ns.toFixed(6);
+  S.seg = { hs, t0: +t0.toFixed(2), x: b.x, y: b.y, vx: b.vx, vy: b.vy, k: b.k, g: b.g, ns: b.ns, th: b.th | 0, ft: b.ft | 0 };
+  const sl = S.segs || (S.segs = []); while (sl.length && sl[sl.length - 1].t0 >= S.seg.t0) sl.pop(); sl.push(S.seg); if (sl.length > 4) sl.shift();
+  if (S.bh) { let n = S.bh.length; while (n && S.bh[n - 1].t >= S.seg.t0) n--; S.bh.length = n; }
+  bhPush(S.seg.t0, b.x, b.y); S.bt = S.seg.t0;
+}
+function segLoad(a) {   // guest: start the host's flight [hs, t0, x, y, vx, vy, k, g, ns, th, ft] and run it up to now
+  Object.assign(S.b, { x: a[2], y: a[3], vx: a[4], vy: a[5], k: a[6], g: a[7], ns: a[8], th: a[9] | 0, ft: a[10] | 0, held: 0, ev: null });
+  delete S.b.tx; delete S.b.ty;
+  segSet(a[0], a[1]); bAdvance(hostNow());
+}
+function bAdvance(to) {   // move the live shuttle forward to host time 'to' in fixed steps (same steps on every screen)
+  if (S.bt === undefined) S.bt = to;
+  while (S.bt + BSTEP_MS <= to + 1e-6) {
+    if (S.b.y >= FLOOR - 3) { S.b.y = FLOOR - 3; S.b.vx = S.b.vy = 0; S.bt = to; break; }   // on the floor: stays there
+    stepB(S.b, BSTEP); S.bt += BSTEP_MS; bhPush(S.bt, S.b.x, S.b.y);
+    if (S.b.ev) {   // v7.9: net touch: remember it on the path, play it when the drawn shuttle gets there
+      const l = S.bh[S.bh.length - 1]; if (l) l.ev = S.b.ev;
+      if (mode === 'host') { S.nf = (S.nf || 0) + 1; S.nk = S.b.ev; }
+      S.b.ev = null;
+    }
+  }
+}
+function viewDelay(p) {   // ms: how far in the past player p is drawn on this screen
+  if (!p || p.slot === mySlot) return 0;
+  if (mode === 'host') {
+    if (p.ctrl !== 'net') return 0;   // the host's own player and bots are live on the host
+    const gi = gInfo.get(roster[p.slot]); return gi && gi.buf ? gi.buf.d + (gi.pmin !== undefined ? gi.pmin : gi.ping || 0) / 2 : 0;
+  }
+  const B = p.buf; if (!B || B.off === null || G2.goff === undefined) return 0;
+  return B.off + B.d - G2.goff + (G2.pmin || 0) / 2;
+}
+function arriveMs(t) {   // ms until the shuttle comes down to racket height on team t side (no net check, rough)
+  const s = { x: S.b.x, y: S.b.y, vx: S.b.vx, vy: S.b.vy, k: S.b.k, g: S.b.g };
+  for (let i = 0; i < 300; i++) {
+    stepB2(s, 1 / 120);
+    if (((t === 0 && s.x < NETX) || (t === 1 && s.x > NETX)) && s.vy > 0 && s.y > FLOOR - 110) return i * 8.33;
+    if (s.y > FLOOR) return i * 8.33;
+  }
+  return 2500;
+}
+function twTarget() {   // drawing delay we want now (ms)
+  const cl = v => Math.max(0, Math.min(TW.max, v || 0));
+  if (S.b.held) return cl(viewDelay(S.players[S.sv]));
+  if (S.ph !== 'rally' || S.lh < 0) return 0;
+  const T = 1 - S.lh, lx = predict(T), me = S.players[mySlot];
+  const cand = S.players.filter(p => team(p.slot) === T);
+  if (me && team(me.slot) === T) {   // my team hits next: me, unless my partner is clearly closer
+    const mate = cand.find(p => p !== me);
+    return !mate || Math.abs(me.x - lx) <= Math.abs(mate.x - lx) + TW.bias ? 0 : cl(viewDelay(mate));
+  }
+  let best = cand[0]; for (const p of cand) if (Math.abs(p.x - lx) < Math.abs(best.x - lx)) best = p;
+  return cl(viewDelay(best));
+}
+function twUpdate(dt) {   // once per drawn frame: slide TW.d toward the target, fast enough to reach it before the shuttle arrives
+  if (!online() || !S) { TW.d = 0; fxQ.length = 0; return; }
+  twFx();
+  const tgt = twTarget();
+  if (S.b.held) { TW.d = tgt; return; }
+  if (S.ph !== 'rally') return;   // v7.9: keep the delay, so the end of the flight is not shown at double speed
+  const tA = arriveMs(1 - S.lh), gap = tgt - TW.d;
+  if (Math.abs(gap) < 0.5) { TW.d = tgt; return; }
+  const rate = gap < 0 ? Math.max(TW.downMin, Math.min(TW.downMax, -gap / Math.max(40, tA - 50)))
+                       : Math.max(0.05, Math.min(TW.upMax, gap / Math.max(80, tA)));
+  TW.d += Math.sign(gap) * Math.min(Math.abs(gap), rate * dt * 1000);
+}
+function twFx() {   // v7.9: hit effects + net touches that the drawn shuttle has now reached
+  if (S.b.held) { fxFlush(true); TW.evT = -1e9; return; }
+  fxFlush(false);
+  const t = hostNow() - TW.d, h = S.bh;
+  if (h) for (let i = h.length - 1; i >= 0 && h[i].t > TW.evT; i--) if (h[i].ev && h[i].t <= t) { netFx(h[i].ev); h[i].ev = null; }
+  TW.evT = Math.max(TW.evT, t - 1000);
+}
+function segAt(t) { const l = S.segs; if (!l) return null; for (let i = l.length - 1; i >= 0; i--) if (l[i].t0 <= t) return l[i]; return l[0] || null; }
+function dispPos() {   // where the shuttle is drawn (before the fading correction bOff), with the speed and look of THAT flight
+  if (!online() || S.b.held || !S.bh) return S.b;
+  const t = hostNow() - TW.d, q = bhAt(t);
+  if (!q) return S.b;
+  const q0 = bhAt(t - 12) || q, sg = segAt(t);
+  let vx = (q.x - q0.x) * 1000 / 12, vy = (q.y - q0.y) * 1000 / 12;
+  if (Math.abs(vx) + Math.abs(vy) < 1 && sg) { vx = sg.vx; vy = sg.vy; }
+  return { x: q.x, y: q.y, vx, vy, sg };
+}
+function twFix(fn) {   // the flight changes (late hit, correction): keep the drawn shuttle where it was and let the gap fade (bOff)
+  const a = dispPos(), ax = a.x, ay = a.y; fn(); const b = dispPos();
+  if (isFinite(ax) && isFinite(b.x)) { bOff.x += ax - b.x; bOff.y += ay - b.y; }
+}
+// (v7.9) the drawn shuttle copies the look (Thunder, Feather, smash trail) of the flight it is drawn on, not of the newest flight
+function dispLook(db, dp) { const g = dp && dp.sg; if (g) { db.th = g.th; db.ft = g.ft; db.k = g.k; db.g = g.g; } return db; }
 function contact(p) { return { x: p.x + p.f * 16, y: p.y - 98 }; }
 // The racket may only touch the shuttle on the player's own side of the net (it can follow through over the net after the hit).
 const ownSide = (p, x) => (x - NETX) * p.f < 0;
@@ -1063,7 +1289,7 @@ function movePlayer(p, dt, spd) {
   else if (!p.air) p.st += (S.ph === 'rally' ? STA.regen : STA.rest) * dt;
   p.st = Math.max(0, Math.min(100, p.st));
   p.x += p.vx * dt;
-  let lo = p.team === 0 ? -RUNOFF : NETX + 26, hi = p.team === 0 ? NETX - 26 : W + RUNOFF;
+  let lo = p.team === 0 ? COURT_L - 18 - RUNOFF : NETX + 26, hi = p.team === 0 ? NETX - 26 : COURT_R + 18 + RUNOFF;
   // During the serve, everyone stays behind their short service line (an invisible wall that glows when touched).
   if (S.ph === 'serve') { if (p.team === 0) hi = NETX - SHORT_LINE - 8; else lo = NETX + SHORT_LINE + 8; }
   if (S.ph === 'serve' && (p.x < lo || p.x > hi) && p.vx !== 0) lineGlow[p.team] = 0.5;
@@ -1110,6 +1336,9 @@ function timingMiss(p, b) {   // 0 = shuttle in the middle of the sweet spot, 1 
   const dist = Math.hypot(b.x - c.x, b.y - c.y) / sweetK(p, p.shot, p.air, b);   // zone size per shot (v5.1)
   return Math.max(0, Math.min(1, (dist - ACC.sweet) / (REACH - ACC.sweet)));
 }
+// v8.6: online doubles, two teammates hit the same shuttle -> the host keeps the one hit EARLIER (within MATE.win ms), see mateEarlier().
+// (v8.7, Khoi: the "closer teammate gets it" rule was removed; both teammates may always swing.)
+const MATE = { win: 150 };
 function tryHit(p) {
   if (p.hitDone || p.sw <= 0 || S.ph !== 'rally' || S.lh === p.team || S.b.held) return null;
   if (!inReach(p, S.b) || !ownSide(p, S.b.x)) return null;
@@ -1141,7 +1370,7 @@ const zoneOf = x => { const d = Math.abs(x - NETX); return d < 170 ? 0 : d < 320
 function shotSpot(kind, airTall, team) {   // rough landing spot (x) of a shot hit by 'team', middle of the AIM range
   const key = kind === 's' ? (airTall ? 's' : 'dv') : kind === 'd' ? 'd' : 'c';
   const [lo, hi] = AIM[key][1];
-  return NETX + dirOf(team) * (lo + hi) / 2;
+  return NETX + dirOf(team) * (lo + hi) / 2 * CK;
 }
 function habit(ai, zone) {   // the shot you hit most from this zone (null if no memory yet)
   const m = (ai.mem || [])[zone]; if (!m || !m.length) return null;
@@ -1410,8 +1639,9 @@ async function netJoin(code) {
       const to = setTimeout(() => { if (!host) { Net.close(); rej('nohost'); } }, 10000);
       const un = nr.onPeers(ch => {
         for (const p of ch.peers) if (p.sameTab) Net.myId = p.peer;
-        const h = ch.peers.find(p => !p.sameTab && p.presence && p.presence.r === 'h');
-        if (h && !host && Net.myId) { host = h.peer; clearTimeout(to); res(true); }
+        const h = ch.peers.find(p => !p.sameTab && p.presence && p.presence.r === 'h' && p.peer !== Net.dead);
+        if (h && !host && Net.myId) { host = h.peer; Net.hostId = host; clearTimeout(to); res(true); }
+        else if (h && host && h.peer !== host) { host = h.peer; Net.hostId = host; }   // v8.8: a new host took over
         if (!h && host) { host = null; Net.onLeave && Net.onLeave('host'); }
         if (h && h.presence.m && h.presence !== seen) { seen = h.presence; Net.onState && Net.onState(h.presence.m); }
       });
@@ -1450,25 +1680,28 @@ function loadPeer() {
 // ---------- SMOOTH REMOTE PLAYERS ----------
 // Positions of other players arrive about 30 times per second, not always evenly. We keep the last few with the sender's
 // clock time and draw the player INTERP_MS in the past, sliding between two received positions.
-function mkBuf() { return { s: [], off: null }; }
-function bufPush(B, t, x, y) {
+function mkBuf() { return { s: [], off: null, lt: 0, d: INTERP_MS }; }
+function bufPush(B, t, x, y, e, nw) {   // e: extra numbers (swing, run, air); nw: my clock now (default: performance.now)
   if (!B || !isFinite(t)) return;
-  const o = performance.now() - t;
+  const o = (nw === undefined ? performance.now() : nw) - t;
   B.off = B.off === null ? o : Math.min(o, B.off + 1);   // clock gap between sender and us (slowly allowed to grow)
+  // v7.6: how much later than the fastest message this one came; the drawing delay covers the recent worst case + one send gap
   const l = B.s[B.s.length - 1];
   if (l && (t <= l.t)) return;                               // old or repeated message
+  B.lt = Math.max(Math.min(o - B.off, INTERP_MAX), B.lt * 0.985);   // (v7.9: only new positions count, capped)
+  B.d = Math.max(INTERP_MS, Math.min(INTERP_MAX, B.lt + 1000 / SEND_HZ + 12));
   if (l && Math.hypot(x - l.x, y - l.y) > 150) B.s.length = 0;   // teleport (new point): do not slide across the court
-  B.s.push({ t, x, y }); if (B.s.length > 20) B.s.shift();
+  B.s.push({ t, x, y, e }); if (B.s.length > 20) B.s.shift();
 }
-function bufSample(B) {   // -> {x, y} or null
+function bufSample(B, nw) {   // -> {x, y, e} or null
   if (!B || !B.s.length) return null;
-  const s = B.s, rt = performance.now() - B.off - INTERP_MS;
+  const s = B.s, rt = (nw === undefined ? performance.now() : nw) - B.off - B.d;
   if (rt <= s[0].t) return s[0];
   for (let i = s.length - 1; i > 0; i--) if (s[i - 1].t <= rt) {
     const a = s[i - 1], b = s[i];
     if (rt >= b.t) return b;
     const k = (rt - a.t) / (b.t - a.t);
-    return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k };
+    return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, e: k < 0.5 ? a.e : b.e };
   }
   return s[s.length - 1];
 }
@@ -1513,6 +1746,7 @@ const metaChanged = () => { metaUntil = performance.now() + 500; };
 const slotCount = () => roomMd === 1 ? 2 : 4;
 function fitRoster(fill = true) {
   if (tour) { mySlot = roster.indexOf('H'); metaChanged(); return; }   // tournament: the host sets the two players of each match
+  if (troom) { troomFit(); return; }   // v8.8 tournament room lobby: seats instead of slots
   // Keep everyone where they are, drop people who left, then put waiting guests into empty slots (join order).
   const n = slotCount(), old = roster.slice(); roster = [];
   for (let i = 0; i < n; i++) { const r = old[i]; roster.push(r === 'H' || (r && joinOrder.includes(r)) ? r : ''); }
@@ -1531,7 +1765,8 @@ const isReady = r => !r || r === 'H' || (gInfo.get(r) || {}).rd === readyEp;
 const allReady = () => roster.every(isReady);
 function hostMeta() {
   return { ro: roster, nm: roster.map((r, i) => slotName(i)), ch: roster.map((r, i) => slotChar(i)), rd: roster.map(r => isReady(r) ? 1 : 0), re: readyEp,
-    kk: [...kicked], df: diff, md: roomMd, sp: joinOrder.filter(id => !roster.includes(id)).map(guestName), sm: skillMode, tr: tourMeta() };
+    kk: [...kicked], df: diff, md: roomMd, sp: specNames(), sm: skillMode, tr: tourMeta(),
+    tl: troom ? troomMeta() : 0, jo: joinOrder.filter(id => gInfo.has(id)), hk: myTok };   // v8.8: tournament room seats + what a new host needs
 }
 function hostSetup() {
   rollBots(); joinOrder = []; gInfo.clear(); kicked.clear(); roster = ['H']; readyEp = 1; hostRm = -1; hostEmo.length = 0; fitRoster();
@@ -1548,19 +1783,28 @@ function hostSetup() {
     joinOrder = joinOrder.filter(x => x !== id); gInfo.delete(id);
     if (S.ph === 'lobby') fitRoster();
     else { const i = roster.indexOf(id); if (i >= 0) { roster[i] = ''; S.players[i].ctrl = 'bot'; } metaChanged(); }
+    if (troom) troom.sw = troom.sw.filter(q => q.id !== id && q.to !== id);
     renderRoom(); if (had) toast(nm + ' left.' + (S.ph === 'lobby' ? '' : ' A bot takes over.'));
   };
   Net.onGuestMsg = (id, m) => {
     const gi = gInfo.get(id); if (!gi || !m || kicked.has(id)) return;
     gi.at = performance.now();
-    if (m.e) gi.ping = Math.max(0, Math.round(performance.now() - m.e));
+    if (m.e) {   // v7.6: ping without the time the guest kept our snapshot before answering, smoothed (a jumpy ping made the shuttle jumpy)
+      const raw = Math.max(0, performance.now() - m.e - (+m.eh || 0));
+      gi.pr = gi.pr === undefined ? raw : gi.pr * 0.8 + raw * 0.2; gi.ping = Math.round(gi.pr);
+      gi.pmin = gi.pmin === undefined ? raw : Math.min(raw, gi.pmin + 0.5);
+    }
+    if (m.gt !== undefined) { const o = performance.now() - m.gt; gi.off = gi.off === undefined ? o : Math.min(o, gi.off + 1); gi.age = o - gi.off + (gi.pmin || 0) / 2; }
     let slot = roster.indexOf(id);
     // lobby things: name, slot wish, ready, quick messages, rematch vote
     if (m.n !== undefined) { const n = cleanName(m.n) || 'Player'; if (n !== gi.name) { gi.name = n; metaChanged(); renderRoom(); } }
     if (m.c !== undefined) { const c = cleanCh(m.c); if (c !== gi.ch) { gi.ch = c; metaChanged(); renderRoom(); } }
+    if (m.k && m.k !== gi.tk) { gi.tk = String(m.k).slice(0, 16); claimTok(id, gi.tk); }   // v8.8: a player who was here before the host changed
+    if (troom || tour) troomMsg(id, gi, m);
     if (m.w && m.w[0] > gi.ws) {
       gi.ws = m.w[0]; const to = m.w[1] | 0;
-      if (S.ph === 'lobby' && to >= 0 && to < roster.length && roster[to] === '') {
+      if (troom && !tour) troomWant(id, to);
+      else if (S.ph === 'lobby' && to >= 0 && to < roster.length && roster[to] === '') {
         if (slot >= 0) roster[slot] = '';
         roster[to] = id; slot = to; metaChanged(); renderRoom();
       }
@@ -1578,7 +1822,8 @@ function hostSetup() {
     }
     const p = S.players[slot]; if (!p || !m.p) return;
     // Guests move their own player locally (no delay); the host draws it smoothly from the received positions.
-    bufPush(gi.buf, m.gt, m.p[0], m.p[1]);
+    bufPush(gi.buf, m.gt, m.p[0], m.p[1], [m.p[2], m.p[3], m.p[4]]);
+    gi.raw = m.p; gi.tp = gclk - (gi.age !== undefined ? gi.age : (gi.ping || 0) / 2);   // v7.6: relay the newest real position + its host time
     if (!gi.buf.s.length || m.gt === undefined) { p.x = m.p[0]; p.y = m.p[1]; }
     [, , p.sw, p.run, p.air] = m.p; if (m.p[5] !== undefined) p.st = m.p[5]; p.shot = m.s || 'c';
     if (m.mid !== S.mid) return;
@@ -1586,20 +1831,29 @@ function hostSetup() {
       gi.hc = m.hc; const h = m.h; if (!h) return;
       if (h.k === 'sh' || h.k === 'ss') {
         if (S.ph === 'serve' && S.sv === slot) {
-          const ox = S.b.x, oy = S.b.y;
-          doHit(slot, h.k, h.x, h.y, h.r1, h.r2, 0, h.d | 0, Math.min(200, +h.q || 0));
-          const ahead = Math.min(0.25, gi.ping / 2000);   // same lag catch-up as rally hits
-          for (let t = 0; t < ahead; t += 1 / 120) stepB(S.b, 1 / 120);
-          smoothJump(ox, oy);   // the host sees the serve leave the hand smoothly instead of popping up mid-air
+          twFix(() => {   // v7.6: the serve starts at the host-clock time the guest served, then runs up to now
+            twT0 = claimT(gi, h); doHit(slot, h.k, h.x, h.y, h.r1, h.r2, 0, h.d | 0, Math.min(200, +h.q || 0)); twT0 = null;
+            bAdvance(gclk);
+          });
         }
+      } else if (mateEarlier(slot, p, h)) {   // v8.3: my teammate's hit came first over the network, but this one was hit earlier
+        twFix(() => {
+          const pr = S.pre;
+          S.hs = pr.hs; S.lh = pr.lh; S.lhs = pr.lhs; S.srv = pr.srv; S.rc = pr.rc; S.b.ft = pr.ft;
+          if (pr.st && S.stats[pr.slot]) S.stats[pr.slot] = pr.st;
+          const q = bhAt(+h.ht) || h; Object.assign(S.b, { x: q.x, y: q.y });
+          twT0 = Math.min(gclk, +h.ht);
+          doHit(slot, h.k, h.x, h.y, h.r1, h.r2, h.a, h.d | 0, Math.min(200, +h.q || 0), undefined, +h.lx || 0, h.sk ? takeSkill(slot, h.k) : '');
+          twT0 = null; bAdvance(gclk);
+        });
       } else if (S.ph === 'rally' && S.lh !== p.team && ownSide(p, h.x) && nearHistory(h.x, h.y)) {
         // Lag compensation: the guest saw the shuttle at (h.x,h.y) when hitting. The host rewinds the shuttle there and hits it,
         // then moves it forward by half the ping to catch up with real time.
-        const ox = S.b.x, oy = S.b.y;
-        doHit(slot, h.k, h.x, h.y, h.r1, h.r2, h.a, h.d | 0, Math.min(200, +h.q || 0), undefined, +h.lx || 0, h.sk ? takeSkill(slot, h.k) : '');
-        const ahead = Math.min(0.25, gi.ping / 2000);
-        for (let t = 0; t < ahead; t += 1 / 120) stepB(S.b, 1 / 120);
-        smoothJump(ox, oy);
+        twFix(() => {   // v7.6: the flight starts at the host-clock time the guest hit it, then runs up to now
+          twT0 = claimT(gi, h);
+          doHit(slot, h.k, h.x, h.y, h.r1, h.r2, h.a, h.d | 0, Math.min(200, +h.q || 0), undefined, +h.lx || 0, h.sk ? takeSkill(slot, h.k) : '');
+          twT0 = null; bAdvance(gclk);
+        });
       }
     }
   };
@@ -1623,9 +1877,23 @@ function shuffleTeams() {
   for (let i = roster.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [roster[i], roster[j]] = [roster[j], roster[i]]; }
   mySlot = roster.indexOf('H'); metaChanged(); renderRoom(); toast('Teams shuffled');
 }
+// v7.6: how long ago (s) the guest really hit: age of its message (measured against its own clock, so network jitter does not
+// make the shuttle jump around) + the time between the hit and the sending of the message.
+function hitAge(gi, h) { const a = gi.age !== undefined ? gi.age : gi.ping / 2; return Math.max(0, Math.min(0.25, (a + Math.max(0, Math.min(100, +h.ha || 0))) / 1000)); }
+function mateEarlier(slot, p, h) {   // v8.3: swap the last hit (by a teammate) for this guest's earlier hit? (see MATE)
+  const pr = S.pre, sg = S.seg, t = +h.ht;
+  if (S.md !== 2 || S.ph !== 'rally' || !pr || !sg || S.lh !== p.team || S.lhs === slot || pr.hs !== S.hs - 1 || sg.hs !== S.hs) return false;
+  if (pr.lh === p.team || team(pr.slot) !== p.team || !isFinite(t) || !(t < sg.t0 - 3) || sg.t0 - t > MATE.win || t < gclk - 350) return false;
+  if (!ownSide(p, h.x)) return false;
+  const q = bhAt(t); return !!q && Math.hypot(q.x - h.x, q.y - h.y) < 90;
+}
+function claimT(gi, h) {   // v7.6: host-clock time of a guest's hit (the guest's own guess, if it makes sense; else from the message age)
+  const fb = gclk - hitAge(gi, h) * 1000, t = +h.ht;
+  return Math.min(gclk, isFinite(t) && t > gclk - 350 && t < gclk + 60 ? t : fb);
+}
 function nearHistory(x, y) {
   const now = performance.now();
-  return S.hist.some(h => now - h.t < 450 && Math.hypot(h.x - x, h.y - y) < 90) || Math.hypot(S.b.x - x, S.b.y - y) < 90;
+  return S.hist.some(h => now - h.t < 450 + GRACE.max && Math.hypot(h.x - x, h.y - y) < 90) || Math.hypot(S.b.x - x, S.b.y - y) < 90;
 }
 function hostSnapshot() {
   const r = v => Math.round(v), now = performance.now();
@@ -1637,7 +1905,12 @@ function hostSnapshot() {
     skm: S.skm, wn: S.win, bo: S.bo, gw: S.gw, sk: S.sk.map(k => k ? [k.i, k.cd, k.arm] : 0),
     ue: S.ue || 0,
     fk: S.fk && S.fk.f ? [S.fk.id, r(S.fk.x0), r(S.fk.y0), +S.fk.k.toFixed(3), S.fk.g, r(S.fk.rvx), r(S.fk.lx), S.fk.f.map(q => q ? [q.vx, q.vy, q.lx] : 0)] : 0,
-    p: S.players.map(p => [r(p.x), r(p.y), +p.sw.toFixed(2), +p.run.toFixed(2), p.air, p.shot, Math.round(p.st)])
+    p: S.players.map(p => {   // v7.6: guests' newest real positions + the host time they were there (others draw them in step with the shuttle)
+      const g = p.ctrl === 'net' ? gInfo.get(roster[p.slot]) : null, a = g && g.raw ? g.raw : null;
+      return a ? [r(a[0]), r(a[1]), +(+a[2]).toFixed(2), +(+a[3]).toFixed(2), a[4], p.shot, Math.round(p.st), +g.tp.toFixed(1)]
+               : [r(p.x), r(p.y), +p.sw.toFixed(2), +p.run.toFixed(2), p.air, p.shot, Math.round(p.st), +gclk.toFixed(1)];
+    }),
+    gc: +gclk.toFixed(1), sg: S.seg && !S.b.held ? [S.seg.hs, S.seg.t0, S.seg.x, S.seg.y, S.seg.vx, S.seg.vy, S.seg.k, S.seg.g, S.seg.ns, S.seg.th, S.seg.ft] : 0
   };
   // Room info (slots, names, ready) changes rarely: send it for a short time after a change, and once a second.
   if (now < metaUntil || now - metaAt > 1000) { m.mt = hostMeta(); metaAt = now; }
@@ -1653,14 +1926,27 @@ function rematchVotes() {   // [players who pressed Rematch, players needed] (bo
 const G2 = { last: null, lastAt: 0, hc: 0, h: null, expectHs: -1, expectAt: 0, mid: -1, pt: -1, meta: null, ws: 0, want: -1, ready: 0, em: null, rm: -1, nAt: 0, eo: [], ka: 0, skHold: 0, fkId: -1 };
 function guestSetup() {
   S = newState(1, ['net', 'net']); S.ph = 'lobby'; mySlot = -1;
-  Object.assign(G2, { last: null, lastAt: performance.now(), hc: 0, h: null, expectHs: -1, mid: -1, pt: -1, meta: null, ws: 0, want: -1, ready: 0, em: null, rm: -1, nAt: 0, eo: [], ka: 0, skHold: 0, fkId: -1, ue: null });
+  Object.assign(G2, { goff: undefined, lateN: 0, off: undefined, pmin: undefined, age: 0, slot0: -1, hAt: 0, last: null, lastAt: performance.now(), hc: 0, h: null, expectHs: -1, mid: -1, pt: -1, meta: null, ws: 0, want: -1, ready: 0, em: null, rm: -1, nAt: 0, eo: [], ka: 0, skHold: 0, fkId: -1, ue: null, sq: null, sa: null, ts: null });
   Net.onState = m => onSnapshot(m);
-  Net.onLeave = () => { leaveOnline('The host left.'); };
+  Net.onLeave = () => { if (!hostGone()) leaveOnline('The host left.'); };   // v8.8: in a tournament room someone else takes over
   Net.make = () => S && mode === 'guest' ? guestMsg() : null;
 }
 function onSnapshot(m) {
+  handing = false;
   if (G2.last && m.t < G2.last.t) return;   // an old message that arrived late (the network can change the order): ignore it
   G2.last = m; G2.lastAt = performance.now();
+  {   // v7.6: host clock. goff = my game clock minus the host's, for the fastest snapshot (slowly allowed to grow);
+      // host clock now = my clock - goff + half the smallest ping. Snapshot age = how much later it came than the fastest one + half ping.
+    const o = G2.lastAt - m.t, pg = m.pg ? m.pg[G2.slot0] : 0;
+    G2.off = G2.off === undefined ? o : Math.min(o, G2.off + 1);
+    if (pg) G2.pmin = G2.pmin === undefined ? pg : Math.min(pg, G2.pmin + 0.5);
+    G2.age = o - G2.off + (G2.pmin || 0) / 2;
+    if (m.gc !== undefined) {
+      const go = gclk - m.gc;
+      if (G2.goff === undefined) G2.goff = go; else G2.goff = Math.min(go, G2.goff + 1);
+      if (go - G2.goff > 300) { if (++G2.lateN > 45) { G2.goff = go; G2.lateN = 0; } } else G2.lateN = 0;   // the host clock jumped (hidden tab): start again
+    }
+  }
   if (m.mt) {
     const old = G2.meta; G2.meta = m.mt;
     if (m.mt.kk && m.mt.kk.includes(Net.myId)) return leaveOnline('The host removed you from the room.');
@@ -1671,6 +1957,7 @@ function onSnapshot(m) {
   if (!S || S.md !== m.md || S.players.length !== m.p.length) S = newState(m.md, m.p.map(() => 'net'));
   const newSlot = m.p.length === meta.ro.length ? meta.ro.indexOf(Net.myId) : -1;
   if (newSlot !== mySlot) { mySlot = newSlot; if (S.players[mySlot]) S.players[mySlot].ctrl = 'me'; }
+  G2.slot0 = mySlot;
   for (const p of S.players) p.ctrl = p.slot === mySlot ? 'me' : 'net';
   diff = meta.df;
   const wasLobby = S.ph === 'lobby';
@@ -1691,8 +1978,10 @@ function onSnapshot(m) {
   if (m.pt !== G2.pt) { G2.pt = m.pt; const me = S.players[mySlot]; if (me) { me.x = servePos(mySlot); me.y = FLOOR; me.vy = 0; } }
   m.p.forEach((a, i) => {
     if (i === mySlot) return; const p = S.players[i];
-    p.buf = p.buf || mkBuf(); bufPush(p.buf, m.t, a[0], a[1]);
-    p.sw = a[2]; p.run = a[3]; p.air = a[4]; p.shot = a[5]; if (a[6] !== undefined) p.st = a[6];
+    p.buf = p.buf || mkBuf();
+    if (a[7] !== undefined) bufPush(p.buf, a[7], a[0], a[1], [a[2], a[3], a[4]], gclk);   // v7.6: host-clock time of this position
+    else { bufPush(p.buf, m.t, a[0], a[1]); p.sw = a[2]; p.run = a[3]; p.air = a[4]; }
+    p.shot = a[5]; if (a[6] !== undefined) p.st = a[6];
     if (p.x0 === undefined) { p.x = a[0]; p.y = a[1]; p.x0 = 1; }
   });
   (m.eo || []).forEach((e, i) => {   // quick messages from other players
@@ -1700,10 +1989,18 @@ function onSnapshot(m) {
     if (G2.eo[i] !== undefined && n !== G2.eo[i] && i !== mySlot && e) showBub(i, e[1]);
     G2.eo[i] = n;
   });
-  if (!predicting) {
+  if (m.sg !== undefined) {   // v7.6 time-warp: the host sends the current flight; I run the same flight on my own clock
+    if (m.b[4]) { if (!S.b.held) { S.b.held = 1; S.b.vx = S.b.vy = 0; S.seg = null; S.bh = []; } S.b.th = 0; S.b.ft = 0; }
+    else if (m.sg && (!predicting || m.sg[0] >= G2.expectHs)) {
+      const c = S.seg, a = m.sg;
+      const same = c && c.hs === a[0] && Math.abs(c.t0 - a[1]) < 0.5 && Math.abs(c.x - a[2]) < 0.6 && Math.abs(c.y - a[3]) < 0.6 && Math.abs(c.vx - a[4]) < 0.6;
+      if (!same) twFix(() => segLoad(a));
+      else if (S.b.held) S.b.held = 0;
+    }
+  } else if (!predicting) {
     // Smooth the shuttle: push the snapshot forward by half the ping, then pull the local shuttle toward it.
     const tb = { x: m.b[0], y: m.b[1], vx: m.b[2], vy: m.b[3], ns: m.b[5], k: m.b[6] || DRAG, g: m.b[7] || G };
-    const ahead = Math.min(0.25, (m.pg[mySlot] || 0) / 2000);
+    const ahead = Math.max(0, Math.min(0.25, G2.age / 1000));
     if (!m.b[4] && m.ph === 'rally') for (let t = 0; t < ahead; t += 1 / 120) { stepB(tb, 1 / 120); if (tb.y >= FLOOR - 3) { tb.y = FLOOR - 3; break; } }   // never push it into the floor
     S.b.held = m.b[4];
     tb.ev = null; S.b.th = m.b[8] | 0; S.b.ft = m.b[9] | 0;
@@ -1717,18 +2014,20 @@ function onSnapshot(m) {
     else { S.b.tx = tb.x; S.b.ty = tb.y; S.b.vx = tb.vx; S.b.vy = tb.vy; S.b.ns = tb.ns; S.b.k = tb.k; S.b.g = tb.g; }
   }
   if (m.ue && m.ue[0] !== G2.ueN) { if (G2.ueN !== undefined && m.ue[1] !== mySlot) { useFx(m.ue[1], m.ue[2], m.ue[3], m.ue[4]); skillPop(m.ue[2]); if (m.ue[2] === 'tele') { S.slo = TELE.slowT; S.sloHs = S.hs; } } G2.ueN = m.ue[0]; }
-  if (m.hx && m.hx[0] !== G2.hx) { if (G2.hx !== undefined && m.hx[1] !== mySlot) { hitFx(m.hx[2], m.hx[3], m.hx[4], m.hx[5]); if (m.hx[6]) skillPop(m.hx[6]); } G2.hx = m.hx[0]; }   // hit ring + sound for other players' hits
-  if (m.nf !== G2.nf) { if (G2.nf !== undefined && m.nf > G2.nf) netFx(m.nk); G2.nf = m.nf; }   // net touch effects from the host
+  if (m.hx && m.hx[0] !== G2.hx) { if (G2.hx !== undefined && m.hx[1] !== mySlot) { const a = m.hx; fxAt(S.seg && S.seg.hs === m.hs ? S.seg.t0 : 0, () => hitFx(a[2], a[3], a[4], a[5])); if (a[6]) skillPop(a[6]); } G2.hx = m.hx[0]; }   // hit ring + sound for other players' hits
+  if (m.nf !== G2.nf) { if (G2.nf !== undefined && m.nf > G2.nf && m.sg === undefined) netFx(m.nk); G2.nf = m.nf; }   // (v7.9: with time-warp the net touch comes from my own copy of the flight)   // net touch effects from the host
   if (wasLobby !== (m.ph === 'lobby')) renderRoom();
   if (m.ph === 'over') updOver();
   syncOverlays();
 }
 function guestMsg() {
   const me = S.players[mySlot], now = performance.now();
-  const m = { e: G2.last ? G2.last.t : 0, gt: now, mid: S.mid, hc: G2.hc, h: G2.h,
+  if (G2.h) G2.h.ha = Math.round(now - G2.hAt);   // v7.6: ms between my hit and this message
+  const m = { e: G2.last ? G2.last.t : 0, eh: Math.round(now - G2.lastAt), gt: now, mid: S.mid, hc: G2.hc, h: G2.h,
     w: [G2.ws, G2.want], r: G2.ready, em: G2.em || [0, 0], rm: G2.rm, ka: G2.ka, ue: G2.ue,
     p: me ? [Math.round(me.x), Math.round(me.y), +me.sw.toFixed(2), +me.run.toFixed(2), me.air, Math.round(me.st)] : null, s: me ? me.shot : 'c' };
-  if (now - G2.nAt > 1000) { m.n = myName; m.c = myChar; G2.nAt = now; }   // name + character: once a second is enough
+  if (now - G2.nAt > 1000) { m.n = myName; m.c = myChar; m.k = myTok; G2.nAt = now; }   // name + character: once a second is enough
+  if (G2.sq) m.sq = G2.sq; if (G2.sa) m.sa = G2.sa; if (G2.ts) m.ts = G2.ts;   // v8.8 tournament: swap request, swap answer, take a bot place
   return m;
 }
 function guestWant(slot) { if (mode !== 'guest') return; G2.ws++; G2.want = slot; }
@@ -1737,6 +2036,7 @@ function guestWant(slot) { if (mode !== 'guest') return; G2.ws++; G2.want = slot
 // 7. GAME LOOP
 // =====================================================================
 function update(dt) {
+  if (S) applyCourt(S.md);   // v8.1: doubles court size
   if (!S || paused) { queue = []; return; }
   if (S.slo > 0) { if (S.hs !== S.sloHs) S.slo = Math.min(S.slo, TELE.cut); S.slo -= dt; }   // v6.5: once the shuttle is hit after a Teleport, the slow-mo ends quickly
   const me = S.players[mySlot];
@@ -1751,7 +2051,7 @@ function update(dt) {
     const r = press(me, k);
     if (r && r.serve) {
       const h = serveHit(me, r.serve);
-      if (mode === 'guest') { G2.hc++; G2.h = h; G2.expectHs = S.hs + 1; G2.expectAt = performance.now(); }
+      if (mode === 'guest') { h.ht = +hostNow().toFixed(2); G2.hc++; G2.hAt = performance.now(); G2.h = h; G2.expectHs = S.hs + 1; G2.expectAt = performance.now(); }
       doHit(mySlot, h.k, h.x, h.y, h.r1, h.r2, 0, h.d, h.q);
     }
   }
@@ -1764,15 +2064,16 @@ function update(dt) {
     if (p.ctrl === 'me') { selfSkill(p); movePlayer(p, dt); const h = tryHit(p); if (h) doHit(p.slot, h.kind, h.x, h.y, h.r1, h.r2, h.a, h.ad, h.q, undefined, undefined, takeSkill(p.slot, h.kind)); }
     else if (p.ctrl === 'bot') bot(p, dt);
     else if (p.ctrl === 'feeder') feeder(p, dt);
-    else if (mode === 'host') { const q = bufSample((gInfo.get(roster[p.slot]) || {}).buf); if (q) { p.x = q.x; p.y = q.y; } }   // guest: smooth
+    else if (mode === 'host') { const q = bufSample((gInfo.get(roster[p.slot]) || {}).buf); if (q) { p.x = q.x; p.y = q.y; if (q.e) [p.sw, p.run, p.air] = q.e; } }   // guest: smooth (swing in step with the position)
   }
   if (S.ph === 'serve') placeHeld();
   else if (S.ph === 'rally') {
-    const st = 1 / 240; for (let t = 0; t < dt - 1e-9; t += st) stepB(S.b, Math.min(st, dt - t));
+    if (mode === 'host' && S.seg) bAdvance(gclk);   // v7.6: fixed steps on the host clock (guests run the very same steps)
+    else { const st = 1 / 240; for (let t = 0; t < dt - 1e-9; t += st) stepB(S.b, Math.min(st, dt - t)); }
     if (S.b.ev) { S.nf = (S.nf || 0) + 1; S.nk = S.b.ev; netFx(S.b.ev); S.b.ev = null; }
     const now = performance.now();
     S.hist.push({ t: now, x: S.b.x, y: S.b.y }); while (S.hist.length && now - S.hist[0].t > 500) S.hist.shift();   // last 0.5 s of the shuttle
-    if (S.b.y >= FLOOR - 3 || S.b.x < -60 || S.b.x > W + 60) {
+    if ((S.b.y >= FLOOR - 3 || S.b.x < -60 || S.b.x > W + 60) && !landGrace()) {
       const x = S.b.x; S.b.y = Math.min(S.b.y, FLOOR - 3); S.b.vx = S.b.vy = 0;
       const side = x < NETX ? 0 : 1, dist = Math.abs(x - NETX);
       const back = S.srv && S.md === 2 ? DBL_LONG : HALF;      // doubles serves must land before the long service line
@@ -1794,8 +2095,26 @@ function update(dt) {
   if (S.ph === 'over' && tour) tourOnOver();
   if (S.ph === 'over') { if (!$('over').classList.contains('show')) syncOverlays(); else updOver(); }
 }
+// v7.6 LANDING GRACE: on the host, the shuttle touched the floor, but a guest who stood near it may have hit it just in time on
+// their screen (their message is still on the way). Wait a moment before giving the point; a valid hit claim in that time still counts.
+function landGrace() {
+  if (mode !== 'host' || S.b.y < FLOOR - 3) return false;
+  const now = performance.now();
+  if (!S.lg || S.lg.hs !== S.hs) {
+    let w = 0;
+    for (const p of S.players) {
+      if (p.ctrl !== 'net' || team(p.slot) === S.lh || !ownSide(p, S.b.x) || Math.abs(p.x - S.b.x) > GRACE.near) continue;
+      const gi = gInfo.get(roster[p.slot]); if (gi) w = Math.max(w, Math.min(GRACE.max, (gi.ping || 0) / 2 + GRACE.extra));
+    }
+    S.lg = { hs: S.hs, until: now + w };
+  }
+  if (now >= S.lg.until) return false;
+  S.b.y = FLOOR - 3; S.b.vx = S.b.vy = 0;   // lie on the floor while we wait
+  return true;
+}
 function guestUpdate(dt, me) {
-  if (performance.now() - G2.lastAt > 8000) return leaveOnline('Lost connection to the host.');
+  if (handing) return;   // v8.8: waiting for the new host
+  if (performance.now() - G2.lastAt > 8000) { if (!hostGone()) leaveOnline('Lost connection to the host.'); return; }
   if (S.ph === 'lobby') return;
   if (me) {
     selfSkill(me);
@@ -1807,15 +2126,16 @@ function guestUpdate(dt, me) {
     if (h) {  // hit locally right away, then tell the host
       const lx = +lagExtra().toFixed(3);
       const sk = takeSkill(mySlot, h.kind); if (sk) G2.skHold = performance.now() + 900;
-      G2.hc++; G2.h = { k: h.kind, x: Math.round(h.x), y: Math.round(h.y), r1: h.r1, r2: h.r2, a: h.a, d: h.ad, q: h.q, lx, sk };
+      G2.hc++; G2.hAt = performance.now(); G2.h = { ht: +hostNow().toFixed(2), k: h.kind, x: r2d(h.x), y: r2d(h.y), r1: h.r1, r2: h.r2, a: h.a, d: h.ad, q: h.q, lx, sk };
       G2.expectHs = S.hs + 1; G2.expectAt = performance.now();
       G2.lock = { pt: G2.pt, mid: S.mid, hs: S.hs + 1 };
       doHit(mySlot, h.kind, G2.h.x, G2.h.y, h.r1, h.r2, h.a, h.ad, h.q, undefined, lx, sk);
       if (sk === 'fake') G2.fkId = S.fk.id;   // my own fakes are already set up
     }
   }
-  for (const p of S.players) if (p.slot !== mySlot) { const q = bufSample(p.buf); if (q) { p.x = q.x; p.y = q.y; } }   // other players: smooth
+  for (const p of S.players) if (p.slot !== mySlot) { const q = bufSample(p.buf, p.buf && p.buf.s.length && p.buf.s[0].e ? gclk : undefined); if (q) { p.x = q.x; p.y = q.y; if (q.e) [p.sw, p.run, p.air] = q.e; } }   // other players: smooth
   if (S.b.held) { const sp = S.players[S.sv]; if (sp) { S.b.x = sp.x + sp.f * 22; S.b.y = sp.y - 70; } }
+  else if (S.seg && G2.last && G2.last.sg !== undefined) { bAdvance(hostNow()); S.b.ev = null; }   // v7.6: same flight as the host, on the host clock
   else if (S.b.y < FLOOR - 3) {
     const st = 1 / 240; for (let t = 0; t < dt - 1e-9; t += st) stepB(S.b, Math.min(st, dt - t));
     S.b.ev = null;   // on guests, net effects come from the host (snapshot counter nf)
@@ -2149,7 +2469,7 @@ const BGK = (() => {
     if (k === 0) {   // Night Alley: the KARAOKE sign flickers now and then
       if (Math.sin(t * 23) * Math.sin(t * 1.3) > 0.8) { c.globalAlpha = 0.7; rrect(c, 237, 121, 32, 120, 5); c.fillStyle = '#100f13'; c.fill(); c.globalAlpha = 1; }
     } else if (k === 1) {   // Arena: the LED board scrolls
-      ledBoard(c, (t * 40) % 320);
+      ledBoard(c, (t * 40) % 320); rect(c, 0, 352, W, 40, `rgba(0,0,0,${BG[1].dim || 0})`);
     } else if (k === 2) {   // Rooftop: flag + wind streaks (look only, the shuttle is not pushed)
       c.fillStyle = RED; c.beginPath(); c.moveTo(775, 198);
       for (let i = 0; i <= 10; i++) c.lineTo(775 + i * 6, 198 + Math.sin(i * 0.8 + t * 8) * 3 * (i / 10 + 0.2));
@@ -2167,12 +2487,12 @@ const BGK = (() => {
     }
   }
   const BG = [
-    { name: 'Night Alley', draw: alley, net: {} },
-    { name: 'Arena', draw: arena, net: { post: '#1c1e24', postHi: '#565b66' } },
-    { name: 'City Rooftop', draw: rooftop, net: {} },
-    { name: 'Sunset Beach', draw: beach, net: { bamboo: 1, mesh: '#2a1424' } },
-    { name: 'Autumn Park', draw: park, net: {} },
-    { name: 'Old Gym', draw: gym, net: {} },
+    { name: 'Night Alley', draw: alley, net: {}, dim: 0.2 },
+    { name: 'Arena', draw: arena, net: { post: '#1c1e24', postHi: '#565b66' }, dim: 0.2 },
+    { name: 'City Rooftop', draw: rooftop, net: {}, dim: 0.2 },
+    { name: 'Sunset Beach', draw: beach, net: { bamboo: 1, mesh: '#2a1424' }, dim: 0.35 },
+    { name: 'Autumn Park', draw: park, net: {}, dim: 0.35 },
+    { name: 'Old Gym', draw: gym, net: {}, dim: 0.35 },
   ];
   return { BG, cur: 0, fx, draw: c => BG[BGK.cur].draw(c), net: () => BG[BGK.cur].net };
 })();
@@ -2187,7 +2507,10 @@ function drawBg() {
   c.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
   c.clearRect(0, 0, W, H);
   BGK.draw(c);   // the scene picked in Settings > Background (see BGK)
+  const dm = BGK.BG[BGK.cur].dim || 0;   // v7.7 (Khoi): darker above the court so the shuttle is easier to see
+  if (dm) { const g = c.createLinearGradient(0, 0, 0, 440); g.addColorStop(0, `rgba(0,0,0,${dm})`); g.addColorStop(0.88, `rgba(0,0,0,${dm})`); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, W, 440); }
 }
+const BG_DIM = () => BGK.BG[BGK.cur].dim || 0;
 let noJumpT = 0, lineGlow = [0, 0];   // 'No jumping on serve' hint timer, short service line glow per team
 let netShake = 0, netShakeK = 1, popT = 0, popTxt = '', popCol = '';
 function netFx(k) {   // effects when the shuttle touches the net ('over', 'back' = net cord, 'net' = net body)
@@ -2361,6 +2684,23 @@ function jerseyIdx(slot) {
   }
   return jerIdx[slot] || 0;
 }
+// v7.7: glowing / darker copies of a sprite frame, made once per frame picture and reused (no shadowBlur every frame: slow on phones)
+const SPR_FX = new WeakMap();
+function sprCopy(im, kind, pad, make) {
+  let m = SPR_FX.get(im); if (!m) SPR_FX.set(im, m = {});
+  if (m[kind]) return m[kind];
+  const c = document.createElement('canvas'); c.width = im.width + pad * 2; c.height = im.height + pad * 2; c.pad = pad;
+  make(c.getContext('2d'), c); return (m[kind] = c);
+}
+const MY_GLOW = { a: 0.75, blur: 9, shadow: 'rgba(0,0,0,0.8)', sx: 7, sy: 7, sBlur: 8 };   // v7.9 (Khoi): orange glow at 75% + drop shadow
+const sprGlow = im => sprCopy(im, 'g', 20, (g, c) => {
+  const u = document.createElement('canvas'); u.width = c.width; u.height = c.height; const v = u.getContext('2d');
+  v.shadowColor = `rgba(245,160,74,${MY_GLOW.a})`; v.shadowBlur = MY_GLOW.blur; v.drawImage(im, 20, 20); v.shadowBlur = 0; v.drawImage(im, 20, 20);
+  g.shadowColor = MY_GLOW.shadow; g.shadowBlur = MY_GLOW.sBlur; g.shadowOffsetX = MY_GLOW.sx; g.shadowOffsetY = MY_GLOW.sy; g.drawImage(u, 0, 0);
+});
+const sprDark = im => sprCopy(im, 'd', 0, (g, c) => {
+  g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(10,8,16,0.22)'; g.fillRect(0, 0, c.width, c.height);
+});
 function drawSprite(p, st) {
   const { an, sw, low, serving, cheer, run, air } = st, f = p.f;
   // Once the racket touched the shuttle, jump to the contact/follow-through frames (never show a backswing after the hit)
@@ -2406,8 +2746,16 @@ function drawSprite(p, st) {
     ctx.beginPath(); ctx.ellipse(p.x, FLOOR + 3, 36, 9, 0, 0, 7); ctx.stroke();
     ctx.globalAlpha = 0.18; ctx.fillStyle = '#f5a04a'; ctx.fill(); ctx.restore();
   }
-  ctx.save(); ctx.translate(p.x, p.y + dy + oy); ctx.rotate(rot); ctx.scale(f * K * sx, K * sy);
-  ctx.drawImage(im, -ax * im.ow, -im.oh + 4, im.ow, im.oh);   // im is shrunk to screen size; draw it at source size
+  let pic = im, ga = 1;
+  if (S && S.md === 2 && mySlot >= 0 && S.players[mySlot]) {   // v7.7 doubles look (Khoi picked D + E)
+    const me = S.players[mySlot];
+    if (p.slot === mySlot) pic = sprGlow(im);                                    // D: orange glow around my own player
+    else if (p.team !== me.team) pic = sprDark(im);                              // E: opponents a little darker
+    else { const tg = Math.abs(p.x - me.x) < 80 ? 0.5 : 0.75; an.ga = an.ga === undefined ? tg : an.ga + (tg - an.ga) * Math.min(1, (st.dt || 1 / 60) * 10); ga = an.ga; }   // E: partner always 75% (v7.9), 50% when standing close to me
+  }
+  ctx.save(); ctx.globalAlpha = ga; ctx.translate(p.x, p.y + dy + oy); ctx.rotate(rot); ctx.scale(f * K * sx, K * sy);
+  if (pic === im) ctx.drawImage(im, -ax * im.ow, -im.oh + 4, im.ow, im.oh);   // im is shrunk to screen size; draw it at source size
+  else { const kx = im.ow / im.width, ky = im.oh / im.height; ctx.drawImage(pic, -ax * im.ow - pic.pad * kx, -im.oh + 4 - pic.pad * ky, pic.width * kx, pic.height * ky); }
   ctx.restore();
   if (sw && s > 0.35 && s < 0.8 && !low) { const sx2 = p.x + f * 10, sy2 = p.y - 110; ctx.strokeStyle = '#ffffff40'; ctx.lineWidth = 12; ctx.beginPath(); ctx.arc(sx2, sy2, 64, f > 0 ? -2.6 : -0.54, f > 0 ? -0.6 : -2.54, f < 0); ctx.stroke(); }
 }
@@ -2820,10 +3168,11 @@ function drawHud(dt) {
   ctx.textBaseline = 'alphabetic';
   // name tags above heads
   ctx.textAlign = 'center'; ctx.font = '700 15px ' + HUD;
-  for (const p of S.players) {
+  for (const p of S.players.slice().sort((a, b) => isMe(a) - isMe(b))) {   // v7.8 (Khoi): my own tag is drawn last, so it is always on top
     if (p.ctrl === 'feeder') continue;
     const t = tag(p), me = isMe(p), y = zy(p.y - 212), x = sx(p.x);
-    ctx.fillStyle = '#1d1c22c0'; const tw = textW(t) + 12; roundRect(x - tw / 2, y - 14, tw, 19, 4); ctx.fill();
+    ctx.fillStyle = me ? '#1d1c22' : '#1d1c22c0'; const tw = textW(t) + 12; roundRect(x - tw / 2, y - 14, tw, 19, 4); ctx.fill();   // my tag: solid, so a tag behind it never shows through
+    if (me) { ctx.strokeStyle = '#f5a04a99'; ctx.lineWidth = 1.5; ctx.stroke(); }
     ctx.fillStyle = me ? '#f5a04a' : '#f6f2e2'; ctx.fillText(t, x, y);
     if (me) { ctx.beginPath(); ctx.moveTo(x - 5, y + 6); ctx.lineTo(x + 5, y + 6); ctx.lineTo(x, y + 11); ctx.fill(); }
     let top = y - 14;
@@ -2988,6 +3337,7 @@ function hint() {
 }
 let skCls = false;
 function draw(dt) {
+  if (S) applyCourt(S.md);   // v8.1: doubles court size + zoom (also while paused / in the lobby)
   const skOn = !!(S && S.skm && mode !== 'none' && S.sk && S.sk[mySlot]);   // touch: show the SKILL button only when I have a skill
   if (skOn !== skCls) { skCls = skOn; document.documentElement.classList.toggle('skills', skOn); }
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -3004,18 +3354,20 @@ function draw(dt) {
   for (const p of S.players) { if (p.ctrl === 'feeder') drawMachine(p); else drawPlayer(p, S.md === 1 ? TEAM_COL[p.team] : COLORS[p.slot], dt); }
   // shuttle shadow on the floor
   // shuttle as drawn = real position + fading correction offset (see smoothJump)
+  twUpdate(dt);   // v7.6 time-warp drawing delay
   const fade = Math.exp(-dt / 0.09); bOff.x *= fade; bOff.y *= fade;
   if (S.b.held || Math.hypot(bOff.x, bOff.y) < 0.5) bOff.x = bOff.y = 0;
+  const dp = dispPos();
   let db = S.b;
-  if (bOff.x || bOff.y) {
-    db = Object.assign({}, S.b, { x: S.b.x + bOff.x, y: Math.min(FLOOR - 3, S.b.y + bOff.y) });
-    if ((db.x - NETX) * (S.b.x - NETX) < 0 && Math.max(db.y, S.b.y) > NET_TOP - NETP.R) { db = S.b; bOff.x = bOff.y = 0; }   // never draw it through the net
+  if (bOff.x || bOff.y || dp !== S.b) {
+    db = dispLook(Object.assign({}, S.b, { x: dp.x + bOff.x, y: Math.min(FLOOR - 3, dp.y + bOff.y) }, dp !== S.b ? { vx: dp.vx, vy: dp.vy } : {}), dp !== S.b ? dp : null);
+    if ((db.x - NETX) * (dp.x - NETX) < 0 && Math.max(db.y, dp.y) > NET_TOP - NETP.R) { db.x = dp.x; db.y = dp.y; bOff.x = bOff.y = 0; }   // never draw it through the net
   }
   ctx.fillStyle = '#0004'; ctx.beginPath(); ctx.ellipse(db.x, FLOOR + 3, 6, 2, 0, 0, 7); ctx.fill();
   drawTrail(db, dt);
   drawThunder(db, dt, !db.held && db.y < FLOOR - 4 && S.ph === 'rally');
-  if (fakeOn()) {   // v6.8 Fake Shot: 2 see-through fakes, each on its own arc; "poof" when each one is 80% of the way down
-    const fk = S.fk, t = fakeT(fk, S.b.x); fk.pf = fk.pf || [0, 0];
+  if (fakeOn() && !(dp.sg && dp.sg.hs !== S.hs)) {   // v6.8 Fake Shot (v7.9: only once the drawn shuttle is on the fake's flight): 2 see-through fakes, each on its own arc; "poof" when each one is 80% of the way down
+    const fk = S.fk, t = fakeT(fk, db.x); fk.pf = fk.pf || [0, 0];
     fk.f.forEach((o, j) => {
       if (!o) return;
       const fs = fakeState(fk, o, t);
@@ -3030,7 +3382,7 @@ function draw(dt) {
   }
   drawPuffs(dt);
   drawUseFx(dt); drawFeathers(dt); drawMarker();
-  if (S.b.ft && !S.b.held && S.ph === 'rally') drawFeather(db, dt);
+  if (db.ft && !S.b.held && S.ph === 'rally') drawFeather(db, dt);
   ctx.globalAlpha = 1;
   const svc = SPR.ready && S.b.held && S.ph === 'serve' ? CHSPR[charOf(S.sv)] || CHSPR[0] : null, sp = S.players[S.sv];
   if (!svc) drawShuttle(db);
@@ -3062,6 +3414,7 @@ const HITSTOP = { smash: 0.06 };   // v2.8: only on a sweet-spot jump smash
 let hitStop = 0;
 let fpsT = 0, fpsN = 0, lowFx = false;
 function step() {
+  gclk += STEP * 1000;   // v7.6 game clock (see TW)
   if (mode === 'none') {   // attract mode behind the menu: two bots rally
     if (!S) return;
     const pv = paused; paused = false; mySlot = -1; update(STEP); paused = pv; mySlot = 0;
@@ -3080,6 +3433,7 @@ function loop(now) {
   while (acc >= STEP - 1e-6 && n < 8) { step(); acc -= STEP; n++; }
   if (n === 8) acc = 0;   // far behind (tab was hidden): do not try to catch up
   draw(dt * sf);
+  musicTick(dt);
   document.documentElement.classList.toggle('training', trOn() && !shown());
   // Phones only: if the game runs below ~45 FPS for 3 seconds while playing, draw at a lower resolution (much faster).
   if (!lowFx && mode !== 'none' && !paused && matchMedia('(pointer:coarse)').matches) {
@@ -3102,8 +3456,8 @@ let ac = null, mg = null, noiseBuf = null;
 const snd = { hit: null, sq: [] };
 const SQ_ECHO = 0.6;    // how much hall echo the shoe squeak gets (0 = none, 0.6 = strong)
 let hall = null;       // reverb (sports hall) for the squeak   // decoded buffers; until they are ready the synthesized sounds are used
-let vol = 0.8, muted = false;   // saved in localStorage
-try { const v = localStorage.getItem('laczVol'); if (v !== null) vol = Math.max(0, Math.min(1, +v)); muted = localStorage.getItem('laczMute') === '1'; } catch (_) {}
+let vol = 0.8, mvol = 0.8, muted = false;   // vol = sound effects, mvol = music (v8.4)   // saved in localStorage
+try { const v = localStorage.getItem('laczVol'); if (v !== null) vol = Math.max(0, Math.min(1, +v)); muted = localStorage.getItem('laczMute') === '1'; const mv = localStorage.getItem('laczMusVol'); if (mv !== null) mvol = Math.max(0, Math.min(1, +mv)); } catch (_) {}
 function unlockAudio() {
   if (!ac) try {
     ac = new (window.AudioContext || window.webkitAudioContext)();
@@ -3145,12 +3499,65 @@ function playBuf(b, t, rate, peak, lp, send) {   // send: extra gain node to als
 }
 function setVol() {
   if (mg) mg.gain.setTargetAtTime(muted ? 0 : vol, ac.currentTime, 0.02);
-  const mb = $('muteBtn'); if (mb) { mb.innerHTML = muted || !vol ? '&#128263;' : '&#128266;'; mb.classList.toggle('off', muted || !vol); }
-  const bm = $('bMute'); if (bm) { bm.textContent = muted ? 'Unmute' : 'Mute'; bm.classList.toggle('sel', muted); }
+  if (musBus) musBus.gain.setTargetAtTime(muted ? 0 : mvol, ac.currentTime, 0.02);   // music has its own bus, not mg
+  const mb = $('muteBtn'); if (mb) { const sil = muted || (!vol && !mvol); mb.innerHTML = sil ? '&#128263;' : '&#128266;'; mb.classList.toggle('off', sil); }
+  const bm = $('bMute'); if (bm) { bm.textContent = muted ? 'Unmute all' : 'Mute all'; bm.classList.toggle('sel', muted); }
   for (const id of ['inVol', 'inVol2']) { const iv = $(id); if (iv && iv !== volDrag) iv.value = Math.round(vol * 100); }   // never move the slider that is being dragged
   for (const id of ['volPct', 'volPct2']) { const t = $(id); if (t) t.textContent = muted ? 'OFF' : Math.round(vol * 100) + '%'; }
-  try { localStorage.setItem('laczVol', String(vol)); localStorage.setItem('laczMute', muted ? '1' : '0'); } catch (_) {}
+  for (const id of ['inMus', 'inMus2']) { const iv = $(id); if (iv && iv !== volDrag) iv.value = Math.round(mvol * 100); }
+  for (const id of ['musPct', 'musPct2']) { const t = $(id); if (t) t.textContent = muted ? 'OFF' : Math.round(mvol * 100) + '%'; }
+  try { localStorage.setItem('laczVol', String(vol)); localStorage.setItem('laczMute', muted ? '1' : '0'); localStorage.setItem('laczMusVol', String(mvol)); } catch (_) {}
 }
+// ---- Music (v8.2 menu, v8.3 in-match) ----
+// Two of Khoi's tracks, each looping: menu (main menu, online lobby, tournament bracket) and match (while a rally/match is being played).
+// Switching screens crossfades: the old track fades out, the new one fades in and continues where it stopped last time.
+// Pause menu, game-over screen and a hidden tab = silence. Both go through musBus (Settings > Music slider); Mute all silences it too.
+// Browsers only allow sound after the first tap/key.
+const MUS_TRACKS = {
+  menu:  { src: 'music/menu.mp3',  vol: 0.35, fadeIn: 1.2 },   // level relative to the game sounds
+  match: { src: 'music/match.mp3', vol: 0.12, fadeIn: 4 },     // Khoi: quiet in matches, and it rises slowly (about 4 s), never at once
+};
+const MATCH_MUSIC_BG = ['Arena', 'Old Gym'];   // v8.5, Khoi: match music only on these court backgrounds; the others are silent
+const MUS_FADE_OUT = 0.6;     // seconds (fade-in time is per track)
+let musEl = false, musBus = null;   // musBus: music volume (Settings > Music), separate from mg (sound effects)   // true = no WebAudio route (file://): use the element's own volume
+function musWant() {   // which track should play now (or null)
+  if (document.hidden) return null;
+  const sc = shown();
+  if (sc === 'room' || sc === 'tour' || (sc === 'menu' && $('bResume').style.display === 'none')) return 'menu';
+  if (!sc && mode !== 'none') return MATCH_MUSIC_BG.includes(BGK.BG[BGK.cur].name) ? 'match' : null;
+  return null;
+}
+function musInit(t) {
+  if (t.el || !ac) return;
+  t.el = new Audio(); t.el.loop = true; t.el.preload = 'auto'; t.el.src = t.src; t.on = false; t.off = 0;
+  musEl = location.protocol === 'file:';   // WebAudio gives silence for local files (CORS), so fall back to element volume there
+  if (!musEl) try { const src = ac.createMediaElementSource(t.el); if (!musBus) { musBus = ac.createGain(); musBus.gain.value = muted ? 0 : mvol; musBus.connect(ac.destination); } t.g = ac.createGain(); t.g.gain.value = 0; src.connect(t.g).connect(musBus); } catch (_) { musEl = true; }
+  if (musEl) t.el.volume = 0;
+}
+function musicTick(dt) {
+  if (!ac) return;
+  const want = musWant();
+  for (const k in MUS_TRACKS) {
+    const t = MUS_TRACKS[k], w = want === k;
+    if (!t.el && !w) continue;
+    musInit(t); if (!t.el) continue;
+    if (w && !t.on) { t.on = true; if (t.el.paused) t.el.play().catch(() => { t.on = false; }); }
+    if (!w && t.on) { t.on = false; t.off = 0; }
+    if (musEl || !t.g) {   // element volume follows master volume + mute here
+      const tg = w ? t.vol * (muted ? 0 : mvol) : 0, sp = dt / (w ? t.fadeIn : MUS_FADE_OUT) * t.vol;
+      t.el.volume = Math.max(0, Math.min(1, t.el.volume < tg ? Math.min(tg, t.el.volume + sp) : Math.max(tg, t.el.volume - sp)));
+    } else {
+      const tg = w ? t.vol : 0;
+      if (t.tg !== tg) {   // fade in = even (linear) rise over fadeIn seconds, fade out = quick smooth drop
+        t.tg = tg; const now = ac.currentTime, gn = t.g.gain; gn.cancelScheduledValues(now); gn.setValueAtTime(gn.value, now);
+        if (w) gn.linearRampToValueAtTime(tg, now + t.fadeIn * Math.max(0.1, 1 - gn.value / tg)); else gn.setTargetAtTime(tg, now, MUS_FADE_OUT / 3);
+      }
+    }
+    if (!w && !t.el.paused) { t.off += dt; if (t.off > MUS_FADE_OUT + 0.3) t.el.pause(); }   // fully faded: stop decoding
+  }
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) for (const k in MUS_TRACKS) { const t = MUS_TRACKS[k]; if (t.el && !t.el.paused) { t.el.pause(); t.on = false; } } });
+for (const ev of ['pointerdown', 'keydown', 'touchend']) addEventListener(ev, () => { unlockAudio(); musicTick(0); }, { capture: true, passive: true });
 const sndOk = () => ac && mg && mode !== 'none' && !muted && vol > 0;
 function env(g, t, peak, a, d) { g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); }
 function noise(t, dur, type, f, Q, peak, a, d, out) {   // short filtered white-noise burst
@@ -3229,20 +3636,20 @@ function sfx(k) {
   g.gain.setValueAtTime(0.09, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
   o.connect(g).connect(mg); o.start(t); o.stop(t + 0.16);
 }
-$('muteBtn').onclick = e => { e.stopPropagation(); unlockAudio(); muted = !muted; if (!muted && !vol) vol = 0.8; setVol(); };
+$('muteBtn').onclick = e => { e.stopPropagation(); unlockAudio(); muted = !muted; if (!muted && !vol && !mvol) { vol = 0.8; mvol = 0.8; } setVol(); };
 $('bMute').onclick = () => { unlockAudio(); muted = !muted; setVol(); };
 // v5.4 volume sliders: the value comes straight from where the finger / mouse is on the slider, so the ends (0% and 100%)
 // are always reachable (on some phones the built-in slider did not reach them). Near the ends it snaps to 0 / 100.
 let volDrag = null;
-function applyVol(v) { unlockAudio(); v = v <= 3 ? 0 : v >= 97 ? 100 : Math.round(v); vol = v / 100; muted = vol === 0 ? muted : false; setVol(); }
-for (const id of ['inVol', 'inVol2']) {
-  const el = $(id);
+function applyVol(v, mus) { unlockAudio(); v = v <= 3 ? 0 : v >= 97 ? 100 : Math.round(v); if (mus) mvol = v / 100; else vol = v / 100; muted = v === 0 ? muted : false; setVol(); }
+for (const id of ['inVol', 'inVol2', 'inMus', 'inMus2']) {
+  const el = $(id), mus = id.startsWith('inMus');
   const at = e => { const r = el.getBoundingClientRect(), pad = 10; return Math.max(0, Math.min(1, (e.clientX - r.left - pad) / (r.width - pad * 2))) * 100; };
-  el.addEventListener('pointerdown', e => { e.preventDefault(); volDrag = el; try { el.setPointerCapture(e.pointerId); } catch (_) {} el.value = Math.round(at(e)); applyVol(at(e)); });
-  el.addEventListener('pointermove', e => { if (volDrag === el) { el.value = Math.round(at(e)); applyVol(at(e)); } });
+  el.addEventListener('pointerdown', e => { e.preventDefault(); volDrag = el; try { el.setPointerCapture(e.pointerId); } catch (_) {} el.value = Math.round(at(e)); applyVol(at(e), mus); });
+  el.addEventListener('pointermove', e => { if (volDrag === el) { el.value = Math.round(at(e)); applyVol(at(e), mus); } });
   const end = () => { if (volDrag === el) { volDrag = null; setVol(); } };
   el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end); el.addEventListener('lostpointercapture', end);
-  el.addEventListener('input', () => { if (volDrag !== el) applyVol(+el.value); });   // keyboard arrows
+  el.addEventListener('input', () => { if (volDrag !== el) applyVol(+el.value, mus); });   // keyboard arrows
 }
 setVol();
 
@@ -3284,22 +3691,33 @@ $('bPMenu').onclick = () => {
 // ---------- TOURNAMENT (v5.3) ----------
 // Singles knockout for 4 or 8 players. Places nobody takes are bots (fun names, random characters).
 // Bot vs bot matches are decided at once (random winner, random score); every match with a person in it is played for real.
-// tour = { sz, ent: [{ nm, ch, who }], rd: [[{ a, b, w, s }]] }: who = 'me' (practice) / 'H' (host) / guest id / '' (bot);
+// tour = { sz, fm, ent: [{ nm, pl: [{ nm, ch, who, tk }] }], rd: [[{ a, b, w, s }]] }: fm = 1 singles / 2 doubles (pl = the team);
+// who = 'me' (practice) / 'H' (host) / guest id / 'tk:<token>' (waiting for a player after a host change) / '' (bot);
 // rd[round][i]: a, b = entrant numbers (-1 = not known yet), w = winner (-1 = not played), s = [points a, points b].
-let tour = null, tourSlot = null, tourSz = 4;   // tourSlot: the match being played [round, i]; tourSz: size picked in the menu
+let tour = null, tourSlot = null, tourSz = 4, tourFm = 1, tourOnl = 0;   // tourSlot: the match being played [round, i]; menu picks: size, singles/doubles, online
 const ROUND_NAMES = { 4: ['Semifinal', 'Final'], 8: ['Quarterfinal', 'Semifinal', 'Final'] };
-function tourNew(sz, people) {
-  const ent = people.slice(0, sz), used = new Set(ent.map(e => e.nm));
-  while (ent.length < sz) {
-    let nm = randName(), n = 0; while (used.has(nm) && n++ < 40) nm = randName();
-    used.add(nm); ent.push({ nm, ch: Math.floor(Math.random() * CHARS.length), who: '' });
-  }
-  for (let i = ent.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [ent[i], ent[j]] = [ent[j], ent[i]]; }   // random pairs
+function uniqNames(n, used) {   // n random bot names that nobody here uses yet
+  const out = [];
+  for (let i = 0; i < n; i++) { let nm = randName(), k = 0; while (used.has(nm) && k++ < 60) nm = randName(); used.add(nm); out.push(nm); }
+  return out;
+}
+const entName = pl => pl.map(p => p.nm).join(' / ');
+function tourBuild(sz, fm, members, mix) {   // members: sz * fm players in seat order; mix = random pairs (practice)
+  let ent = []; for (let e = 0; e < sz; e++) { const pl = members.slice(e * fm, e * fm + fm); ent.push({ nm: entName(pl), pl }); }
+  if (mix) for (let i = ent.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [ent[i], ent[j]] = [ent[j], ent[i]]; }
   const rd = [];
   for (let n = sz / 2, r = 0; n >= 1; n /= 2, r++) rd.push(Array.from({ length: n }, (_, i) => ({ a: r ? -1 : i * 2, b: r ? -1 : i * 2 + 1, w: -1, s: null })));
-  return { sz, ent, rd };
+  return { sz, fm, ent, rd };
 }
-const isPerson = e => e.who === 'me' || e.who === 'H' || (mode === 'host' && gInfo.has(e.who));   // a guest who left plays as a bot
+function tourNew(sz, people, fm = 1) {   // practice: me (+ a bot partner in doubles) and bots
+  const mem = people.slice(), used = new Set(mem.map(e => e.nm));
+  const nms = uniqNames(sz * fm - mem.length, used);
+  for (const nm of nms) mem.push({ nm, ch: Math.floor(Math.random() * CHARS.length), who: '', tk: '' });
+  return tourBuild(sz, fm, mem, true);
+}
+const personP = p => p.who === 'me' || p.who === 'H' || (mode === 'host' && (gInfo.has(p.who) || (p.who && p.who.startsWith('tk:') && performance.now() < handUntil)));
+const isPerson = e => e.pl.some(personP);   // a guest who left plays as a bot
+const tourMine = e => e.pl.some(p => p.who === 'me' || p.who === 'H');
 function tourWin(r, i, w, s) {   // save a result and move the winner on
   const m = tour.rd[r][i]; m.w = w; m.s = s;
   const nx = tour.rd[r + 1]; if (nx) { const q = nx[i >> 1]; if (i % 2) q.b = w; else q.a = w; }
@@ -3317,7 +3735,9 @@ function tourFind() {   // next match with a person in it; bot vs bot matches on
 const tourChamp = () => { const f = tour.rd[tour.rd.length - 1][0]; return f.w; };
 function tourMeta() {   // what guests need to draw the bracket
   if (!tour) return 0;
-  return { sz: tour.sz, nm: tour.ent.map(e => e.nm), rd: tour.rd.map(r => r.map(m => [m.a, m.b, m.w, m.s ? m.s[0] : -1, m.s ? m.s[1] : -1])), cur: tourSlot };
+  return { sz: tour.sz, fm: tour.fm || 1, nm: tour.ent.map(e => e.nm), rd: tour.rd.map(r => r.map(m => [m.a, m.b, m.w, m.s ? m.s[0] : -1, m.s ? m.s[1] : -1])), cur: tourSlot,
+    pn: tour.ent.map(e => e.pl.map(p => p.nm)), hp: tour.ent.map(e => e.pl.map(p => personP(p) ? 1 : 0)),
+    pw: tour.ent.map(e => e.pl.map(p => [p.who === 'H' ? 'H' : p.who, p.who === 'H' ? myTok : p.who && gInfo.has(p.who) ? (gInfo.get(p.who).tk || '') : p.who && p.who.startsWith('tk:') ? p.who.slice(3) : '', p.ch])) };
 }
 function tourLabel() {
   const tm = mode === 'guest' ? G2.meta && G2.meta.tr : tour && tourMeta();
@@ -3334,8 +3754,14 @@ function renderBracket(tm) {
       const el = document.createElement('div'); el.className = 'bm' + (tm.cur && tm.cur[0] === ri && tm.cur[1] === mi ? ' cur' : '');
       [0, 1].forEach(k => {
         const e = m[k], row = document.createElement('div'), nm = e < 0 ? '—' : tm.nm[e];
-        row.className = 'bp' + (m[2] >= 0 ? (m[2] === e ? ' win' : ' lose') : '') + (e >= 0 && nm === myName ? ' me' : '');
+        row.className = 'bp' + (m[2] >= 0 ? (m[2] === e ? ' win' : ' lose') : '') + (e >= 0 && (tm.pn ? tm.pn[e].includes(myName) : nm === myName) ? ' me' : '');
         const a = document.createElement('span'); a.textContent = nm; row.appendChild(a);
+        if (e >= 0 && ri === 0 && tourCanSit(tm) && !tourPlayed(tm, e)) (tm.hp ? tm.hp[e] : []).forEach((h, k) => {   // v8.8: take a bot place that has not played yet
+          if (h) return; const sb = document.createElement('button'); sb.className = 'sitb';
+          sb.textContent = (tm.fm || 1) > 1 ? 'Sit for ' + tm.pn[e][k] : 'Sit here';
+          sb.onclick = () => { if (mode === 'guest') { G2.tsN = (G2.tsN || 0) + 1; G2.ts = [G2.tsN, e, k]; toast('Asking the host…'); } };
+          row.appendChild(sb);
+        });
         const b = document.createElement('b'); b.textContent = m[3 + k] >= 0 ? m[3 + k] : ''; row.appendChild(b);
         el.appendChild(row);
       });
@@ -3349,10 +3775,11 @@ function showTour() {   // bracket screen (practice + host)
   tourSlot = null;
   const tm = tourMeta(); renderBracket(tm);
   const online = mode === 'host';
-  $('tourTitle').textContent = (online ? 'Online tournament' : 'Tournament') + ' · ' + tour.sz + ' players';
-  $('tourSub').textContent = 'Singles, first to ' + TOUR_WIN + ' points. The final is best of 3 games. Bot vs bot matches are decided at once.' + (S && S.skm ? ' Skills: random.' : '');
+  $('tourTitle').textContent = (online ? 'Online tournament' : 'Tournament') + ' · ' + tour.sz + ((tour.fm || 1) > 1 ? ' teams' : ' players');
+  $('tourSub').textContent = ((tour.fm || 1) > 1 ? 'Doubles' : 'Singles') + ', first to ' + TOUR_WIN + ' points. The final is best of 3 games. Bot vs bot matches are decided at once.' + (S && S.skm ? ' Skills: random.' : '');
+  $('bTWatch').style.display = 'none';
   if (ch >= 0) {
-    const me = tour.ent[ch].who === 'me' || tour.ent[ch].who === 'H';
+    const me = tourMine(tour.ent[ch]);
     $('tourSt').textContent = '🏆 Champion: ' + tour.ent[ch].nm + (me ? ' (you)!' : '');
   } else if (next) {
     const m = tour.rd[next[0]][next[1]];
@@ -3360,7 +3787,8 @@ function showTour() {   // bracket screen (practice + host)
   } else $('tourSt').textContent = '';
   $('bTNext').style.display = next && ch < 0 ? '' : 'none';
   $('bTNext').textContent = 'Play next match';
-  $('bTRoom').style.display = online && (ch >= 0 || !next) ? '' : 'none';
+  $('bTRoom').style.display = online ? '' : 'none';
+  $('bTRoom').textContent = ch >= 0 || !next ? 'Back to lobby' : 'End tournament';
   $('bTMenu').textContent = online ? 'Leave room' : ch >= 0 ? 'Main menu' : 'Quit tournament';
   if (online) { S.ph = 'lobby'; metaChanged(); }
   show('tour');
@@ -3369,16 +3797,23 @@ function tourPlay() {   // start the next match with a person in it
   const nx = tourFind(); if (!nx) return showTour();
   tourSlot = nx;
   const m = tour.rd[nx[0]][nx[1]], ea = tour.ent[m.a], eb = tour.ent[m.b];
-  if (mode === 'practice') {   // I always play on slot 0
-    const mineA = ea.who === 'me', o = mineA ? eb : ea;
-    tourNm = [myName, o.nm]; botCh = [myChar, o.ch, 0, 0]; tourEnt = mineA ? [m.a, m.b] : [m.b, m.a];
-    S = newState(1, ['me', 'bot']);
-  } else {   // host: the two players sit in slots 0 and 1, everyone else watches
-    const who = e => isPerson(e) ? e.who : '';
-    roster = [who(ea), who(eb)]; mySlot = roster.indexOf('H'); roomMd = 1;
-    tourNm = [ea.nm, eb.nm]; botCh = [ea.ch, eb.ch, 0, 0]; tourEnt = [m.a, m.b];
+  const fm = tour.fm || 1;
+  if (mode === 'practice') {   // I always play on slot 0 (team 0); in doubles my bot partner is slot 2
+    const mineA = tourMine(ea), my = mineA ? ea : eb, o = mineA ? eb : ea;
+    tourEnt = mineA ? [m.a, m.b] : [m.b, m.a];
+    if (fm === 1) { tourNm = [myName, o.pl[0].nm]; botCh = [myChar, o.pl[0].ch, 0, 0]; S = newState(1, ['me', 'bot']); }
+    else {
+      const mate = my.pl.find(p => p.who !== 'me') || my.pl[1];
+      tourNm = [myName, o.pl[0].nm, mate.nm, o.pl[1].nm]; botCh = [myChar, o.pl[0].ch, mate.ch, o.pl[1].ch];
+      S = newState(2, ['me', 'bot', 'bot', 'bot']);
+    }
+  } else {   // host: team A = slots 0 (and 2), team B = slots 1 (and 3), everyone else watches
+    const who = p => personP(p) && !p.who.startsWith('tk:') ? p.who : '';
+    const pl = fm === 1 ? [ea.pl[0], eb.pl[0]] : [ea.pl[0], eb.pl[0], ea.pl[1], eb.pl[1]];
+    roster = pl.map(who); mySlot = roster.indexOf('H'); roomMd = fm;
+    tourNm = pl.map(p => p.nm); botCh = pl.map(p => p.ch); tourEnt = [m.a, m.b];
     const mid = S.mid || 0;
-    S = newState(1, roster.map(r => r === 'H' ? 'me' : r ? 'net' : 'bot')); S.mid = mid;
+    S = newState(fm, roster.map(r => r === 'H' ? 'me' : r ? 'net' : 'bot')); S.mid = mid;
   }
   S.win = TOUR_WIN; S.cap = TOUR_CAP; S.tDone = false; S.bo = nx[0] === tour.rd.length - 1 ? TOUR_FINAL_BO : 1;
   newMatch(); if (mode === 'host') metaChanged();
@@ -3443,23 +3878,368 @@ $('tpToggle').onclick = () => $('trainPanel').classList.toggle('open');
 for (const b of document.querySelectorAll('#trainPanel button')) b.addEventListener('click', () => b.blur());   // keys keep working after a click
 function startTour(sz) {
   TR = null;
-  if (mode === 'host') {
-    const people = ['H', ...joinOrder.filter(id => gInfo.has(id))].slice(0, 8);
-    sz = people.length > 4 ? 8 : 4;
-    tour = tourNew(sz, people.map(id => id === 'H' ? { nm: myName, ch: myChar, who: 'H' } : { nm: guestName(id), ch: cleanCh((gInfo.get(id) || {}).ch), who: id }));
-    showTour(); return;
-  }
   unlockAudio(); leaveOnline();
   mode = 'practice'; mySlot = 0; bub.length = 0;
-  tour = tourNew(sz, [{ nm: myName, ch: myChar, who: 'me' }]);
+  tour = tourNew(sz, [{ nm: myName, ch: myChar, who: 'me', tk: '' }], tourFm);
   S = newState(1, ['me', 'bot']); S.ph = 'over';   // nothing runs behind the bracket
   showTour();
 }
-for (const b of document.querySelectorAll('[data-ts]')) b.onclick = () => { tourSz = +b.dataset.ts; selGroup('data-ts', tourSz); };
-$('bTour').onclick = () => startTour(tourSz);
-$('bTourOn').onclick = () => { if (mode === 'host' && S.ph === 'lobby') startTour(); };
+function tourCardUI() {   // v8.8 menu card: Vs bots / Online, Singles / Doubles, size
+  selGroup('data-tk', tourOnl); selGroup('data-tf', tourFm); selGroup('data-ts', tourSz);
+  for (const b of document.querySelectorAll('[data-ts]')) b.textContent = b.dataset.ts + (tourFm > 1 ? ' teams' : ' players');
+  $('tJoinRow').style.display = tourOnl ? '' : 'none';
+  $('bTour').textContent = tourOnl ? 'Create tournament room' : 'Start';
+}
+for (const b of document.querySelectorAll('[data-ts]')) b.onclick = () => { tourSz = +b.dataset.ts; tourCardUI(); };
+for (const b of document.querySelectorAll('[data-tk]')) b.onclick = () => { tourOnl = +b.dataset.tk; tourCardUI(); };
+for (const b of document.querySelectorAll('[data-tf]')) b.onclick = () => { tourFm = +b.dataset.tf; tourCardUI(); };
+tourCardUI();
+$('bTour').onclick = () => { if (tourOnl) createRoom($('tourMenuSt'), () => troomNew(tourFm, tourSz)); else startTour(tourSz); };
+$('bJoinT').onclick = () => joinCode($('inCodeT').value, $('tourMenuSt'));
+$('inCodeT').addEventListener('keydown', e => { if (e.key === 'Enter') joinCode($('inCodeT').value, $('tourMenuSt')); });
+$('bTourOn').onclick = () => {   // normal room -> tournament room: everyone keeps playing, seated in join order
+  if (mode !== 'host' || S.ph !== 'lobby') return;
+  const n = 1 + joinOrder.filter(id => gInfo.has(id)).length;
+  troomNew(roomMd, n > 4 ? 8 : 4); renderRoom(true);
+};
 $('bTNext').onclick = () => { if (tour && mode !== 'guest') tourPlay(); };
-$('bTRoom').onclick = () => { if (mode !== 'host') return; tour = null; tourSlot = null; S.ph = 'lobby'; S.se = [0, 0]; readyEp++; roster = ['H']; fitRoster(); show('room'); renderRoom(true); };
+$('bTRoom').onclick = () => { if (mode !== 'host') return; tour = null; tourSlot = null; troomBack(); };
+$('bTWatch').onclick = () => { if (shown() === 'tour') show(null); };
+
+// ---------- v8.8 TOURNAMENT ROOM (online lobby with bracket seats) ----------
+// troom.se[i] = who sits in seat i: 'H' / guest id / 'tk:<token>' (a player coming back after a host change) / '' (bot).
+// Seats 0,1 (singles) or 0-3 (doubles: 0+1 = a team, 2+3 = the other team) play the first match, and so on.
+let troom = null, tSel = -1, handUntil = 0, handing = false;   // tSel: seat the host clicked first (click another seat = swap); handUntil: wait for players after a host change
+const myTok = Math.random().toString(36).slice(2, 10);   // stays the same in this tab, so a new host can give me my place back
+const tSeats = () => troom.sz * troom.fm;
+function troomNew(fm, sz) {
+  const keep = roster.filter(r => r && r !== 'H' && gInfo.has(r));
+  troom = { fm, sz, lk: 0, se: [], bn: [], bc: [], sw: [] };
+  troom.se = ['H', ...keep];
+  roster = ['H', '']; mySlot = -1; roomMd = 1; tSel = -1;
+  const mid = S ? S.mid : 0; S = newState(1, ['me', 'bot']); S.ph = 'lobby'; S.mid = mid;
+  troomFit();
+}
+function troomFit() {   // keep people in their seats, bots in empty seats, newcomers in the first bot seat, host always seated
+  const n = tSeats(), here = w => w === 'H' || (w && (gInfo.has(w) || (w.startsWith('tk:') && performance.now() < handUntil)));
+  const old = troom.se.slice(), out = [];
+  troom.se = []; for (let i = 0; i < n; i++) { const w = old[i]; troom.se.push(here(w) ? w : ''); }
+  for (let i = n; i < old.length; i++) if (here(old[i])) out.push(old[i]);   // the bracket got smaller: these people need a new seat
+  const used = new Set(troom.se.filter(w => w).map(w => w === 'H' ? myName : seatName(w)));
+  for (let i = 0; i < n; i++) if (!troom.bn[i] || used.has(troom.bn[i])) { troom.bn[i] = uniqNames(1, used)[0]; troom.bc[i] = Math.floor(Math.random() * CHARS.length); }
+  for (const w of out) { const e = troom.se.indexOf(''); if (e >= 0) troom.se[e] = w; else if (w === 'H') troom.se[n - 1] = 'H'; }
+  if (!troom.se.includes('H')) { const e = troom.se.indexOf(''); troom.se[e >= 0 ? e : n - 1] = 'H'; }
+  if (S && S.ph === 'lobby') for (const id of joinOrder) {
+    if (!gInfo.has(id) || troom.se.includes(id)) continue;
+    const e = troom.se.indexOf(''); if (e < 0) break; troom.se[e] = id;
+  }
+  troom.sw = troom.sw.filter(q => troom.se[q.f] === q.id && troom.se[q.t] === q.to && performance.now() - q.at < 20000);
+  roster = ['H', '']; mySlot = -1; metaChanged();
+}
+function seatName(w) { return w === 'H' ? myName : w.startsWith('tk:') ? ((handInfo[w.slice(3)] || {}).nm || 'Player') : guestName(w); }
+function seatChar(w, i) { return w === 'H' ? myChar : w ? w.startsWith('tk:') ? cleanCh((handInfo[w.slice(3)] || {}).ch) : cleanCh((gInfo.get(w) || {}).ch) : troom.bc[i]; }
+function troomMeta() {
+  return { fm: troom.fm, sz: troom.sz, lk: troom.lk, se: troom.se.slice(),
+    nm: troom.se.map((w, i) => w ? seatName(w) : troom.bn[i]), ch: troom.se.map((w, i) => seatChar(w, i)),
+    rd: troom.se.map(w => !w || w === 'H' || w.startsWith('tk:') ? 1 : (gInfo.get(w) || {}).rd === readyEp ? 1 : 0),
+    sw: troom.sw.map(q => [q.f, q.t, q.id, q.to]), bn: troom.bn, bc: troom.bc,
+    tk: troom.se.map(w => w === 'H' ? myTok : w && w.startsWith('tk:') ? w.slice(3) : w ? (gInfo.get(w) || {}).tk || '' : '') };
+}
+function specNames() {   // people who watch (no seat / slot)
+  if (troom && !tour) return joinOrder.filter(id => gInfo.has(id) && !troom.se.includes(id)).map(guestName);
+  if (tour) return joinOrder.filter(id => gInfo.has(id) && !tour.ent.some(e => e.pl.some(p => p.who === id))).map(guestName);
+  return joinOrder.filter(id => !roster.includes(id)).map(guestName);
+}
+function troomSwap(a, b) {
+  const t = troom; [t.se[a], t.se[b]] = [t.se[b], t.se[a]];
+  t.sw = t.sw.filter(q => q.f !== a && q.f !== b && q.t !== a && q.t !== b); metaChanged(); renderRoom(true);
+}
+function troomWant(id, to) {   // a guest clicked a bot seat
+  if (!troom || tour || S.ph !== 'lobby' || troom.lk || to < 0 || to >= tSeats() || troom.se[to] !== '') return;
+  const i = troom.se.indexOf(id);
+  if (i >= 0) troom.se[i] = ''; troom.se[to] = id; metaChanged(); renderRoom(true);
+}
+function troomMsg(id, gi, m) {   // tournament messages from a guest: swap request / answer, late seat
+  if (troom && !tour && S.ph === 'lobby' && m.sq && m.sq[0] > (gi.sq | 0)) {
+    gi.sq = m.sq[0]; const t = m.sq[1] | 0, f = troom.se.indexOf(id);
+    if (!troom.lk && f >= 0 && t >= 0 && t < tSeats() && troom.se[t] && troom.se[t] !== id && !troom.se[t].startsWith('tk:')) {
+      troom.sw = troom.sw.filter(q => q.id !== id); troom.sw.push({ f, t, id, to: troom.se[t], at: performance.now() }); metaChanged(); renderRoom(true);
+    }
+  }
+  if (troom && !tour && m.sa && m.sa[0] > (gi.sa | 0)) { gi.sa = m.sa[0]; troomAnswer(id, m.sa[1], m.sa[2]); }
+  if (tour && m.ts && m.ts[0] > (gi.ts | 0)) { gi.ts = m.ts[0]; tourSit(id, m.ts[1] | 0, m.ts[2] | 0); }
+}
+function troomAnswer(who, from, yes) {   // who ('H' or guest id) answered the swap request of 'from'
+  const q = troom.sw.find(x => x.id === from && x.to === who); if (!q) return;
+  troom.sw = troom.sw.filter(x => x !== q);
+  if (yes && troom.se[q.f] === q.id && troom.se[q.t] === q.to) { troomSwap(q.f, q.t); toast('Seats swapped'); }
+  else { metaChanged(); renderRoom(true); }
+}
+function troomShuffle() {
+  if (mode !== 'host' || !troom || S.ph !== 'lobby') return;
+  const t = troom, n = tSeats();
+  for (let i = n - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [t.se[i], t.se[j]] = [t.se[j], t.se[i]]; [t.bn[i], t.bn[j]] = [t.bn[j], t.bn[i]]; [t.bc[i], t.bc[j]] = [t.bc[j], t.bc[i]]; }
+  t.sw = []; tSel = -1; metaChanged(); renderRoom(true); toast(t.fm > 1 ? 'Teams shuffled' : 'Seats shuffled');
+}
+function tSeatClick(i, tl) {   // click on seat i in the tournament lobby
+  if (mode === 'host') {
+    if (tSel >= 0) { const a = tSel; tSel = -1; if (a !== i) troomSwap(a, i); else renderRoom(true); return; }
+    if (troom.se[i] === '') { troomSwap(troom.se.indexOf('H'), i); return; }   // the host sits in a bot seat
+    tSel = i; renderRoom(true); toast('Now click the seat to swap with'); return;
+  }
+  if (mode !== 'guest' || !tl) return;
+  if (tl.lk) { toast('The host has locked the seats'); return; }
+  const w = tl.se[i];
+  if (w === Net.myId) return;
+  if (!w) { guestWant(i); return; }
+  if (tl.se.indexOf(Net.myId) < 0) { toast('Sit in a free seat first'); return; }
+  G2.sqN = (G2.sqN || 0) + 1; G2.sq = [G2.sqN, i]; toast('Swap request sent to ' + tl.nm[i]);
+}
+function troomReady() { return troom.se.every(w => !w || w === 'H' || w.startsWith('tk:') || (gInfo.get(w) || {}).rd === readyEp); }
+function troomStart() {
+  troomFit();
+  if (!troomReady()) { toast('Waiting for everyone to press Ready'); return; }
+  const mem = troom.se.map((w, i) => w ? { nm: seatName(w), ch: seatChar(w, i), who: w, tk: w === 'H' ? myTok : (gInfo.get(w) || {}).tk || '' } : { nm: troom.bn[i], ch: troom.bc[i], who: '', tk: '' });
+  tour = tourBuild(troom.sz, troom.fm, mem, false); tourSlot = null; tSel = -1;
+  S.se = [0, 0]; showTour();
+}
+function troomBack() {   // after the tournament: back to the seat lobby, everyone presses Ready again
+  if (!troom) troom = { fm: 1, sz: 4, lk: 0, se: ['H'], bn: [], bc: [], sw: [] };
+  roster = ['H', '']; roomMd = 1; const mid = S.mid; S = newState(1, ['me', 'bot']); S.mid = mid;
+  S.ph = 'lobby'; S.se = [0, 0]; readyEp++; troomFit(); show('room'); renderRoom(true);
+}
+function tourPlayed(tm, e) {   // has entrant e played (or is playing) a match?
+  if (tm.cur) { const c = tm.rd[tm.cur[0]][tm.cur[1]]; if (c[0] === e || c[1] === e) return true; }
+  return tm.rd.some(r => r.some(m => m[2] >= 0 && (m[0] === e || m[1] === e)));
+}
+function tourCanSit(tm) {   // can I take a bot place? (guests who are not in the tournament)
+  if (mode !== 'guest' || !tm.pw) return false;
+  return !tm.pw.some(e => e.some(p => p[0] === Net.myId));
+}
+function tourSit(id, e, k) {   // host: guest id takes the bot place k of entrant e (only if e has not played yet)
+  if (!tour || !tour.ent[e] || !tour.ent[e].pl[k]) return;
+  const tm = tourMeta(), p = tour.ent[e].pl[k];
+  if (personP(p) || tourPlayed(tm, e) || tour.ent.some(x => x.pl.some(q => q.who === id))) return;
+  const gi = gInfo.get(id) || {};
+  p.who = id; p.nm = guestName(id); p.ch = cleanCh(gi.ch); p.tk = gi.tk || ''; tour.ent[e].nm = entName(tour.ent[e].pl);
+  metaChanged(); toast(p.nm + ' joined the tournament');
+  if (shown() === 'tour' && !tourSlot) showTour();
+}
+function renderTLobby(tl, host, mt, sp, bubs) {   // the tournament room lobby: bracket with seats + settings
+  const me = host ? 'H' : Net.myId, mine = tl.se.indexOf(me), fm = tl.fm, n = tl.sz * fm, per = 2 * fm;
+  for (const b of document.querySelectorAll('.tHost')) b.style.display = host ? '' : 'none';
+  $('tInfo').style.display = host ? 'none' : 'block';
+  $('tInfoTxt').textContent = (fm > 1 ? 'Doubles · ' + tl.sz + ' teams' : 'Singles · ' + tl.sz + ' players') + ' · ' + (mt && mt.sm ? 'Skills: random' : 'Skills: off')
+    + ' · Seats: ' + (tl.lk ? 'the host places everyone.' : 'click a bot seat to sit there, or a player to ask for a swap.') + ' Games to ' + TOUR_WIN + ', the final is best of 3.';
+  if (host) { selGroup('data-tlf', fm); selGroup('data-tls', tl.sz); selGroup('data-tll', tl.lk); selGroup('data-df', diff);
+    $('tlsL').textContent = fm > 1 ? 'Teams' : 'Players'; }
+  $('roomTitle').textContent = 'Tournament room · ' + (fm > 1 ? 'Doubles · ' + tl.sz + ' teams' : 'Singles · ' + tl.sz + ' players');
+  $('hostMode').style.display = $('hostSkill').style.display = $('hostBots').style.display = $('hostTour').style.display = $('guestInfo').style.display = 'none';
+  $('copyRow').style.display = host ? '' : 'none';
+  const link = inviteLink(Net.code); $('bCopyLink').style.display = link && host ? '' : 'none'; $('bCopyCode').style.display = host ? '' : 'none';
+  $('slotHelp').style.display = 'none';
+  // bracket columns: the first round with seats, later rounds as empty boxes
+  const box = $('tSeats'); box.textContent = '';
+  const rn = ROUND_NAMES[tl.sz], tag = (r, i) => (r === rn.length - 1 ? 'Final' : rn[r] + ' ' + (i + 1));
+  rn.forEach((name, r) => {
+    const col = document.createElement('div'); col.className = 'tcolr' + (r ? ' later' : '');
+    const h = document.createElement('div'); h.className = 'rh'; h.textContent = name + (r === rn.length - 1 ? ' · best of 3' : '') + (r ? '' : fm > 1 ? ' · sit next to your partner' : ' · pick your seat'); col.appendChild(h);
+    const body = document.createElement('div'); body.className = 'rb'; col.appendChild(body);
+    const cnt = tl.sz >> (r + 1);
+    for (let i = 0; i < cnt; i++) {
+      const mt2 = document.createElement('div'); mt2.className = 'tmt';
+      if (r) { const e = document.createElement('div'); e.className = 'emp'; e.textContent = r === rn.length - 1 && cnt === 1 ? '🏆 Winner ' + tag(r - 1, i * 2) + ' vs Winner ' + tag(r - 1, i * 2 + 1) : 'Winner ' + tag(r - 1, i * 2) + ' vs Winner ' + tag(r - 1, i * 2 + 1); mt2.appendChild(e); body.appendChild(mt2); continue; }
+      const lab = document.createElement('div'); lab.className = 'mlab'; lab.textContent = tag(0, i); mt2.appendChild(lab);
+      for (let t = 0; t < 2; t++) {
+        if (t) { const v = document.createElement('div'); v.className = 'tvs'; v.textContent = 'VS'; mt2.appendChild(v); }
+        if (fm > 1) { const tn = document.createElement('div'); tn.className = 'tnm'; tn.textContent = 'Team ' + String.fromCharCode(65 + i * 2 + t); mt2.appendChild(tn); }
+        for (let k = 0; k < fm; k++) mt2.appendChild(seatEl(tl, i * per + t * fm + k, host, me, mine, bubs));
+      }
+      body.appendChild(mt2);
+    }
+    box.appendChild(col);
+  });
+  // swap request for me?
+  const q = tl.sw.find(x => x[3] === me);
+  $('swPop').classList.toggle('show', !!q);
+  if (q) { $('swTxt').textContent = tl.nm[q[0]] + ' wants your seat'; $('swSub').textContent = 'You go to their seat, they take yours.'; $('swPop').dataset.from = q[2]; }
+  $('specs').textContent = sp && sp.length ? sp.join(', ') : 'Nobody';
+  const hum = tl.se.filter(w => w), nr = tl.se.filter((w, i) => w && tl.rd[i]).length, bots = n - hum.length;
+  const iAmReady = mt && G2.ready === mt.re;
+  $('roomSt').textContent = host ? (troomReady() ? (hum.length > 1 ? 'Everyone is ready. Press Start!' : 'Waiting for friends… Bots play the empty seats.') : nr + ' of ' + hum.length + ' people ready') + (bots ? ' · ' + bots + ' bot' + (bots > 1 ? 's' : '') : '')
+    : !G2.last || !mt ? 'Connecting…' : mine < 0 ? (tl.lk ? 'You are watching. The host can give you a seat.' : 'You are watching. Click a bot seat to play.') : iAmReady ? 'You are ready. Waiting for the host to start…' : 'Press Ready when you are set.';
+  $('bShuffle').style.display = host ? '' : 'none'; $('bShuffle').textContent = fm > 1 ? '⇄ Shuffle teams' : '⇄ Shuffle seats';
+  $('bReady').style.display = !host && mt && mine >= 0 ? '' : 'none';
+  $('bReady').textContent = iAmReady ? 'Not ready' : 'Ready'; $('bReady').classList.toggle('main', !iAmReady);
+  $('bStart').style.display = host ? '' : 'none'; $('bStart').textContent = 'Start';
+  $('bStart').classList.toggle('wait', host && !troomReady());
+}
+function seatEl(tl, i, host, me, mine, bubs) {
+  const w = tl.se[i], el = document.createElement('div'), cs = cleanCh(tl.ch[i]);
+  el.className = 'seat' + (w === me ? ' me' : '') + (!w ? ' bot' : '') + (host && tSel === i ? ' sel' : '');
+  el.setAttribute('role', 'button'); el.tabIndex = 0;
+  const im = document.createElement('img'); im.src = SEAT_ART[cs] || SEAT_ART[0]; im.alt = ''; if (cs === 1) im.className = 'q'; el.appendChild(im);
+  const d = document.createElement('div'); d.className = 'sn';
+  const a = document.createElement('div'); a.className = 'n'; a.textContent = w ? tl.nm[i] + (w === me ? ' (you)' : '') : 'BOT · ' + tl.nm[i]; d.appendChild(a);
+  const b = document.createElement('div'); b.className = 'c'; b.textContent = CHARS[cs].short + (w === 'H' ? ' · host' : !w ? ' · ' + ['Easy', 'Medium', 'Hard'][diff] : ''); d.appendChild(b);
+  el.appendChild(d);
+  const asked = tl.sw.find(x => x[1] === i && x[2] === me);
+  if (!w) { if (host || (!tl.lk && mine !== -2)) { const s = document.createElement('span'); s.className = 'sit'; s.textContent = host && tSel >= 0 ? 'MOVE HERE' : 'SIT HERE'; el.appendChild(s); } }
+  else if (asked) { const s = document.createElement('span'); s.className = 'swq'; s.textContent = '⇄ ASKED'; el.appendChild(s); }
+  else { const r = document.createElement('span'); r.className = 'r ' + (w === 'H' ? 'h' : tl.rd[i] ? 'ok' : 'no'); r.textContent = w === 'H' ? 'HOST' : tl.rd[i] ? '✓ READY' : 'NOT READY'; el.appendChild(r); }
+  if (host && w && w !== 'H') { const k = document.createElement('button'); k.className = 'kick'; k.textContent = '✕'; k.title = 'Remove from room'; k.setAttribute('aria-label', 'Remove ' + tl.nm[i]);
+    k.onclick = e => { e.stopPropagation(); if (!w.startsWith('tk:')) kick(w); }; el.appendChild(k); }
+  el.onclick = () => tSeatClick(i, tl);
+  el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tSeatClick(i, tl); } };
+  return el;
+}
+const SEAT_ART = ['sprites/idle.png', 'sprites/qin/ready.png', 'sprites/valdemar/idle.png'];
+for (const b of document.querySelectorAll('[data-tlf]')) b.onclick = () => { if (mode === 'host' && troom && S.ph === 'lobby') { troom.fm = +b.dataset.tlf; tSel = -1; troomFit(); renderRoom(true); } };
+for (const b of document.querySelectorAll('[data-tls]')) b.onclick = () => { if (mode === 'host' && troom && S.ph === 'lobby') { troom.sz = +b.dataset.tls; tSel = -1; troomFit(); renderRoom(true); } };
+for (const b of document.querySelectorAll('[data-tll]')) b.onclick = () => { if (mode === 'host' && troom) { troom.lk = +b.dataset.tll; troom.sw = []; metaChanged(); renderRoom(true); } };
+$('bTNormal').onclick = () => { if (mode !== 'host' || !troom || S.ph !== 'lobby') return; troom = null; tSel = -1; roster = ['H']; fitRoster(); const mid = S.mid; S = newState(roomMd, roster.map(r => r === 'H' ? 'me' : r ? 'net' : 'bot')); S.ph = 'lobby'; S.mid = mid; renderRoom(true); };
+$('bSwYes').onclick = () => swAnswer(1);
+$('bSwNo').onclick = () => swAnswer(0);
+function swAnswer(yes) {
+  const from = $('swPop').dataset.from; $('swPop').classList.remove('show');
+  if (mode === 'host') { troomAnswer('H', from, yes); return; }
+  G2.saN = (G2.saN || 0) + 1; G2.sa = [G2.saN, from, yes];
+}
+
+// ---------- v8.8 WATCHING a tournament match (people who are not playing) ----------
+function liveTour() { return mode === 'host' ? (tour && tourSlot ? tourMeta() : null) : mode === 'guest' && G2.meta && G2.meta.tr && G2.meta.tr.cur ? G2.meta.tr : null; }
+function nextUpText(tm) {
+  const c = tm.cur; let nx = null;
+  for (let r = 0; r < tm.rd.length && !nx; r++) for (let i = 0; i < tm.rd[r].length; i++) {
+    const m = tm.rd[r][i]; if (m[2] >= 0 || (c && c[0] === r && c[1] === i) || m[0] < 0 || m[1] < 0) continue;
+    if (tm.hp && !tm.hp[m[0]].some(x => x) && !tm.hp[m[1]].some(x => x)) continue;   // bots only: decided at once
+    nx = [r, i, m]; break;
+  }
+  if (!nx) return c && c[0] === tm.rd.length - 1 ? 'This is the final!' : 'Next: the winners meet.';
+  const mine = e => tm.pn && tm.pn[e].includes(myName), m = nx[2];
+  return 'Next: ' + tm.nm[m[0]] + ' vs ' + tm.nm[m[1]] + ' · ' + ROUND_NAMES[tm.sz][nx[0]] + (mine(m[0]) || mine(m[1]) ? ' · that is you, get ready!' : '');
+}
+let watchKey = '';
+setInterval(() => {
+  const tm = liveTour(), on = !!tm && mySlot < 0 && S && S.ph !== 'lobby' && S.ph !== 'over' && !shown();
+  $('watchHud').classList.toggle('show', on); $('nextUp').classList.toggle('show', on);
+  if (on) { const t = nextUpText(tm); if (t !== watchKey) { watchKey = t; $('nextUp').innerHTML = '<div class="lblt">Watching · ' + ROUND_NAMES[tm.sz][tm.cur[0]] + '</div>'; $('nextUp').appendChild(document.createTextNode(t)); } }
+}, 250);
+function openBracket() {   // the bracket while a match is played (people who watch)
+  const tm = liveTour(); if (!tm || mySlot >= 0) return;
+  renderBracket(tm);
+  $('tourTitle').textContent = 'Online tournament · ' + tm.sz + ((tm.fm || 1) > 1 ? ' teams' : ' players');
+  $('tourSub').textContent = 'A match is being played right now.' + (tourCanSit(tm) ? ' Press Sit to take a bot place that has not played yet.' : '');
+  const m = tm.rd[tm.cur[0]][tm.cur[1]];
+  $('tourSt').textContent = '● LIVE: ' + tm.nm[m[0]] + ' vs ' + tm.nm[m[1]] + ' · ' + nextUpText(tm);
+  $('bTNext').style.display = 'none'; $('bTRoom').style.display = 'none'; $('bTWatch').style.display = '';
+  $('bTMenu').textContent = 'Leave room'; gTourKey = '';
+  show('tour');
+}
+$('bBracket').onclick = openBracket;
+addEventListener('keydown', e => {
+  if ((e.key === 'b' || e.key === 'B') && e.target.tagName !== 'INPUT') { if (shown() === 'tour' && $('bTWatch').style.display === '') show(null); else if (!shown()) openBracket(); }
+});
+
+// ---------- v8.8 HOST HAND-OVER (tournament rooms): the host left, the first guest who joined takes over ----------
+const handInfo = {};   // token -> { nm, ch } of players we wait for after a host change
+let handT = 0;
+function hostGone() {   // guest: the host left. true = a new host takes over (do not leave the room)
+  if (handing) return true;
+  const mt = G2.meta, code = Net.code;
+  if (!mt || !(mt.tl || mt.tr) || !code || !mt.jo || !mt.jo.length) return false;
+  const live = [...(G2.handTried || [])];
+  const heir = mt.jo.find(id => !live.includes(id));
+  if (!heir) return false;
+  const last = G2.last, kind = Net.kind, oldHost = cleanName((mt.tl && mt.tl.nm && mt.tl.se ? mt.tl.nm[mt.tl.se.indexOf('H')] : '') || '') || 'The host';
+  handing = true;
+  if (heir === Net.myId) { toast(oldHost + ' left. You are the new host.'); takeOver(code, mt, last); return true; }
+  const hn = guestNameOf(mt, heir);
+  toast(oldHost + ' left. ' + hn + ' becomes the host…');
+  $('roomSt').textContent = 'Waiting for the new host…';
+  clearTimeout(handT);
+  const t0 = performance.now();
+  if (kind === 'room') {   // still in the same room: wait for the new host's messages
+    Net.dead = Net.hostId; guestSetup(); G2.meta = null;
+    handT = setTimeout(() => { if (mode === 'guest' && !G2.last) leaveOnline('The host left.'); }, 30000);
+    return true;
+  }
+  (async function retry() {   // PeerJS: connect again to the same code
+    Net.close();
+    while (performance.now() - t0 < 45000) {
+      await new Promise(r => setTimeout(r, 2500));
+      if (mode !== 'guest') return;
+      try { await netJoin(code); guestSetup(); toast('Connected to the new host'); return; } catch (_) { Net.close(); }
+    }
+    leaveOnline('The host left.');
+  })();
+  return true;
+}
+function guestNameOf(mt, id) {
+  if (mt.tl && mt.tl.se) { const i = mt.tl.se.indexOf(id); if (i >= 0) return mt.tl.nm[i]; }
+  if (mt.tr && mt.tr.pw) for (let e = 0; e < mt.tr.pw.length; e++) { const k = mt.tr.pw[e].findIndex(p => p[0] === id); if (k >= 0) return mt.tr.pn[e][k]; }
+  return 'Another player';
+}
+async function takeOver(code, mt, last) {
+  Net.close(); mode = 'guest';   // stays 'guest' until the room is ours
+  const t0 = performance.now();
+  while (performance.now() - t0 < 45000) {
+    try { await netHost(code); break; } catch (e) { Net.close(); await new Promise(r => setTimeout(r, 2000)); }
+    if (mode !== 'guest') return;
+  }
+  if (!Net.kind) { leaveOnline('The host left.'); return; }
+  mode = 'host'; handing = false; hostSetup(); handUntil = performance.now() + 30000;
+  diff = mt.df | 0; setSkillMode(mt.sm | 0);
+  const map = tk => tk === myTok ? 'H' : !tk || tk === mt.hk ? '' : 'tk:' + tk;   // the old host's places become bots
+  if (mt.tl) {
+    const tl = mt.tl;
+    troom = { fm: tl.fm, sz: tl.sz, lk: tl.lk | 0, se: tl.tk.map(map), bn: tl.bn.slice(), bc: tl.bc.slice(), sw: [] };
+    tl.tk.forEach((k, i) => { if (k && k !== myTok && k !== mt.hk) handInfo[k] = { nm: tl.nm[i], ch: tl.ch[i] }; });
+    troom.se.forEach((w, i) => { if (!w && tl.tk[i] === mt.hk) troom.bn[i] = tl.nm[i]; });   // the old host's seat keeps the name, a bot plays it
+  }
+  if (mt.tr && mt.tr.pw) {
+    const tr = mt.tr;
+    tour = { sz: tr.sz, fm: tr.fm || 1, ent: tr.pw.map((e, i) => ({ nm: tr.nm[i], pl: e.map((p, k) => {
+      const w = map(p[1]); if (w.startsWith('tk:')) handInfo[p[1]] = { nm: tr.pn[i][k], ch: p[2] };
+      return { nm: tr.pn[i][k], ch: p[2], who: w, tk: p[1] };
+    }) })), rd: tr.rd.map(r => r.map(m => ({ a: m[0], b: m[1], w: m[2], s: m[3] >= 0 ? [m[3], m[4]] : null }))) };
+    tourSlot = null;
+  }
+  if (!troom) troom = { fm: tour ? tour.fm : 1, sz: tour ? tour.sz : 4, lk: 0, se: ['H'], bn: [], bc: [], sw: [] };
+  const playing = tour && mt.tr.cur && last && last.ph !== 'lobby' && last.ph !== 'over';
+  const done = tour && tourChamp() >= 0;
+  if (tour && !done) {
+    showTour();
+    if (playing) {   // the match goes on with the same score after a short wait (the others connect again)
+      $('tourSt').textContent = 'The match goes on in a moment…';
+      setTimeout(() => {
+        if (mode !== 'host' || !tour || tourSlot) return;
+        tourPlay();
+        if (S && last) { S.sc = last.sc.slice(); S.gw = (last.gw || [0, 0]).slice(); S.sv = last.sv; S.mid = (last.mid | 0) + 1; resetPoint(); S.sv = last.sv; placeHeld(); metaChanged(); }
+      }, 4000);
+    }
+  } else { tour = null; troomBack(); }
+}
+function claimTok(id, tk) {   // a player came back after a host change: give the place back
+  if (!handInfo[tk]) return;
+  const w = 'tk:' + tk; let hit = false;
+  if (troom) troom.se.forEach((x, i) => { if (x === w) { troom.se[i] = id; hit = true; } });
+  if (tour) for (const e of tour.ent) for (const p of e.pl) if (p.who === w) { p.who = id; hit = true; }
+  if (tour && tourSlot) {
+    const e = [tour.ent[tourEnt[0]], tour.ent[tourEnt[1]]], fm = tour.fm || 1;
+    const pl = fm === 1 ? [e[0].pl[0], e[1].pl[0]] : [e[0].pl[0], e[1].pl[0], e[0].pl[1], e[1].pl[1]];
+    pl.forEach((p, i) => { if (p.who === id && roster[i] !== id) { roster[i] = id; if (S.players[i]) S.players[i].ctrl = 'net'; } });
+  }
+  if (hit) { const g = gInfo.get(id); if (g && g.name === undefined) g.name = handInfo[tk].nm; delete handInfo[tk]; metaChanged(); renderRoom(true); }
+}
+setInterval(() => {   // after the wait, places nobody came back for are played by bots
+  if (mode !== 'host' || !handUntil || performance.now() < handUntil) return;
+  handUntil = 0;
+  if (troom) troom.se = troom.se.map(w => w && w.startsWith('tk:') ? '' : w);
+  if (tour) for (const e of tour.ent) for (const p of e.pl) if (p.who && p.who.startsWith('tk:')) p.who = '';
+  for (const k in handInfo) delete handInfo[k];
+  if (troom && !tour) troomFit(); metaChanged(); renderRoom(true);
+}, 1000);
 $('bTMenu').onclick = () => {
   if (mode === 'host' || mode === 'guest') return leaveOnline();
   tour = null; tourSlot = null; S = newState(1, ['bot', 'bot']); mode = 'none'; newMatch(); show('menu'); $('bResume').style.display = 'none';
@@ -3560,35 +4340,38 @@ $('menuBtn').onclick = () => {   // v5.3: the II button opens the pause menu
   if (!shown()) openPause(); else if (shown() === 'pause') closePause();
 };
 function genCode() { const a = 'ABCDEFGHJKMNPQRSTUVWXYZ'; let s = ''; for (let i = 0; i < 4; i++) s += a[Math.floor(Math.random() * a.length)]; return s; }
-$('bCreate').onclick = async () => {
-  unlockAudio(); leaveOnline();
-  $('menuSt').textContent = 'Creating room…'; $('menuSt').classList.remove('err');
+let stEl = $('menuSt');   // where connection messages go (Online card or Tournament card)
+async function createRoom(el, then) {
+  unlockAudio(); leaveOnline(); stEl = el || $('menuSt');
+  stEl.textContent = 'Creating room…'; stEl.classList.remove('err');
   for (let i = 0; i < 3; i++) {
     const code = genCode();
-    try { await netHost(code); mode = 'host'; hostSetup(); $('roomCode').textContent = code; selGroup('data-rm', roomMd); $('menuSt').textContent = ''; show('room'); renderRoom(); setHash(code); return; }
+    try { await netHost(code); mode = 'host'; troom = null; tSel = -1; hostSetup(); if (then) then(); $('roomCode').textContent = code; selGroup('data-rm', roomMd); stEl.textContent = ''; show('room'); renderRoom(true); setHash(code); return; }
     catch (e) { if (e !== 'taken') { netErr(e); return; } }
   }
   netErr('neterr');
-};
+}
+$('bCreate').onclick = () => createRoom($('menuSt'));
 $('bJoin').onclick = () => joinCode($('inCode').value);
 $('inCode').addEventListener('keydown', e => { if (e.key === 'Enter') joinCode($('inCode').value); });
-async function joinCode(v) {
+async function joinCode(v, el) {
+  stEl = el || $('menuSt');
   const code = (v || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
-  if (code.length !== 4) { $('menuSt').textContent = 'Room codes have 4 letters.'; $('menuSt').classList.add('err'); return; }
+  if (code.length !== 4) { stEl.textContent = 'Room codes have 4 letters.'; stEl.classList.add('err'); return; }
   unlockAudio(); leaveOnline();
-  $('menuSt').textContent = 'Joining room ' + code + '…'; $('menuSt').classList.remove('err');
-  try { await netJoin(code); mode = 'guest'; guestSetup(); $('roomCode').textContent = code; $('menuSt').textContent = ''; show('room'); renderRoom(); setHash(code); }
+  stEl.textContent = 'Joining room ' + code + '…'; stEl.classList.remove('err');
+  try { await netJoin(code); mode = 'guest'; guestSetup(); $('roomCode').textContent = code; stEl.textContent = ''; show('room'); renderRoom(true); setHash(code); }
   catch (e) { netErr(e); }
 }
 function netErr(e) {
   Net.close();
-  $('menuSt').classList.add('err');
-  $('menuSt').textContent = e === 'nohost' ? 'Room not found. Check the code, and make sure the host has the game open.'
+  stEl.classList.add('err');
+  stEl.textContent = e === 'nohost' ? 'Room not found. Check the code, and make sure the host has the game open.'
     : 'Could not connect. Try another network (for example 4G instead of school Wi-Fi) and try again.';
 }
 function leaveOnline(reason) {
   if (mode === 'host' || mode === 'guest') {
-    Net.close(); mode = 'none'; mySlot = 0; setHash(''); tour = null; tourSlot = null;
+    Net.close(); mode = 'none'; mySlot = 0; setHash(''); tour = null; tourSlot = null; troom = null; tSel = -1; handUntil = 0; handing = false; clearTimeout(handT); $('swPop').classList.remove('show');
     G2.meta = null; G2.last = null; roomKey = ''; bub.length = 0; hostEmo.length = 0; $('emoBar').classList.remove('show');
     S = newState(1, ['bot', 'bot']); newMatch();   // bots rally behind the menu again
     show('menu'); $('bResume').style.display = 'none';
@@ -3598,6 +4381,7 @@ function leaveOnline(reason) {
 $('bLeave').onclick = () => leaveOnline();
 $('bStart').onclick = () => {
   if (mode !== 'host') return;
+  if (S.ph === 'lobby' && troom && !tour) { troomStart(); return; }
   if (S.ph === 'lobby') {
     fitRoster(false);
     if (!allReady()) { toast('Waiting for everyone to press Ready'); return; }
@@ -3611,7 +4395,7 @@ $('bReady').onclick = () => {
   if (mode !== 'guest' || !G2.meta) return;
   G2.ready = G2.ready === G2.meta.re ? 0 : G2.meta.re; renderRoom(true);
 };
-$('bShuffle').onclick = shuffleTeams;
+$('bShuffle').onclick = () => { if (troom && !tour) troomShuffle(); else shuffleTeams(); };
 function startRematch() {   // same teams, new match; the series score goes on
   newMatch(); if (mode !== 'guest') show(null); paused = false;
 }
@@ -3646,10 +4430,14 @@ function renderRoom(force) {
   const mine = host ? roster.indexOf('H') : ro.indexOf(Net.myId);
   const lobby = ph === 'lobby', now = performance.now();
   const bubs = ro.map((_, i) => bub[i] && bub[i].u > now ? bub[i].t : '');
-  const key = JSON.stringify([mode, ro, md, ph, nm, rd, sp, ch, mine, bubs, Net.code, !!G2.last, G2.ready, viewLeft, skillMode, mt && mt.sm]);
+  const tl = host ? (troom && !tour ? troomMeta() : 0) : (mt && !mt.tr && mt.tl) || 0;
+  const key = JSON.stringify([mode, ro, md, ph, nm, rd, sp, ch, mine, bubs, Net.code, !!G2.last, G2.ready, viewLeft, skillMode, mt && mt.sm, tl, tSel, diff]);
   if (key === roomKey && !force) return;   // nothing changed: do not rebuild the page (fast, and buttons keep working)
   roomKey = key;
+  $('tlob').classList.toggle('show', !!tl && lobby); $('slots').parentNode.classList.toggle('hide', !!tl && lobby); $('roomHow').classList.toggle('hide', !!tl && lobby);
+  if (tl && lobby) { renderTLobby(tl, host, mt, sp, bubs); return; }
   $('roomTitle').textContent = host ? 'Your room' : 'Joined room';
+  $('bTourOn').textContent = 'Switch to tournament';
   $('hostMode').style.display = host ? '' : 'none';
   $('bShuffle').style.display = host && lobby ? '' : 'none';
   $('hostSkill').style.display = host ? '' : 'none';
@@ -3742,9 +4530,9 @@ function guestTour() {   // guests: bracket screen, the host starts each match
   const tm = G2.meta.tr, key = JSON.stringify(tm);
   if (shown() !== 'tour') { show('tour'); gTourKey = ''; }
   if (key === gTourKey) return; gTourKey = key;
-  renderBracket(tm);
-  $('tourTitle').textContent = 'Online tournament · ' + tm.sz + ' players';
-  $('tourSub').textContent = 'Singles, first to ' + TOUR_WIN + ' points. The final is best of 3 games. The host starts each match.';
+  renderBracket(tm); $('bTWatch').style.display = 'none';
+  $('tourTitle').textContent = 'Online tournament · ' + tm.sz + ((tm.fm || 1) > 1 ? ' teams' : ' players');
+  $('tourSub').textContent = ((tm.fm || 1) > 1 ? 'Doubles' : 'Singles') + ', first to ' + TOUR_WIN + ' points. The final is best of 3 games. The host starts each match.' + (tourCanSit(tm) ? ' Press Sit to take a bot place that has not played yet.' : '');
   const f = tm.rd[tm.rd.length - 1][0];
   $('tourSt').textContent = f[2] >= 0 ? '🏆 Champion: ' + tm.nm[f[2]] : 'Waiting for the host to start the next match…';
   $('bTNext').style.display = 'none'; $('bTRoom').style.display = 'none'; $('bTMenu').textContent = 'Leave room';
